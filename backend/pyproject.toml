@@ -11,9 +11,9 @@ license = { text = "MIT" }
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-addopts = "-ra --strict-markers"
+addopts = "-ra --strict-markers -m \"not slow\""
 markers = [
-    "slow: long-running statistical tests (Monte Carlo); run with -m slow",
+    "slow: long-running statistical tests (Monte Carlo); skipped by default, run with: pytest -m slow",
 ]
 filterwarnings = [
     "ignore::DeprecationWarning:statsmodels.*",

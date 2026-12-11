@@ -37,6 +37,20 @@ From these models, `scripts/gen_contract.py` generates `contract/openapi.json`,
 the frontend uses them as mocks, and `backend/tests/test_contract.py` checks that they match the
 models and that the generated files are current.
 
+## The demand-model interface
+
+`backend/pricelab/models/demand.py` is the second piece of shared contract. It defines:
+
+- the **scenario table** (`SCENARIO_COLUMNS`): "this product, on these days, at this price, with
+  competitors and stock like this", which every model predicts from;
+- `scenario_from_history(dataset)`: the dataset's own history in that form, with the shared
+  definitions of the cheapest in-stock competitor price and the competitor out-of-stock share;
+- the `DemandModel` protocol: `predict_mean(scenario, params)`, `elasticity(product_id)`,
+  `draw_params(n, rng)`, plus `params`, `cov` and `dispersion`.
+
+The forward models (M0-M4) implement `DemandModel`; the what-if engine, the optimiser and the
+accuracy backtest consume it. That is what lets them be built in parallel.
+
 ## Service interfaces
 
 The API layer calls these functions. Each package keeps its internals private and exposes only
