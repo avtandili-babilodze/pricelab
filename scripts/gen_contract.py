@@ -240,8 +240,13 @@ def render_api_md(spec: dict[str, Any]) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
+def _normalised(text: str) -> str:
+    """Ignore line endings: a Windows checkout may have converted LF to CRLF."""
+    return text.replace("\r\n", "\n")
+
+
 def write_if_changed(path: Path, text: str) -> bool:
-    if path.is_file() and path.read_text("utf-8") == text:
+    if path.is_file() and _normalised(path.read_text("utf-8")) == text:
         return False
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, "utf-8", newline="\n")
@@ -262,7 +267,7 @@ def main() -> int:
         stale = [
             str(path.relative_to(REPO))
             for path, text in ((OPENAPI_PATH, openapi_text), (API_MD_PATH, api_md))
-            if not path.is_file() or path.read_text("utf-8") != text
+            if not path.is_file() or _normalised(path.read_text("utf-8")) != text
         ]
         if stale:
             print("stale (run scripts/gen_contract.py):", ", ".join(stale))

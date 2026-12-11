@@ -1,0 +1,8 @@
+# Keep LF line endings in the repository and in checkouts on every OS, so generated files
+# compare byte-for-byte and shell scripts run. Windows batch files need CRLF.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+*.xlsx binary
+*.parquet binary
+*.pdf binary
