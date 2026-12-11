@@ -1,29 +1,22 @@
-import { useEffect, useState } from 'react'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { useState } from 'react'
+import { createBrowserRouter } from 'react-router'
+import { RouterProvider } from 'react-router/dom'
 
-import { apiGet } from '@/api/client'
-import type { Health } from '@/api/schema.gen'
+import { createQueryClient } from '@/api/queries'
+import { TooltipProvider } from '@/components/ui/tooltip'
 
-type Status = { kind: 'loading' } | { kind: 'ok'; health: Health } | { kind: 'down'; error: string }
+import { routes } from './routes'
 
-/** Phase 0 placeholder: proves the frontend is served and can reach the backend. */
+const router = createBrowserRouter(routes)
+
 export default function App() {
-  const [status, setStatus] = useState<Status>({ kind: 'loading' })
-
-  useEffect(() => {
-    apiGet<Health>('/health')
-      .then((health) => setStatus({ kind: 'ok', health }))
-      .catch((error: unknown) => setStatus({ kind: 'down', error: String(error) }))
-  }, [])
-
+  const [queryClient] = useState(createQueryClient)
   return (
-    <main className="mx-auto max-w-xl p-10 font-sans">
-      <h1 className="text-3xl font-semibold tracking-tight">PriceLab</h1>
-      <p className="mt-2 text-slate-600">Competitor-aware pricing analytics.</p>
-      <p className="mt-6" data-testid="backend-status">
-        {status.kind === 'loading' && 'Checking the backend…'}
-        {status.kind === 'ok' && `backend OK (version ${status.health.version})`}
-        {status.kind === 'down' && `backend unreachable: ${status.error}`}
-      </p>
-    </main>
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <RouterProvider router={router} />
+      </TooltipProvider>
+    </QueryClientProvider>
   )
 }

@@ -1,1 +1,190 @@
+/*
+ * PriceLab design tokens.
+ *
+ * Direction: a measurement instrument for prices. Cool "bench" paper, one white working sheet per
+ * page, ink-navy text, a single signal blue for interaction, and colour reserved for data.
+ * Every estimate carries its interval; simulated data wears a hatched "specimen" label.
+ *
+ * Chart colours follow the dataviz reference palette (validated with its six-checks script:
+ * adjacent CVD dE >= 11.8, normal-vision dE >= 20.5 for slots 1-5 in light mode). Slots 2-5 sit
+ * below 3:1 contrast on white, so every chart ships a legend, direct labels or a table view.
+ */
 @import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/instrument-sans/standard.css';
+@import '@fontsource-variable/noto-sans-georgian/index.css';
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  /* Surfaces and ink */
+  --paper: #f3f5f7;
+  --surface: #ffffff;
+  --ink: #142033;
+  --ink-2: #364253;
+  --muted-ink: #5b6676;
+  --faint-ink: #8a94a3;
+  --rule: #dfe4ea;
+  --rule-soft: #edf0f3;
+  --signal: #1b64be;
+  --signal-wash: #eaf2fc;
+
+  /* Chart chrome */
+  --chart-grid: #e8ebef;
+  --chart-axis: #c3cad2;
+  --chart-band: #64748b;
+
+  /* Categorical series, fixed order (palette.md, light mode) */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --series-7: #6a4ce2;
+  --series-8: #ec4647;
+
+  /* Status: reserved meaning, always shown with an icon and a label */
+  --status-good: #0aac23;
+  --status-good-ink: #006c10;
+  --status-warning: #fbb315;
+  --status-warning-ink: #8a5300;
+  --status-serious: #f18a59;
+  --status-critical: #dc3c3d;
+  --status-critical-ink: #b3261e;
+
+  /* shadcn/ui roles */
+  --radius: 0.5rem;
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: #ffffff;
+  --secondary: #eaeef2;
+  --secondary-foreground: var(--ink);
+  --muted: #eef1f4;
+  --muted-foreground: var(--muted-ink);
+  --accent: #eef1f4;
+  --accent-foreground: var(--ink);
+  --destructive: #c62f30;
+  --border: var(--rule);
+  --input: #d2d8df;
+  --ring: var(--signal);
+}
+
+@theme inline {
+  --font-sans:
+    'Instrument Sans Variable', 'Noto Sans Georgian Variable', system-ui, 'Segoe UI', sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted-ink: var(--muted-ink);
+  --color-faint-ink: var(--faint-ink);
+  --color-rule: var(--rule);
+  --color-rule-soft: var(--rule-soft);
+  --color-signal: var(--signal);
+  --color-signal-wash: var(--signal-wash);
+  --color-good: var(--status-good);
+  --color-good-ink: var(--status-good-ink);
+  --color-warning: var(--status-warning);
+  --color-warning-ink: var(--status-warning-ink);
+  --color-critical: var(--status-critical);
+  --color-critical-ink: var(--status-critical-ink);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
+    line-height: 1.5;
+    font-optical-sizing: auto;
+  }
+  /* Georgian text (the AI explanation): Noto Sans Georgian first, a little more leading. */
+  :lang(ka) {
+    font-family: 'Noto Sans Georgian Variable', 'Instrument Sans Variable', system-ui, sans-serif;
+    line-height: 1.7;
+  }
+  :focus-visible {
+    outline: 2px solid var(--signal);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  /* Page titles: the narrower cut of Instrument Sans, set tight. */
+  .font-display {
+    font-stretch: 84%;
+    letter-spacing: -0.012em;
+  }
+  /* Simulated-data "specimen" texture: 135-degree hatch, never decorative elsewhere. */
+  .bg-hatch {
+    background-image: repeating-linear-gradient(
+      135deg,
+      color-mix(in oklab, var(--ink) 16%, transparent) 0 1px,
+      transparent 1px 5px
+    );
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Recharts: keep focus rings on the SVG surface visible but quiet. */
+.recharts-surface:focus {
+  outline: none;
+}
+.recharts-wrapper:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 4px;
+}
+
+/* Axis tick labels align as columns of numbers. */
+.recharts-cartesian-axis-tick-value {
+  font-variant-numeric: tabular-nums;
+}

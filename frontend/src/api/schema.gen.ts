@@ -564,19 +564,19 @@ export interface components {
              * @default M2
              * @enum {string}
              */
-            glm_model: "M1" | "M2";
+            glm_model?: "M1" | "M2";
             /**
              * Holdout Weeks
              * @description Length of the test window.
              * @default 8
              */
-            holdout_weeks: number;
+            holdout_weeks?: number;
             /**
              * Rolling Origins
              * @description Number of successive test windows (rolling-origin backtest).
              * @default 1
              */
-            rolling_origins: number;
+            rolling_origins?: number;
         };
         /** AccuracyConfig */
         "AccuracyConfig-Output": {
@@ -672,7 +672,7 @@ export interface components {
              * Days
              * @default 7
              */
-            days: number;
+            days?: number;
             guardrails?: components["schemas"]["Guardrails-Input"];
             /** Model Id */
             model_id?: ("M0" | "M1" | "M2" | "M3" | "M4") | null;
@@ -680,7 +680,7 @@ export interface components {
              * N Draws
              * @default 300
              */
-            n_draws: number;
+            n_draws?: number;
             /** Product Id */
             product_id: string;
             /** Start Date */
@@ -796,7 +796,7 @@ export interface components {
              * Days
              * @default 7
              */
-            days: number;
+            days?: number;
             guardrails?: components["schemas"]["Guardrails-Input"];
             /** Model Id */
             model_id?: ("M0" | "M1" | "M2" | "M3" | "M4") | null;
@@ -804,7 +804,7 @@ export interface components {
              * N Draws
              * @default 100
              */
-            n_draws: number;
+            n_draws?: number;
             /** Start Date */
             start_date?: string | null;
         };
@@ -943,7 +943,7 @@ export interface components {
              * @description Relative share of products in this category.
              * @default 1
              */
-            weight: number;
+            weight?: number;
         };
         /**
          * CategoryConfig
@@ -1085,13 +1085,13 @@ export interface components {
              * @description Typical price level relative to our list price.
              * @default 1
              */
-            price_index: number;
+            price_index?: number;
             /**
              * Stockout Rate
              * @description Average share of days a product is out of stock.
              * @default 0.08
              */
-            stockout_rate: number;
+            stockout_rate?: number;
         };
         /** CompetitorConfig */
         "CompetitorConfig-Output": {
@@ -1119,29 +1119,29 @@ export interface components {
         "CompetitorForecastConfig-Input": {
             /**
              * Discount Threshold
-             * @description A price counts as discounted at this depth or deeper.
-             * @default 0.05
+             * @description A price counts as discounted at this depth or deeper. The default is 20% because small everyday markdowns make almost every week a 'discount week' at 5%.
+             * @default 0.2
              */
-            discount_threshold: number;
+            discount_threshold?: number;
             /**
              * Holdout Weeks
              * @description Backtest window for the metrics.
              * @default 12
              */
-            holdout_weeks: number;
+            holdout_weeks?: number;
             /**
              * Horizon Weeks
              * @description Weeks ahead to forecast (2 = 14 days).
              * @default 2
              */
-            horizon_weeks: number;
+            horizon_weeks?: number;
         };
         /** CompetitorForecastConfig */
         "CompetitorForecastConfig-Output": {
             /**
              * Discount Threshold
-             * @description A price counts as discounted at this depth or deeper.
-             * @default 0.05
+             * @description A price counts as discounted at this depth or deeper. The default is 20% because small everyday markdowns make almost every week a 'discount week' at 5%.
+             * @default 0.2
              */
             discount_threshold: number;
             /**
@@ -1283,7 +1283,8 @@ export interface components {
         };
         /**
          * DiscountForecastCell
-         * @description P(competitor discounts at least one product of the category during the week).
+         * @description P(competitor discounts at least one product of the category by at least the threshold
+         *     depth during the week).
          */
         DiscountForecastCell: {
             /**
@@ -1455,7 +1456,7 @@ export interface components {
              * @default en
              * @enum {string}
              */
-            language: "en" | "ka";
+            language?: "en" | "ka";
             /**
              * Page
              * @enum {string}
@@ -1590,13 +1591,13 @@ export interface components {
              * @description Never move the price more than this from the current one.
              * @default 20
              */
-            max_change_pct: number;
+            max_change_pct?: number;
             /**
              * Min Margin Pct
              * @description Never price below cost * (1 + margin).
              * @default 0
              */
-            min_margin_pct: number;
+            min_margin_pct?: number;
         };
         /** Guardrails */
         "Guardrails-Output": {
@@ -1703,6 +1704,10 @@ export interface components {
         /**
          * Interval
          * @description A central value with a two-sided interval at the given level (default 95%).
+         *
+         *     For what-if and best-price results, `mean` is the plug-in prediction at the estimated
+         *     parameters, and `lo`/`hi` are the 2.5%/97.5% quantiles over parameter draws: they show
+         *     how sure the model is about the expected value, not the day-to-day noise of sales.
          */
         Interval: {
             /** Hi */
@@ -2162,7 +2167,7 @@ export interface components {
              * @description True ρ: lift per unit share of competitors out of stock.
              * @default 0.4
              */
-            competitor_stockout_effect: number;
+            competitor_stockout_effect?: number;
             /** Competitors */
             competitors?: components["schemas"]["CompetitorConfig-Input"][];
             /**
@@ -2170,66 +2175,66 @@ export interface components {
              * @description Standard deviation of log supplier-cost shocks: the instrument for M4. 0 disables the instrument.
              * @default 0.06
              */
-            cost_shock_sd: number;
+            cost_shock_sd?: number;
             /**
              * Demand Shock Ar
              * @description AR(1) coefficient φ.
              * @default 0.6
              */
-            demand_shock_ar: number;
+            demand_shock_ar?: number;
             /**
              * Demand Shock Sd
              * @description Innovation sd of the shock.
              * @default 0.15
              */
-            demand_shock_sd: number;
+            demand_shock_sd?: number;
             /**
              * Dispersion
              * @description Negative-binomial size θ: variance = λ + λ²/θ (larger is closer to Poisson).
              * @default 4
              */
-            dispersion: number;
+            dispersion?: number;
             /**
              * Holiday Strength
              * @description Multiplier on the default holiday and event lifts.
              * @default 1
              */
-            holiday_strength: number;
+            holiday_strength?: number;
             /**
              * N Days
              * @description Length of the history in days.
              * @default 730
              */
-            n_days: number;
+            n_days?: number;
             /**
              * N Products
              * @default 200
              */
-            n_products: number;
+            n_products?: number;
             /**
              * Price Endogeneity
              * @description How strongly our price reacts to unobserved demand shocks. 0 removes the endogeneity, so a controlled regression is unbiased.
              * @default 0.5
              */
-            price_endogeneity: number;
+            price_endogeneity?: number;
             /**
              * Seed
              * @default 42
              */
-            seed: number;
+            seed?: number;
             /**
              * Start Date
              * Format: date
              * @default 2024-01-01
              */
-            start_date: string;
+            start_date?: string;
             /**
              * Stockout Level
              * @description How often our shop runs out of stock ('none' disables censoring).
              * @default medium
              * @enum {string}
              */
-            stockout_level: "none" | "low" | "medium" | "high";
+            stockout_level?: "none" | "low" | "medium" | "high";
         };
         /**
          * SimulationConfig
@@ -2436,26 +2441,26 @@ export interface components {
              * @description Days per simulated market.
              * @default 365
              */
-            n_days: number;
+            n_days?: number;
             /**
              * N Markets
              * @description Simulated markets per scenario.
              * @default 100
              */
-            n_markets: number;
+            n_markets?: number;
             /**
              * N Products
              * @description Products per simulated market.
              * @default 60
              */
-            n_products: number;
+            n_products?: number;
             /** Scenarios */
             scenarios?: ("censoring" | "endogeneity" | "combined")[];
             /**
              * Seed
              * @default 1
              */
-            seed: number;
+            seed?: number;
         };
         /** ValidationConfig */
         "ValidationConfig-Output": {
@@ -2611,7 +2616,7 @@ export interface components {
              * @description Scenario length in days (7 = one week).
              * @default 7
              */
-            days: number;
+            days?: number;
             /**
              * Events
              * @description Event keys active in the scenario; null = the calendar's events.
@@ -2627,7 +2632,7 @@ export interface components {
              * @description Parametric-bootstrap draws for the intervals.
              * @default 500
              */
-            n_draws: number;
+            n_draws?: number;
             /**
              * Original Price
              * @description Our list price.
