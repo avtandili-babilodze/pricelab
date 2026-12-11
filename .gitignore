@@ -1,0 +1,23 @@
+# Private planning file - never commit
+PLAN.md
+docs/INTERVIEW.md
+
+# Secrets
+.env
+*.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node / frontend
+node_modules/
+frontend/dist/
+
+# Data (only the small committed sample is allowed)
+data/raw/
+data/cache/
+*.parquet
+!data/sample/*.parquet
