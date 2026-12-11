@@ -1,23 +1,14 @@
-"""Validation against the simulator's truth and the Monte Carlo study (PLAN 7.6). Owner: track 1."""
+"""Validation against the simulator's truth and the Monte Carlo study (PLAN 7.6). Owner: track 1.
+
+- `validation`: `run_validation` (single-dataset truth vs. estimate, then the Monte Carlo).
+- `scenarios`: the censoring / endogeneity / combined scenarios and what theory expects.
+- `worker`: one replication (simulate a market, fit the models), run in parallel processes.
+- `summary`: bias, RMSE, coverage, pass criteria and checks.
+- `cli`: `python -m pricelab.montecarlo.cli` runs the default study and saves it as JSON.
+"""
 
 from __future__ import annotations
 
-from pricelab.progress import ProgressFn, noop_progress
-from pricelab.schema import Dataset, DriversResult, ValidationConfig, ValidationResult
+from pricelab.montecarlo.validation import run_validation
 
-
-def run_validation(
-    dataset: Dataset,
-    config: ValidationConfig,
-    *,
-    drivers: DriversResult | None = None,
-    progress: ProgressFn = noop_progress,
-) -> ValidationResult:
-    """Compare estimates with the truth on this dataset, then run the Monte Carlo study.
-
-    `dataset` must be simulated (raise `pricelab.errors.NotSimulated` otherwise). The Monte Carlo
-    markets reuse its simulation config, resized to `config.n_products` x `config.n_days`, with
-    each scenario's overrides applied. `drivers`, when given, is reused for the single-run
-    comparison instead of refitting.
-    """
-    raise NotImplementedError("track 1: validation")
+__all__ = ["run_validation"]

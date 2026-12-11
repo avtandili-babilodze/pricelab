@@ -1,0 +1,3275 @@
+{
+  "dataset_id": "default-market",
+  "created_at": "2026-12-11T22:28:09.031885Z",
+  "config": {
+    "n_markets": 100,
+    "n_products": 60,
+    "n_days": 365,
+    "seed": 1,
+    "scenarios": [
+      "censoring",
+      "endogeneity"
+    ],
+    "models": [
+      "M0",
+      "M1",
+      "M2",
+      "M3",
+      "M4"
+    ]
+  },
+  "single_run": [
+    {
+      "parameter": "elasticity:TVs",
+      "label": "Own-price elasticity: TVs",
+      "group": "own_price",
+      "true_value": -2.2,
+      "estimates": [
+        {
+          "model_id": "M0",
+          "estimate": -0.47545543002107254,
+          "ci_low": -0.4794704923520944,
+          "ci_high": -0.4714403676900507,
+          "covered": false
+        },
+        {
+          "model_id": "M1",
+          "estimate": -1.6856457410287704,
+          "ci_low": -1.8264408471749598,
+          "ci_high": -1.544850634882581,
+          "covered": false
+        },
+        {
+          "model_id": "M2",
+          "estimate": -1.9629694165945306,
+          "ci_low": -2.09957443572011,
+          "ci_high": -1.8263643974689512,
+          "covered": false
+        },
+        {
+          "model_id": "M3",
+          "estimate": -1.9617791296996154,
+          "ci_low": -2.0976378241899183,
+          "ci_high": -1.8259204352093126,
+          "covered": false
+        },
+        {
+          "model_id": "M4",
+          "estimate": -2.2228751941279588,
+          "ci_low": -2.3916942548739284,
+          "ci_high": -2.054056133381989,
+          "covered": true
+        }
+      ]
+    },
+    {
+      "parameter": "elasticity:Fridges",
+      "label": "Own-price elasticity: Fridges",
+      "group": "own_price",
+      "true_value": -1.6,
+      "estimates": [
+        {
+          "model_id": "M0",
+          "estimate": -0.47545543002107254,
+          "ci_low": -0.4794704923520944,
+          "ci_high": -0.4714403676900507,
+          "covered": false
+        },
+        {
+          "model_id": "M1",
+          "estimate": -1.2280672797209997,
+          "ci_low": -1.4325909156963854,
+          "ci_high": -1.023543643745614,
+          "covered": false
+        },
+        {
+          "model_id": "M2",
+          "estimate": -1.4291219868255627,
+          "ci_low": -1.630916811758514,
+          "ci_high": -1.2273271618926114,
+          "covered": true
+        },
+        {
+          "model_id": "M3",
+          "estimate": -1.4418652991734557,
+          "ci_low": -1.642362643938811,
+          "ci_high": -1.2413679544081004,
+          "covered": true
+        },
+        {
+          "model_id": "M4",
+          "estimate": -1.703031254439697,
+          "ci_low": -1.9334589041614954,
+          "ci_high": -1.4726036047178988,
+          "covered": true
+        }
+      ]
+    },
+    {
+      "parameter": "elasticity:Washing machines",
+      "label": "Own-price elasticity: Washing machines",
+      "group": "own_price",
+      "true_value": -1.8,
+      "estimates": [
+        {
+          "model_id": "M0",
+          "estimate": -0.47545543002107254,
+          "ci_low": -0.4794704923520944,
+          "ci_high": -0.4714403676900507,
+          "covered": false
+        },
+        {
+          "model_id": "M1",
+          "estimate": -1.4983639309128,
+          "ci_low": -1.650759184590974,
+          "ci_high": -1.3459686772346262,
+          "covered": false
+        },
+        {
+          "model_id": "M2",
+          "estimate": -1.5538237110825293,
+          "ci_low": -1.7109488614901478,
+          "ci_high": -1.3966985606749107,
+          "covered": false
+        },
+        {
+          "model_id": "M3",
+          "estimate": -1.5594462897449235,
+          "ci_low": -1.7156989091708341,
+          "ci_high": -1.4031936703190129,
+          "covered": false
+        },
+        {
+          "model_id": "M4",
+          "estimate": -1.847687191690655,
+          "ci_low": -2.0460389669732866,
+          "ci_high": -1.6493354164080236,
+          "covered": true
+        }
+      ]
+    },
+    {
+      "parameter": "elasticity:Air conditioners",
+      "label": "Own-price elasticity: Air conditioners",
+      "group": "own_price",
+      "true_value": -1.5,
+      "estimates": [
+        {
+          "model_id": "M0",
+          "estimate": -0.47545543002107254,
+          "ci_low": -0.4794704923520944,
+          "ci_high": -0.4714403676900507,
+          "covered": false
+        },
+        {
+          "model_id": "M1",
+          "estimate": -1.2275130459424533,
+          "ci_low": -1.3866772274729326,
+          "ci_high": -1.0683488644119739,
+          "covered": false
+        },
+        {
+          "model_id": "M2",
+          "estimate": -1.4059659288952906,
+          "ci_low": -1.5898972515125034,
+          "ci_high": -1.2220346062780778,
+          "covered": true
+        },
+        {
+          "model_id": "M3",
+          "estimate": -1.4171585951886296,
+          "ci_low": -1.6002012664070502,
+          "ci_high": -1.234115923970209,
+          "covered": true
+        },
+        {
+          "model_id": "M4",
+          "estimate": -1.6765741718963798,
+          "ci_low": -1.8838932259201158,
+          "ci_high": -1.4692551178726438,
+          "covered": true
+        }
+      ]
+    },
+    {
+      "parameter": "elasticity:Small kitchen",
+      "label": "Own-price elasticity: Small kitchen",
+      "group": "own_price",
+      "true_value": -2.8,
+      "estimates": [
+        {
+          "model_id": "M0",
+          "estimate": -0.47545543002107254,
+          "ci_low": -0.4794704923520944,
+          "ci_high": -0.4714403676900507,
+          "covered": false
+        },
+        {
+          "model_id": "M1",
+          "estimate": -2.3077852346207894,
+          "ci_low": -2.387657304474272,
+          "ci_high": -2.227913164767307,
+          "covered": false
+        },
+        {
+          "model_id": "M2",
+          "estimate": -2.6714830568678494,
+          "ci_low": -2.7535779849561983,
+          "ci_high": -2.5893881287795004,
+          "covered": false
+        },
+        {
+          "model_id": "M3",
+          "estimate": -2.6674963608789923,
+          "ci_low": -2.749683182777243,
+          "ci_high": -2.5853095389807415,
+          "covered": false
+        },
+        {
+          "model_id": "M4",
+          "estimate": -2.9423899176589807,
+          "ci_low": -3.059144300987621,
+          "ci_high": -2.8256355343303405,
+          "covered": false
+        }
+      ]
+    },
+    {
+      "parameter": "elasticity:Phones",
+      "label": "Own-price elasticity: Phones",
+      "group": "own_price",
+      "true_value": -2.4,
+      "estimates": [
+        {
+          "model_id": "M0",
+          "estimate": -0.47545543002107254,
+          "ci_low": -0.4794704923520944,
+          "ci_high": -0.4714403676900507,
+          "covered": false
+        },
+        {
+          "model_id": "M1",
+          "estimate": -1.9199528612043768,
+          "ci_low": -2.057093939636279,
+          "ci_high": -1.7828117827724745,
+          "covered": false
+        },
+        {
+          "model_id": "M2",
+          "estimate": -2.1998057921027216,
+          "ci_low": -2.346047776155695,
+          "ci_high": -2.0535638080497485,
+          "covered": false
+        },
+        {
+          "model_id": "M3",
+          "estimate": -2.1947568796668997,
+          "ci_low": -2.3402934258117365,
+          "ci_high": -2.049220333522063,
+          "covered": false
+        },
+        {
+          "model_id": "M4",
+          "estimate": -2.4804916784369406,
+          "ci_low": -2.650046486270699,
+          "ci_high": -2.3109368706031823,
+          "covered": true
+        }
+      ]
+    },
+    {
+      "parameter": "cross:TVs",
+      "label": "Competitor price effect: TVs",
+      "group": "cross_price",
+      "true_value": 0.9,
+      "estimates": [
+        {
+          "model_id": "M1",
+          "estimate": 0.8135752321589291,
+          "ci_low": 0.6544913688408291,
+          "ci_high": 0.9726590954770291,
+          "covered": true
+        },
+        {
+          "model_id": "M2",
+          "estimate": 0.8064190053241836,
+          "ci_low": 0.660464546715746,
+          "ci_high": 0.9523734639326213,
+          "covered": true
+        },
+        {
+          "model_id": "M3",
+          "estimate": 0.8064190053241836,
+          "ci_low": 0.660464546715746,
+          "ci_high": 0.9523734639326213,
+          "covered": true
+        },
+        {
+          "model_id": "M4",
+          "estimate": 0.8042756881163317,
+          "ci_low": 0.6621151765408221,
+          "ci_high": 0.9464361996918412,
+          "covered": true
+        }
+      ]
+    },
+    {
+      "parameter": "cross:Fridges",
+      "label": "Competitor price effect: Fridges",
+      "group": "cross_price",
+      "true_value": 0.6,
+      "estimates": [
+        {
+          "model_id": "M1",
+          "estimate": 0.6109766607778851,
+          "ci_low": 0.43826402549174553,
+          "ci_high": 0.7836892960640247,
+          "covered": true
+        },
+        {
+          "model_id": "M2",
+          "estimate": 0.7581510873368073,
+          "ci_low": 0.5652403621612544,
+          "ci_high": 0.9510618125123601,
+          "covered": true
+        },
+        {
+          "model_id": "M3",
+          "estimate": 0.7581510873368073,
+          "ci_low": 0.5652403621612544,
+          "ci_high": 0.9510618125123601,
+          "covered": true
+        },
+        {
+          "model_id": "M4",
+          "estimate": 0.760285029681347,
+          "ci_low": 0.5631749928357637,
+          "ci_high": 0.9573950665269304,
+          "covered": true
+        }
+      ]
+    },
+    {
+      "parameter": "cross:Washing machines",
+      "label": "Competitor price effect: Washing machines",
+      "group": "cross_price",
+      "true_value": 0.7,
+      "estimates": [
+        {
+          "model_id": "M1",
+          "estimate": 0.5887793410808798,
+          "ci_low": 0.4181423068627743,
+          "ci_high": 0.7594163752989853,
+          "covered": true
+        },
+        {
+          "model_id": "M2",
+          "estimate": 0.6657698652994375,
+          "ci_low": 0.48831041025672783,
+          "ci_high": 0.8432293203421471,
+          "covered": true
+        },
+        {
+          "model_id": "M3",
+          "estimate": 0.6657698652994375,
+          "ci_low": 0.48831041025672783,
+          "ci_high": 0.8432293203421471,
+          "covered": true
+        },
+        {
+          "model_id": "M4",
+          "estimate": 0.6622174562447976,
+          "ci_low": 0.48223713971458376,
+          "ci_high": 0.8421977727750114,
+          "covered": true
+        }
+      ]
+    },
+    {
+      "parameter": "cross:Air conditioners",
+      "label": "Competitor price effect: Air conditioners",
+      "group": "cross_price",
+      "true_value": 0.5,
+      "estimates": [
+        {
+          "model_id": "M1",
+          "estimate": 0.35625151642616165,
+          "ci_low": 0.10530533134948306,
+          "ci_high": 0.6071977015028402,
+          "covered": true
+        },
+        {
+          "model_id": "M2",
+          "estimate": 0.5202827475762154,
+          "ci_low": 0.24106085372914943,
+          "ci_high": 0.7995046414232814,
+          "covered": true
+        },
+        {
+          "model_id": "M3",
+          "estimate": 0.5202827475762154,
+          "ci_low": 0.24106085372914943,
+          "ci_high": 0.7995046414232814,
+          "covered": true
+        },
+        {
+          "model_id": "M4",
+          "estimate": 0.5236277778657741,
+          "ci_low": 0.24268045976550356,
+          "ci_high": 0.8045750959660446,
+          "covered": true
+        }
+      ]
+    },
+    {
+      "parameter": "cross:Small kitchen",
+      "label": "Competitor price effect: Small kitchen",
+      "group": "cross_price",
+      "true_value": 1.1,
+      "estimates": [
+        {
+          "model_id": "M1",
+          "estimate": 0.9123303688791737,
+          "ci_low": 0.7858678126088178,
+          "ci_high": 1.0387929251495298,
+          "covered": false
+        },
+        {
+          "model_id": "M2",
+          "estimate": 1.010020478558169,
+          "ci_low": 0.8873503492217918,
+          "ci_high": 1.1326906078945462,
+          "covered": true
+        },
+        {
+          "model_id": "M3",
+          "estimate": 1.010020478558169,
+          "ci_low": 0.8873503492217918,
+          "ci_high": 1.1326906078945462,
+          "covered": true
+        },
+        {
+          "model_id": "M4",
+          "estimate": 1.0033301951267977,
+          "ci_low": 0.8792944620899746,
+          "ci_high": 1.1273659281636208,
+          "covered": true
+        }
+      ]
+    },
+    {
+      "parameter": "cross:Phones",
+      "label": "Competitor price effect: Phones",
+      "group": "cross_price",
+      "true_value": 1.0,
+      "estimates": [
+        {
+          "model_id": "M1",
+          "estimate": 0.8893093099110787,
+          "ci_low": 0.7576149387005856,
+          "ci_high": 1.021003681121572,
+          "covered": true
+        },
+        {
+          "model_id": "M2",
+          "estimate": 1.0147571595900864,
+          "ci_low": 0.8598597674552945,
+          "ci_high": 1.1696545517248784,
+          "covered": true
+        },
+        {
+          "model_id": "M3",
+          "estimate": 1.0147571595900864,
+          "ci_low": 0.8598597674552945,
+          "ci_high": 1.1696545517248784,
+          "covered": true
+        },
+        {
+          "model_id": "M4",
+          "estimate": 1.0007830451648758,
+          "ci_low": 0.8434752370830807,
+          "ci_high": 1.158090853246671,
+          "covered": true
+        }
+      ]
+    },
+    {
+      "parameter": "event:back_to_school",
+      "label": "Back to school",
+      "group": "event",
+      "true_value": 0.15,
+      "estimates": [
+        {
+          "model_id": "M1",
+          "estimate": 0.13468324390750755,
+          "ci_low": 0.10302995658285044,
+          "ci_high": 0.16633653123216466,
+          "covered": true
+        },
+        {
+          "model_id": "M2",
+          "estimate": 0.17168535785231004,
+          "ci_low": 0.13847795077888797,
+          "ci_high": 0.2048927649257321,
+          "covered": true
+        },
+        {
+          "model_id": "M3",
+          "estimate": 0.17168535785231004,
+          "ci_low": 0.13847795077888797,
+          "ci_high": 0.2048927649257321,
+          "covered": true
+        },
+        {
+          "model_id": "M4",
+          "estimate": 0.16573073801915997,
+          "ci_low": 0.13184189911539823,
+          "ci_high": 0.1996195769229217,
+          "covered": true
+        }
+      ]
+    },
+    {
+      "parameter": "event:black_friday",
+      "label": "Black Friday week",
+      "group": "event",
+      "true_value": 0.7,
+      "estimates": [
+        {
+          "model_id": "M1",
+          "estimate": 0.4988077308008334,
+          "ci_low": 0.4542072892122245,
+          "ci_high": 0.5434081723894424,
+          "covered": false
+        },
+        {
+          "model_id": "M2",
+          "estimate": 0.7008795453481498,
+          "ci_low": 0.6591582832537929,
+          "ci_high": 0.7426008074425067,
+          "covered": true
+        },
+        {
+          "model_id": "M3",
+          "estimate": 0.7008795453481498,
+          "ci_low": 0.6591582832537929,
+          "ci_high": 0.7426008074425067,
+          "covered": true
+        },
+        {
+          "model_id": "M4",
+          "estimate": 0.6663372629024585,
+          "ci_low": 0.6220812134079727,
+          "ci_high": 0.7105933123969443,
+          "covered": true
+        }
+      ]
+    },
+    {
+      "parameter": "event:easter",
+      "label": "Orthodox Easter (Good Friday to Easter Monday)",
+      "group": "event",
+      "true_value": -0.1,
+      "estimates": [
+        {
+          "model_id": "M1",
+          "estimate": -0.059698541188039786,
+          "ci_low": -0.1130981805113119,
+          "ci_high": -0.00629890186476767,
+          "covered": true
+        },
+        {
+          "model_id": "M2",
+          "estimate": -0.06110028389359352,
+          "ci_low": -0.11600150426161208,
+          "ci_high": -0.006199063525574949,
+          "covered": true
+        },
+        {
+          "model_id": "M3",
+          "estimate": -0.06110028389359352,
+          "ci_low": -0.11600150426161208,
+          "ci_high": -0.006199063525574949,
+          "covered": true
+        },
+        {
+          "model_id": "M4",
+          "estimate": -0.059340484568031565,
+          "ci_low": -0.11445652085523035,
+          "ci_high": -0.004224448280832779,
+          "covered": true
+        }
+      ]
+    },
+    {
+      "parameter": "event:epiphany",
+      "label": "Epiphany",
+      "group": "event",
+      "true_value": 0.0,
+      "estimates": [
+        {
+          "model_id": "M1",
+          "estimate": -0.1028175052049044,
+          "ci_low": -0.21429286737219505,
+          "ci_high": 0.008657856962386232,
+          "covered": true
+        },
+        {
+          "model_id": "M2",
+          "estimate": -0.07983627046730636,
+          "ci_low": -0.1815572798103688,
+          "ci_high": 0.02188473887575608,
+          "covered": true
+        },
+        {
+          "model_id": "M3",
+          "estimate": -0.07983627046730636,
+          "ci_low": -0.1815572798103688,
+          "ci_high": 0.02188473887575608,
+          "covered": true
+        },
+        {
+          "model_id": "M4",
+          "estimate": -0.0772977748355848,
+          "ci_low": -0.17891424417804308,
+          "ci_high": 0.024318694506873503,
+          "covered": true
+        }
+      ]
+    },
+    {
+      "parameter": "event:giorgoba",
+      "label": "Giorgoba",
+      "group": "event",
+      "true_value": 0.05,
+      "estimates": [
+        {
+          "model_id": "M1",
+          "estimate": 0.2188794315322884,
+          "ci_low": 0.12477784703956663,
+          "ci_high": 0.31298101602501016,
+          "covered": false
+        },
+        {
+          "model_id": "M2",
+          "estimate": 0.11171018853798405,
+          "ci_low": 0.023438539171739367,
+          "ci_high": 0.19998183790422874,
+          "covered": true
+        },
+        {
+          "model_id": "M3",
+          "estimate": 0.11171018853798405,
+          "ci_low": 0.023438539171739367,
+          "ci_high": 0.19998183790422874,
+          "covered": true
+        },
+        {
+          "model_id": "M4",
+          "estimate": 0.13320713429385903,
+          "ci_low": 0.044989305751205216,
+          "ci_high": 0.22142496283651283,
+          "covered": true
+        }
+      ]
+    },
+    {
+      "parameter": "event:independence_day",
+      "label": "Independence Day",
+      "group": "event",
+      "true_value": 0.05,
+      "estimates": [
+        {
+          "model_id": "M1",
+          "estimate": 0.05624597626388262,
+          "ci_low": -0.03737103807199479,
+          "ci_high": 0.14986299059976002,
+          "covered": true
+        },
+        {
+          "model_id": "M2",
+          "estimate": 0.0350312171458636,
+          "ci_low": -0.05918926265574448,
+          "ci_high": 0.12925169694747168,
+          "covered": true
+        },
+        {
+          "model_id": "M3",
+          "estimate": 0.0350312171458636,
+          "ci_low": -0.05918926265574448,
+          "ci_high": 0.12925169694747168,
+          "covered": true
+        },
+        {
+          "model_id": "M4",
+          "estimate": 0.03619625316218013,
+          "ci_low": -0.05801834877486302,
+          "ci_high": 0.1304108550992233,
+          "covered": true
+        }
+      ]
+    },
+    {
+      "parameter": "event:mariamoba",
+      "label": "Mariamoba",
+      "group": "event",
+      "true_value": -0.05,
+      "estimates": [
+        {
+          "model_id": "M1",
+          "estimate": -0.007307740406120137,
+          "ci_low": -0.11569695059006681,
+          "ci_high": 0.10108146977782655,
+          "covered": true
+        },
+        {
+          "model_id": "M2",
+          "estimate": 0.0005969969813156087,
+          "ci_low": -0.10797478208888964,
+          "ci_high": 0.10916877605152087,
+          "covered": true
+        },
+        {
+          "model_id": "M3",
+          "estimate": 0.0005969969813156087,
+          "ci_low": -0.10797478208888964,
+          "ci_high": 0.10916877605152087,
+          "covered": true
+        },
+        {
+          "model_id": "M4",
+          "estimate": 0.0005239290066113044,
+          "ci_low": -0.10808929125373559,
+          "ci_high": 0.1091371492669582,
+          "covered": true
+        }
+      ]
+    },
+    {
+      "parameter": "event:mothers_day",
+      "label": "Mother's Day",
+      "group": "event",
+      "true_value": 0.08,
+      "estimates": [
+        {
+          "model_id": "M1",
+          "estimate": 0.07651127204205023,
+          "ci_low": -0.014979910857926243,
+          "ci_high": 0.1680024549420267,
+          "covered": true
+        },
+        {
+          "model_id": "M2",
+          "estimate": 0.08066720177395391,
+          "ci_low": -0.006270354173573078,
+          "ci_high": 0.1676047577214809,
+          "covered": true
+        },
+        {
+          "model_id": "M3",
+          "estimate": 0.08066720177395391,
+          "ci_low": -0.006270354173573078,
+          "ci_high": 0.1676047577214809,
+          "covered": true
+        },
+        {
+          "model_id": "M4",
+          "estimate": 0.07909015209247493,
+          "ci_low": -0.007730618111409807,
+          "ci_high": 0.16591092229635968,
+          "covered": true
+        }
+      ]
+    },
+    {
+      "parameter": "event:new_year",
+      "label": "New Year",
+      "group": "event",
+      "true_value": -0.2,
+      "estimates": [
+        {
+          "model_id": "M1",
+          "estimate": -0.20962156468646334,
+          "ci_low": -0.29504659231114505,
+          "ci_high": -0.1241965370617816,
+          "covered": true
+        },
+        {
+          "model_id": "M2",
+          "estimate": -0.20774694823826156,
+          "ci_low": -0.28809634937964573,
+          "ci_high": -0.1273975470968774,
+          "covered": true
+        },
+        {
+          "model_id": "M3",
+          "estimate": -0.20774694823826156,
+          "ci_low": -0.28809634937964573,
+          "ci_high": -0.1273975470968774,
+          "covered": true
+        },
+        {
+          "model_id": "M4",
+          "estimate": -0.20560782708700687,
+          "ci_low": -0.28589040827144574,
+          "ci_high": -0.125325245902568,
+          "covered": true
+        }
+      ]
+    },
+    {
+      "parameter": "event:orthodox_christmas",
+      "label": "Orthodox Christmas",
+      "group": "event",
+      "true_value": -0.15,
+      "estimates": [
+        {
+          "model_id": "M1",
+          "estimate": -0.15968228796449954,
+          "ci_low": -0.2693909693821134,
+          "ci_high": -0.04997360654688572,
+          "covered": true
+        },
+        {
+          "model_id": "M2",
+          "estimate": -0.20692469907641492,
+          "ci_low": -0.31863146102357437,
+          "ci_high": -0.09521793712925547,
+          "covered": true
+        },
+        {
+          "model_id": "M3",
+          "estimate": -0.20692469907641492,
+          "ci_low": -0.31863146102357437,
+          "ci_high": -0.09521793712925547,
+          "covered": true
+        },
+        {
+          "model_id": "M4",
+          "estimate": -0.20850013360035646,
+          "ci_low": -0.3199864735026097,
+          "ci_high": -0.09701379369810319,
+          "covered": true
+        }
+      ]
+    },
+    {
+      "parameter": "event:pre_new_year",
+      "label": "Pre-New-Year shopping",
+      "group": "event",
+      "true_value": 0.45,
+      "estimates": [
+        {
+          "model_id": "M1",
+          "estimate": 0.36033777382527876,
+          "ci_low": 0.32950349546704005,
+          "ci_high": 0.39117205218351747,
+          "covered": false
+        },
+        {
+          "model_id": "M2",
+          "estimate": 0.4440454080164493,
+          "ci_low": 0.41341806980062745,
+          "ci_high": 0.4746727462322712,
+          "covered": true
+        },
+        {
+          "model_id": "M3",
+          "estimate": 0.4440454080164493,
+          "ci_low": 0.41341806980062745,
+          "ci_high": 0.4746727462322712,
+          "covered": true
+        },
+        {
+          "model_id": "M4",
+          "estimate": 0.4230505600819433,
+          "ci_low": 0.3905509251763607,
+          "ci_high": 0.4555501949875259,
+          "covered": true
+        }
+      ]
+    },
+    {
+      "parameter": "event:st_andrews_day",
+      "label": "St Andrew's Day",
+      "group": "event",
+      "true_value": 0.0,
+      "estimates": [
+        {
+          "model_id": "M1",
+          "estimate": -0.006222636969418373,
+          "ci_low": -0.1046166584164585,
+          "ci_high": 0.09217138447762176,
+          "covered": true
+        },
+        {
+          "model_id": "M2",
+          "estimate": -0.02935736727164987,
+          "ci_low": -0.12734247299120396,
+          "ci_high": 0.06862773844790424,
+          "covered": true
+        },
+        {
+          "model_id": "M3",
+          "estimate": -0.02935736727164987,
+          "ci_low": -0.12734247299120396,
+          "ci_high": 0.06862773844790424,
+          "covered": true
+        },
+        {
+          "model_id": "M4",
+          "estimate": -0.03001551211486385,
+          "ci_low": -0.1282591191685603,
+          "ci_high": 0.0682280949388326,
+          "covered": true
+        }
+      ]
+    },
+    {
+      "parameter": "event:svetitskhovloba",
+      "label": "Svetitskhovloba",
+      "group": "event",
+      "true_value": 0.03,
+      "estimates": [
+        {
+          "model_id": "M1",
+          "estimate": -0.006648236858907891,
+          "ci_low": -0.10584592035291593,
+          "ci_high": 0.09254944663510015,
+          "covered": true
+        },
+        {
+          "model_id": "M2",
+          "estimate": -0.014102843427260935,
+          "ci_low": -0.11344362334252324,
+          "ci_high": 0.08523793648800136,
+          "covered": true
+        },
+        {
+          "model_id": "M3",
+          "estimate": -0.014102843427260935,
+          "ci_low": -0.11344362334252324,
+          "ci_high": 0.08523793648800136,
+          "covered": true
+        },
+        {
+          "model_id": "M4",
+          "estimate": -0.01336741836117116,
+          "ci_low": -0.11281120423817283,
+          "ci_high": 0.08607636751583052,
+          "covered": true
+        }
+      ]
+    },
+    {
+      "parameter": "event:unity_day",
+      "label": "National Unity Day",
+      "group": "event",
+      "true_value": -0.05,
+      "estimates": [
+        {
+          "model_id": "M1",
+          "estimate": -0.10423956557026053,
+          "ci_low": -0.21121984301773455,
+          "ci_high": 0.002740711877213489,
+          "covered": true
+        },
+        {
+          "model_id": "M2",
+          "estimate": -0.09446506784970829,
+          "ci_low": -0.19972516844710247,
+          "ci_high": 0.01079503274768591,
+          "covered": true
+        },
+        {
+          "model_id": "M3",
+          "estimate": -0.09446506784970829,
+          "ci_low": -0.19972516844710247,
+          "ci_high": 0.01079503274768591,
+          "covered": true
+        },
+        {
+          "model_id": "M4",
+          "estimate": -0.09091926485188659,
+          "ci_low": -0.19596049332067145,
+          "ci_high": 0.01412196361689827,
+          "covered": true
+        }
+      ]
+    },
+    {
+      "parameter": "event:valentines_day",
+      "label": "Valentine's Day",
+      "group": "event",
+      "true_value": 0.12,
+      "estimates": [
+        {
+          "model_id": "M1",
+          "estimate": 0.14470972327968096,
+          "ci_low": 0.10336025023954142,
+          "ci_high": 0.18605919631982049,
+          "covered": true
+        },
+        {
+          "model_id": "M2",
+          "estimate": 0.1365576653200144,
+          "ci_low": 0.09664795993708492,
+          "ci_high": 0.17646737070294388,
+          "covered": true
+        },
+        {
+          "model_id": "M3",
+          "estimate": 0.1365576653200144,
+          "ci_low": 0.09664795993708492,
+          "ci_high": 0.17646737070294388,
+          "covered": true
+        },
+        {
+          "model_id": "M4",
+          "estimate": 0.13191213731476556,
+          "ci_low": 0.09190153788203526,
+          "ci_high": 0.17192273674749586,
+          "covered": true
+        }
+      ]
+    },
+    {
+      "parameter": "event:victory_day",
+      "label": "Victory Day",
+      "group": "event",
+      "true_value": 0.0,
+      "estimates": [
+        {
+          "model_id": "M1",
+          "estimate": 0.014081731355394088,
+          "ci_low": -0.09121601580676364,
+          "ci_high": 0.11937947851755182,
+          "covered": true
+        },
+        {
+          "model_id": "M2",
+          "estimate": 0.0014823789459793343,
+          "ci_low": -0.10269853098873044,
+          "ci_high": 0.1056632888806891,
+          "covered": true
+        },
+        {
+          "model_id": "M3",
+          "estimate": 0.0014823789459793343,
+          "ci_low": -0.10269853098873044,
+          "ci_high": 0.1056632888806891,
+          "covered": true
+        },
+        {
+          "model_id": "M4",
+          "estimate": 0.001969907050036059,
+          "ci_low": -0.10260472271789722,
+          "ci_high": 0.10654453681796935,
+          "covered": true
+        }
+      ]
+    },
+    {
+      "parameter": "event:womens_day",
+      "label": "International Women's Day",
+      "group": "event",
+      "true_value": 0.12,
+      "estimates": [
+        {
+          "model_id": "M1",
+          "estimate": 0.08312835110807637,
+          "ci_low": -0.01616682963487881,
+          "ci_high": 0.18242353185103155,
+          "covered": true
+        },
+        {
+          "model_id": "M2",
+          "estimate": 0.09102074414734654,
+          "ci_low": -0.0038157223015722053,
+          "ci_high": 0.18585721059626528,
+          "covered": true
+        },
+        {
+          "model_id": "M3",
+          "estimate": 0.09102074414734654,
+          "ci_low": -0.0038157223015722053,
+          "ci_high": 0.18585721059626528,
+          "covered": true
+        },
+        {
+          "model_id": "M4",
+          "estimate": 0.09019539456807965,
+          "ci_low": -0.004639684569977237,
+          "ci_high": 0.18503047370613654,
+          "covered": true
+        }
+      ]
+    },
+    {
+      "parameter": "rho",
+      "label": "Competitors out of stock (share)",
+      "group": "competitor_stockout",
+      "true_value": 0.4,
+      "estimates": [
+        {
+          "model_id": "M1",
+          "estimate": 0.3440688510016053,
+          "ci_low": 0.30576570283813675,
+          "ci_high": 0.3823719991650738,
+          "covered": false
+        },
+        {
+          "model_id": "M2",
+          "estimate": 0.3745103140397763,
+          "ci_low": 0.3375486528152589,
+          "ci_high": 0.4114719752642937,
+          "covered": true
+        },
+        {
+          "model_id": "M3",
+          "estimate": 0.3745103140397763,
+          "ci_low": 0.3375486528152589,
+          "ci_high": 0.4114719752642937,
+          "covered": true
+        },
+        {
+          "model_id": "M4",
+          "estimate": 0.374610670689776,
+          "ci_low": 0.3373823131911293,
+          "ci_high": 0.41183902818842266,
+          "covered": true
+        }
+      ]
+    },
+    {
+      "parameter": "own_low_stock",
+      "label": "Own stock low (flag)",
+      "group": "own_stock",
+      "true_value": 0.0,
+      "estimates": [
+        {
+          "model_id": "M1",
+          "estimate": -0.3300742057798899,
+          "ci_low": -0.35143193409858015,
+          "ci_high": -0.3087164774611996,
+          "covered": false
+        },
+        {
+          "model_id": "M2",
+          "estimate": 0.01579961464251974,
+          "ci_low": -0.013957402120606924,
+          "ci_high": 0.045556631405646406,
+          "covered": true
+        },
+        {
+          "model_id": "M3",
+          "estimate": 0.01579961464251974,
+          "ci_low": -0.013957402120606924,
+          "ci_high": 0.045556631405646406,
+          "covered": true
+        },
+        {
+          "model_id": "M4",
+          "estimate": 0.014055715930576435,
+          "ci_low": -0.015595546619993787,
+          "ci_high": 0.04370697848114666,
+          "covered": true
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "key": "censoring",
+      "label": "Stockouts hide demand",
+      "description": "Frequent stockouts; the price does not react to demand shocks.",
+      "settings": {
+        "stockout_level": "high",
+        "price_endogeneity": 0.0
+      }
+    },
+    {
+      "key": "endogeneity",
+      "label": "Price reacts to demand",
+      "description": "No stockouts; the shop raises prices when demand is strong and cuts them when sales are slow.",
+      "settings": {
+        "stockout_level": "none",
+        "price_endogeneity": 1.0
+      }
+    }
+  ],
+  "monte_carlo": [
+    {
+      "scenario": "censoring",
+      "model_id": "M0",
+      "parameter": "elasticity:TVs",
+      "label": "Own-price elasticity: TVs",
+      "group": "own_price",
+      "true_value": -2.2,
+      "mean_estimate": -0.40266993120586364,
+      "bias": 1.7973300687941365,
+      "relative_bias": 0.8169682130882437,
+      "rmse": 1.7975188535942035,
+      "coverage_95": 0.0,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M0",
+      "parameter": "elasticity:Fridges",
+      "label": "Own-price elasticity: Fridges",
+      "group": "own_price",
+      "true_value": -1.6,
+      "mean_estimate": -0.40266993120586364,
+      "bias": 1.1973300687941364,
+      "relative_bias": 0.7483312929963352,
+      "rmse": 1.1976134378311123,
+      "coverage_95": 0.0,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M0",
+      "parameter": "elasticity:Washing machines",
+      "label": "Own-price elasticity: Washing machines",
+      "group": "own_price",
+      "true_value": -1.8,
+      "mean_estimate": -0.40266993120586364,
+      "bias": 1.3973300687941363,
+      "relative_bias": 0.7762944826634091,
+      "rmse": 1.3975728868260537,
+      "coverage_95": 0.0,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M0",
+      "parameter": "elasticity:Air conditioners",
+      "label": "Own-price elasticity: Air conditioners",
+      "group": "own_price",
+      "true_value": -1.5,
+      "mean_estimate": -0.40266993120586364,
+      "bias": 1.0973300687941363,
+      "relative_bias": 0.7315533791960909,
+      "rmse": 1.0976392543612987,
+      "coverage_95": 0.0,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M0",
+      "parameter": "elasticity:Small kitchen",
+      "label": "Own-price elasticity: Small kitchen",
+      "group": "own_price",
+      "true_value": -2.8,
+      "mean_estimate": -0.40266993120586364,
+      "bias": 2.3973300687941363,
+      "relative_bias": 0.8561893102836202,
+      "rmse": 2.3974716080862315,
+      "coverage_95": 0.0,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M0",
+      "parameter": "elasticity:Phones",
+      "label": "Own-price elasticity: Phones",
+      "group": "own_price",
+      "true_value": -2.4,
+      "mean_estimate": -0.40266993120586364,
+      "bias": 1.9973300687941362,
+      "relative_bias": 0.8322208619975567,
+      "rmse": 1.997499951575537,
+      "coverage_95": 0.0,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M1",
+      "parameter": "elasticity:TVs",
+      "label": "Own-price elasticity: TVs",
+      "group": "own_price",
+      "true_value": -2.2,
+      "mean_estimate": -1.8444398592999747,
+      "bias": 0.3555601407000255,
+      "relative_bias": 0.16161824577273887,
+      "rmse": 0.42516703265926903,
+      "coverage_95": 0.75,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M1",
+      "parameter": "elasticity:Fridges",
+      "label": "Own-price elasticity: Fridges",
+      "group": "own_price",
+      "true_value": -1.6,
+      "mean_estimate": -1.4071832080554398,
+      "bias": 0.19281679194456025,
+      "relative_bias": 0.12051049496535016,
+      "rmse": 0.3522572508521341,
+      "coverage_95": 0.84,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M1",
+      "parameter": "elasticity:Washing machines",
+      "label": "Own-price elasticity: Washing machines",
+      "group": "own_price",
+      "true_value": -1.8,
+      "mean_estimate": -1.5761410347997193,
+      "bias": 0.2238589652002807,
+      "relative_bias": 0.12436609177793372,
+      "rmse": 0.3435022602655462,
+      "coverage_95": 0.84,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M1",
+      "parameter": "elasticity:Air conditioners",
+      "label": "Own-price elasticity: Air conditioners",
+      "group": "own_price",
+      "true_value": -1.5,
+      "mean_estimate": -1.4050364573272307,
+      "bias": 0.0949635426727693,
+      "relative_bias": 0.06330902844851287,
+      "rmse": 0.28512890749354924,
+      "coverage_95": 0.91,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M1",
+      "parameter": "elasticity:Small kitchen",
+      "label": "Own-price elasticity: Small kitchen",
+      "group": "own_price",
+      "true_value": -2.8,
+      "mean_estimate": -2.2895169185663433,
+      "bias": 0.5104830814336565,
+      "relative_bias": 0.18231538622630591,
+      "rmse": 0.5454916359060729,
+      "coverage_95": 0.24,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M1",
+      "parameter": "elasticity:Phones",
+      "label": "Own-price elasticity: Phones",
+      "group": "own_price",
+      "true_value": -2.4,
+      "mean_estimate": -2.003821199019866,
+      "bias": 0.3961788009801337,
+      "relative_bias": 0.16507450040838906,
+      "rmse": 0.4616617416184772,
+      "coverage_95": 0.6,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M1",
+      "parameter": "cross:TVs",
+      "label": "Competitor price effect: TVs",
+      "group": "cross_price",
+      "true_value": 0.9,
+      "mean_estimate": 0.7241343133795661,
+      "bias": -0.1758656866204339,
+      "relative_bias": -0.19540631846714876,
+      "rmse": 0.33331728506901637,
+      "coverage_95": 0.91,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M1",
+      "parameter": "cross:Fridges",
+      "label": "Competitor price effect: Fridges",
+      "group": "cross_price",
+      "true_value": 0.6,
+      "mean_estimate": 0.4556949215725579,
+      "bias": -0.14430507842744206,
+      "relative_bias": -0.24050846404573678,
+      "rmse": 0.283950346988226,
+      "coverage_95": 0.95,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M1",
+      "parameter": "cross:Washing machines",
+      "label": "Competitor price effect: Washing machines",
+      "group": "cross_price",
+      "true_value": 0.7,
+      "mean_estimate": 0.5495917288391102,
+      "bias": -0.15040827116088973,
+      "relative_bias": -0.21486895880127105,
+      "rmse": 0.34219174028289084,
+      "coverage_95": 0.87,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M1",
+      "parameter": "cross:Air conditioners",
+      "label": "Competitor price effect: Air conditioners",
+      "group": "cross_price",
+      "true_value": 0.5,
+      "mean_estimate": 0.35219183237776086,
+      "bias": -0.14780816762223914,
+      "relative_bias": -0.2956163352444783,
+      "rmse": 0.3551849656682214,
+      "coverage_95": 0.94,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M1",
+      "parameter": "cross:Small kitchen",
+      "label": "Competitor price effect: Small kitchen",
+      "group": "cross_price",
+      "true_value": 1.1,
+      "mean_estimate": 0.8429574526557378,
+      "bias": -0.25704254734426224,
+      "relative_bias": -0.2336750430402384,
+      "rmse": 0.32730666309877426,
+      "coverage_95": 0.71,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M1",
+      "parameter": "cross:Phones",
+      "label": "Competitor price effect: Phones",
+      "group": "cross_price",
+      "true_value": 1.0,
+      "mean_estimate": 0.7725135933563859,
+      "bias": -0.22748640664361408,
+      "relative_bias": -0.22748640664361408,
+      "rmse": 0.3529533447408625,
+      "coverage_95": 0.84,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M1",
+      "parameter": "rho",
+      "label": "Competitors out of stock (share)",
+      "group": "competitor_stockout",
+      "true_value": 0.4,
+      "mean_estimate": 0.3295598974583643,
+      "bias": -0.07044010254163574,
+      "relative_bias": -0.17610025635408935,
+      "rmse": 0.09305604150507595,
+      "coverage_95": 0.78,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M1",
+      "parameter": "event:black_friday",
+      "label": "Black Friday week",
+      "group": "event",
+      "true_value": 0.7,
+      "mean_estimate": 0.3916155274848747,
+      "bias": -0.30838447251512524,
+      "relative_bias": -0.44054924645017896,
+      "rmse": 0.3145933478843213,
+      "coverage_95": 0.0,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M1",
+      "parameter": "event:pre_new_year",
+      "label": "Pre-New-Year shopping",
+      "group": "event",
+      "true_value": 0.45,
+      "mean_estimate": 0.27318683900457874,
+      "bias": -0.17681316099542127,
+      "relative_bias": -0.3929181355453806,
+      "rmse": 0.18431850356369342,
+      "coverage_95": 0.02,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M1",
+      "parameter": "own_low_stock",
+      "label": "Own stock low (flag)",
+      "group": "own_stock",
+      "true_value": 0.0,
+      "mean_estimate": -0.18120436228584133,
+      "bias": -0.18120436228584133,
+      "relative_bias": null,
+      "rmse": 0.1828449932015446,
+      "coverage_95": 0.0,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M2",
+      "parameter": "elasticity:TVs",
+      "label": "Own-price elasticity: TVs",
+      "group": "own_price",
+      "true_value": -2.2,
+      "mean_estimate": -2.152238062841761,
+      "bias": 0.0477619371582394,
+      "relative_bias": 0.02170997143556336,
+      "rmse": 0.2420099628703053,
+      "coverage_95": 0.93,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M2",
+      "parameter": "elasticity:Fridges",
+      "label": "Own-price elasticity: Fridges",
+      "group": "own_price",
+      "true_value": -1.6,
+      "mean_estimate": -1.5877632242857522,
+      "bias": 0.01223677571424786,
+      "relative_bias": 0.007647984821404913,
+      "rmse": 0.28462044959210914,
+      "coverage_95": 0.88,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M2",
+      "parameter": "elasticity:Washing machines",
+      "label": "Own-price elasticity: Washing machines",
+      "group": "own_price",
+      "true_value": -1.8,
+      "mean_estimate": -1.797126506986779,
+      "bias": 0.00287349301322104,
+      "relative_bias": 0.0015963850073450222,
+      "rmse": 0.22335974133088243,
+      "coverage_95": 0.94,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M2",
+      "parameter": "elasticity:Air conditioners",
+      "label": "Own-price elasticity: Air conditioners",
+      "group": "own_price",
+      "true_value": -1.5,
+      "mean_estimate": -1.5471476352979556,
+      "bias": -0.047147635297955626,
+      "relative_bias": -0.03143175686530375,
+      "rmse": 0.27027696809606544,
+      "coverage_95": 0.92,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M2",
+      "parameter": "elasticity:Small kitchen",
+      "label": "Own-price elasticity: Small kitchen",
+      "group": "own_price",
+      "true_value": -2.8,
+      "mean_estimate": -2.787231134414018,
+      "bias": 0.012768865585981892,
+      "relative_bias": 0.004560309137850676,
+      "rmse": 0.12981848991677533,
+      "coverage_95": 0.94,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M2",
+      "parameter": "elasticity:Phones",
+      "label": "Own-price elasticity: Phones",
+      "group": "own_price",
+      "true_value": -2.4,
+      "mean_estimate": -2.3868888676511477,
+      "bias": 0.013111132348852195,
+      "relative_bias": 0.005462971812021748,
+      "rmse": 0.2059240290402467,
+      "coverage_95": 0.93,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M2",
+      "parameter": "cross:TVs",
+      "label": "Competitor price effect: TVs",
+      "group": "cross_price",
+      "true_value": 0.9,
+      "mean_estimate": 0.8990442741555416,
+      "bias": -0.000955725844458466,
+      "relative_bias": -0.001061917604953851,
+      "rmse": 0.27754312351816685,
+      "coverage_95": 0.92,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M2",
+      "parameter": "cross:Fridges",
+      "label": "Competitor price effect: Fridges",
+      "group": "cross_price",
+      "true_value": 0.6,
+      "mean_estimate": 0.6036375898672407,
+      "bias": 0.0036375898672407203,
+      "relative_bias": 0.006062649778734534,
+      "rmse": 0.27615186791857543,
+      "coverage_95": 0.97,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M2",
+      "parameter": "cross:Washing machines",
+      "label": "Competitor price effect: Washing machines",
+      "group": "cross_price",
+      "true_value": 0.7,
+      "mean_estimate": 0.7189151476646138,
+      "bias": 0.018915147664613885,
+      "relative_bias": 0.02702163952087698,
+      "rmse": 0.30329152719170216,
+      "coverage_95": 0.96,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M2",
+      "parameter": "cross:Air conditioners",
+      "label": "Competitor price effect: Air conditioners",
+      "group": "cross_price",
+      "true_value": 0.5,
+      "mean_estimate": 0.5283481272130658,
+      "bias": 0.028348127213065788,
+      "relative_bias": 0.056696254426131576,
+      "rmse": 0.3346365178053074,
+      "coverage_95": 0.96,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M2",
+      "parameter": "cross:Small kitchen",
+      "label": "Competitor price effect: Small kitchen",
+      "group": "cross_price",
+      "true_value": 1.1,
+      "mean_estimate": 1.090795012113248,
+      "bias": -0.00920498788675217,
+      "relative_bias": -0.008368170806138336,
+      "rmse": 0.1511088091320056,
+      "coverage_95": 0.98,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M2",
+      "parameter": "cross:Phones",
+      "label": "Competitor price effect: Phones",
+      "group": "cross_price",
+      "true_value": 1.0,
+      "mean_estimate": 0.9769197892716751,
+      "bias": -0.02308021072832489,
+      "relative_bias": -0.02308021072832489,
+      "rmse": 0.24221794948207165,
+      "coverage_95": 0.96,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M2",
+      "parameter": "rho",
+      "label": "Competitors out of stock (share)",
+      "group": "competitor_stockout",
+      "true_value": 0.4,
+      "mean_estimate": 0.39925648934556235,
+      "bias": -0.0007435106544376735,
+      "relative_bias": -0.0018587766360941838,
+      "rmse": 0.05089253320038739,
+      "coverage_95": 0.95,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M2",
+      "parameter": "event:black_friday",
+      "label": "Black Friday week",
+      "group": "event",
+      "true_value": 0.7,
+      "mean_estimate": 0.694230296648231,
+      "bias": -0.005769703351768962,
+      "relative_bias": -0.008242433359669947,
+      "rmse": 0.058152103137519374,
+      "coverage_95": 0.94,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M2",
+      "parameter": "event:pre_new_year",
+      "label": "Pre-New-Year shopping",
+      "group": "event",
+      "true_value": 0.45,
+      "mean_estimate": 0.4407263936363249,
+      "bias": -0.009273606363675135,
+      "relative_bias": -0.020608014141500302,
+      "rmse": 0.048998679315084004,
+      "coverage_95": 0.96,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M2",
+      "parameter": "own_low_stock",
+      "label": "Own stock low (flag)",
+      "group": "own_stock",
+      "true_value": 0.0,
+      "mean_estimate": 0.00416727866288721,
+      "bias": 0.00416727866288721,
+      "relative_bias": null,
+      "rmse": 0.03222984398715605,
+      "coverage_95": 0.96,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M3",
+      "parameter": "elasticity:TVs",
+      "label": "Own-price elasticity: TVs",
+      "group": "own_price",
+      "true_value": -2.2,
+      "mean_estimate": -2.1416644843135675,
+      "bias": 0.05833551568643269,
+      "relative_bias": 0.02651614349383304,
+      "rmse": 0.2167916086253436,
+      "coverage_95": 0.94,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M3",
+      "parameter": "elasticity:Fridges",
+      "label": "Own-price elasticity: Fridges",
+      "group": "own_price",
+      "true_value": -1.6,
+      "mean_estimate": -1.668646609056755,
+      "bias": -0.06864660905675501,
+      "relative_bias": -0.042904130660471884,
+      "rmse": 0.2699240133609521,
+      "coverage_95": 0.89,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M3",
+      "parameter": "elasticity:Washing machines",
+      "label": "Own-price elasticity: Washing machines",
+      "group": "own_price",
+      "true_value": -1.8,
+      "mean_estimate": -1.8371395957424566,
+      "bias": -0.03713959574245651,
+      "relative_bias": -0.020633108745809172,
+      "rmse": 0.20663059453899704,
+      "coverage_95": 0.94,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M3",
+      "parameter": "elasticity:Air conditioners",
+      "label": "Own-price elasticity: Air conditioners",
+      "group": "own_price",
+      "true_value": -1.5,
+      "mean_estimate": -1.632864079914541,
+      "bias": -0.13286407991454108,
+      "relative_bias": -0.08857605327636071,
+      "rmse": 0.28298179185333555,
+      "coverage_95": 0.93,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M3",
+      "parameter": "elasticity:Small kitchen",
+      "label": "Own-price elasticity: Small kitchen",
+      "group": "own_price",
+      "true_value": -2.8,
+      "mean_estimate": -2.7402241548241992,
+      "bias": 0.05977584517580059,
+      "relative_bias": 0.0213485161342145,
+      "rmse": 0.15083073627965654,
+      "coverage_95": 0.95,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M3",
+      "parameter": "elasticity:Phones",
+      "label": "Own-price elasticity: Phones",
+      "group": "own_price",
+      "true_value": -2.4,
+      "mean_estimate": -2.35362182601975,
+      "bias": 0.046378173980250015,
+      "relative_bias": 0.019324239158437506,
+      "rmse": 0.20044657482526831,
+      "coverage_95": 0.94,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M3",
+      "parameter": "cross:TVs",
+      "label": "Competitor price effect: TVs",
+      "group": "cross_price",
+      "true_value": 0.9,
+      "mean_estimate": 0.8990442741555416,
+      "bias": -0.000955725844458466,
+      "relative_bias": -0.001061917604953851,
+      "rmse": 0.27754312351816685,
+      "coverage_95": 0.92,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M3",
+      "parameter": "cross:Fridges",
+      "label": "Competitor price effect: Fridges",
+      "group": "cross_price",
+      "true_value": 0.6,
+      "mean_estimate": 0.6036375898672407,
+      "bias": 0.0036375898672407203,
+      "relative_bias": 0.006062649778734534,
+      "rmse": 0.27615186791857543,
+      "coverage_95": 0.97,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M3",
+      "parameter": "cross:Washing machines",
+      "label": "Competitor price effect: Washing machines",
+      "group": "cross_price",
+      "true_value": 0.7,
+      "mean_estimate": 0.7189151476646138,
+      "bias": 0.018915147664613885,
+      "relative_bias": 0.02702163952087698,
+      "rmse": 0.30329152719170216,
+      "coverage_95": 0.96,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M3",
+      "parameter": "cross:Air conditioners",
+      "label": "Competitor price effect: Air conditioners",
+      "group": "cross_price",
+      "true_value": 0.5,
+      "mean_estimate": 0.5283481272130658,
+      "bias": 0.028348127213065788,
+      "relative_bias": 0.056696254426131576,
+      "rmse": 0.3346365178053074,
+      "coverage_95": 0.96,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M3",
+      "parameter": "cross:Small kitchen",
+      "label": "Competitor price effect: Small kitchen",
+      "group": "cross_price",
+      "true_value": 1.1,
+      "mean_estimate": 1.090795012113248,
+      "bias": -0.00920498788675217,
+      "relative_bias": -0.008368170806138336,
+      "rmse": 0.1511088091320056,
+      "coverage_95": 0.98,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M3",
+      "parameter": "cross:Phones",
+      "label": "Competitor price effect: Phones",
+      "group": "cross_price",
+      "true_value": 1.0,
+      "mean_estimate": 0.9769197892716751,
+      "bias": -0.02308021072832489,
+      "relative_bias": -0.02308021072832489,
+      "rmse": 0.24221794948207165,
+      "coverage_95": 0.96,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M3",
+      "parameter": "rho",
+      "label": "Competitors out of stock (share)",
+      "group": "competitor_stockout",
+      "true_value": 0.4,
+      "mean_estimate": 0.39925648934556235,
+      "bias": -0.0007435106544376735,
+      "relative_bias": -0.0018587766360941838,
+      "rmse": 0.05089253320038739,
+      "coverage_95": 0.95,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M3",
+      "parameter": "event:black_friday",
+      "label": "Black Friday week",
+      "group": "event",
+      "true_value": 0.7,
+      "mean_estimate": 0.694230296648231,
+      "bias": -0.005769703351768962,
+      "relative_bias": -0.008242433359669947,
+      "rmse": 0.058152103137519374,
+      "coverage_95": 0.94,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M3",
+      "parameter": "event:pre_new_year",
+      "label": "Pre-New-Year shopping",
+      "group": "event",
+      "true_value": 0.45,
+      "mean_estimate": 0.4407263936363249,
+      "bias": -0.009273606363675135,
+      "relative_bias": -0.020608014141500302,
+      "rmse": 0.048998679315084004,
+      "coverage_95": 0.96,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M3",
+      "parameter": "own_low_stock",
+      "label": "Own stock low (flag)",
+      "group": "own_stock",
+      "true_value": 0.0,
+      "mean_estimate": 0.00416727866288721,
+      "bias": 0.00416727866288721,
+      "relative_bias": null,
+      "rmse": 0.03222984398715605,
+      "coverage_95": 0.96,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M4",
+      "parameter": "elasticity:TVs",
+      "label": "Own-price elasticity: TVs",
+      "group": "own_price",
+      "true_value": -2.2,
+      "mean_estimate": -2.174471022174194,
+      "bias": 0.0255289778258061,
+      "relative_bias": 0.011604080829911862,
+      "rmse": 0.2836900473846957,
+      "coverage_95": 0.99,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M4",
+      "parameter": "elasticity:Fridges",
+      "label": "Own-price elasticity: Fridges",
+      "group": "own_price",
+      "true_value": -1.6,
+      "mean_estimate": -1.6085544569852548,
+      "bias": -0.0085544569852547,
+      "relative_bias": -0.005346535615784187,
+      "rmse": 0.3084501061305491,
+      "coverage_95": 0.93,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M4",
+      "parameter": "elasticity:Washing machines",
+      "label": "Own-price elasticity: Washing machines",
+      "group": "own_price",
+      "true_value": -1.8,
+      "mean_estimate": -1.819485317570144,
+      "bias": -0.019485317570143934,
+      "relative_bias": -0.010825176427857741,
+      "rmse": 0.2805878525709009,
+      "coverage_95": 0.98,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M4",
+      "parameter": "elasticity:Air conditioners",
+      "label": "Own-price elasticity: Air conditioners",
+      "group": "own_price",
+      "true_value": -1.5,
+      "mean_estimate": -1.5696081549512146,
+      "bias": -0.06960815495121464,
+      "relative_bias": -0.046405436634143093,
+      "rmse": 0.31782941230440276,
+      "coverage_95": 0.95,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M4",
+      "parameter": "elasticity:Small kitchen",
+      "label": "Own-price elasticity: Small kitchen",
+      "group": "own_price",
+      "true_value": -2.8,
+      "mean_estimate": -2.8094757614855705,
+      "bias": -0.009475761485570722,
+      "relative_bias": -0.0033842005305609723,
+      "rmse": 0.21208574791428877,
+      "coverage_95": 0.96,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M4",
+      "parameter": "elasticity:Phones",
+      "label": "Own-price elasticity: Phones",
+      "group": "own_price",
+      "true_value": -2.4,
+      "mean_estimate": -2.411169376880118,
+      "bias": -0.011169376880117987,
+      "relative_bias": -0.004653907033382495,
+      "rmse": 0.27256999508759067,
+      "coverage_95": 0.95,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M4",
+      "parameter": "cross:TVs",
+      "label": "Competitor price effect: TVs",
+      "group": "cross_price",
+      "true_value": 0.9,
+      "mean_estimate": 0.8982396307131545,
+      "bias": -0.0017603692868455312,
+      "relative_bias": -0.001955965874272812,
+      "rmse": 0.27594885367837513,
+      "coverage_95": 0.94,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M4",
+      "parameter": "cross:Fridges",
+      "label": "Competitor price effect: Fridges",
+      "group": "cross_price",
+      "true_value": 0.6,
+      "mean_estimate": 0.6032433586185486,
+      "bias": 0.0032433586185486307,
+      "relative_bias": 0.005405597697581052,
+      "rmse": 0.27673130450556876,
+      "coverage_95": 0.97,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M4",
+      "parameter": "cross:Washing machines",
+      "label": "Competitor price effect: Washing machines",
+      "group": "cross_price",
+      "true_value": 0.7,
+      "mean_estimate": 0.7196263696847268,
+      "bias": 0.019626369684726863,
+      "relative_bias": 0.028037670978181235,
+      "rmse": 0.3050335881630086,
+      "coverage_95": 0.94,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M4",
+      "parameter": "cross:Air conditioners",
+      "label": "Competitor price effect: Air conditioners",
+      "group": "cross_price",
+      "true_value": 0.5,
+      "mean_estimate": 0.5270514197667722,
+      "bias": 0.027051419766772167,
+      "relative_bias": 0.054102839533544334,
+      "rmse": 0.33603305909635683,
+      "coverage_95": 0.96,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M4",
+      "parameter": "cross:Small kitchen",
+      "label": "Competitor price effect: Small kitchen",
+      "group": "cross_price",
+      "true_value": 1.1,
+      "mean_estimate": 1.09047766628522,
+      "bias": -0.009522333714780062,
+      "relative_bias": -0.00865666701343642,
+      "rmse": 0.15001074997380506,
+      "coverage_95": 0.98,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M4",
+      "parameter": "cross:Phones",
+      "label": "Competitor price effect: Phones",
+      "group": "cross_price",
+      "true_value": 1.0,
+      "mean_estimate": 0.9764202258239233,
+      "bias": -0.023579774176076707,
+      "relative_bias": -0.023579774176076707,
+      "rmse": 0.2445532772938254,
+      "coverage_95": 0.96,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M4",
+      "parameter": "rho",
+      "label": "Competitors out of stock (share)",
+      "group": "competitor_stockout",
+      "true_value": 0.4,
+      "mean_estimate": 0.3993077052853738,
+      "bias": -0.0006922947146262293,
+      "relative_bias": -0.0017307367865655732,
+      "rmse": 0.05103971326909661,
+      "coverage_95": 0.95,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M4",
+      "parameter": "event:black_friday",
+      "label": "Black Friday week",
+      "group": "event",
+      "true_value": 0.7,
+      "mean_estimate": 0.6913807473973387,
+      "bias": -0.008619252602661276,
+      "relative_bias": -0.012313218003801824,
+      "rmse": 0.06376698383020074,
+      "coverage_95": 0.95,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M4",
+      "parameter": "event:pre_new_year",
+      "label": "Pre-New-Year shopping",
+      "group": "event",
+      "true_value": 0.45,
+      "mean_estimate": 0.43843553037666444,
+      "bias": -0.011564469623335571,
+      "relative_bias": -0.025698821385190158,
+      "rmse": 0.05012443278794334,
+      "coverage_95": 0.95,
+      "n_runs": 100
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M4",
+      "parameter": "own_low_stock",
+      "label": "Own stock low (flag)",
+      "group": "own_stock",
+      "true_value": 0.0,
+      "mean_estimate": 0.004241803366998784,
+      "bias": 0.004241803366998784,
+      "relative_bias": null,
+      "rmse": 0.03230301826596037,
+      "coverage_95": 0.95,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M0",
+      "parameter": "elasticity:TVs",
+      "label": "Own-price elasticity: TVs",
+      "group": "own_price",
+      "true_value": -2.2,
+      "mean_estimate": -0.5137925895145458,
+      "bias": 1.6862074104854545,
+      "relative_bias": 0.7664579138570248,
+      "rmse": 1.6865610221232024,
+      "coverage_95": 0.0,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M0",
+      "parameter": "elasticity:Fridges",
+      "label": "Own-price elasticity: Fridges",
+      "group": "own_price",
+      "true_value": -1.6,
+      "mean_estimate": -0.5137925895145458,
+      "bias": 1.0862074104854544,
+      "relative_bias": 0.678879631553409,
+      "rmse": 1.0867562692539279,
+      "coverage_95": 0.0,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M0",
+      "parameter": "elasticity:Washing machines",
+      "label": "Own-price elasticity: Washing machines",
+      "group": "own_price",
+      "true_value": -1.8,
+      "mean_estimate": -0.5137925895145458,
+      "bias": 1.2862074104854542,
+      "relative_bias": 0.714559672491919,
+      "rmse": 1.2866709575322266,
+      "coverage_95": 0.0,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M0",
+      "parameter": "elasticity:Air conditioners",
+      "label": "Own-price elasticity: Air conditioners",
+      "group": "own_price",
+      "true_value": -1.5,
+      "mean_estimate": -0.5137925895145458,
+      "bias": 0.9862074104854542,
+      "relative_bias": 0.6574716069903028,
+      "rmse": 0.9868118902129344,
+      "coverage_95": 0.0,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M0",
+      "parameter": "elasticity:Small kitchen",
+      "label": "Own-price elasticity: Small kitchen",
+      "group": "own_price",
+      "true_value": -2.8,
+      "mean_estimate": -0.5137925895145458,
+      "bias": 2.286207410485454,
+      "relative_bias": 0.8165026466019479,
+      "rmse": 2.2864682315588394,
+      "coverage_95": 0.0,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M0",
+      "parameter": "elasticity:Phones",
+      "label": "Own-price elasticity: Phones",
+      "group": "own_price",
+      "true_value": -2.4,
+      "mean_estimate": -0.5137925895145458,
+      "bias": 1.8862074104854543,
+      "relative_bias": 0.7859197543689393,
+      "rmse": 1.8865235343189977,
+      "coverage_95": 0.0,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M1",
+      "parameter": "elasticity:TVs",
+      "label": "Own-price elasticity: TVs",
+      "group": "own_price",
+      "true_value": -2.2,
+      "mean_estimate": -1.7825299956973846,
+      "bias": 0.4174700043026156,
+      "relative_bias": 0.18975909286482526,
+      "rmse": 0.4614161516373686,
+      "coverage_95": 0.54,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M1",
+      "parameter": "elasticity:Fridges",
+      "label": "Own-price elasticity: Fridges",
+      "group": "own_price",
+      "true_value": -1.6,
+      "mean_estimate": -1.1896562548403493,
+      "bias": 0.4103437451596508,
+      "relative_bias": 0.2564648407247817,
+      "rmse": 0.4733764834207469,
+      "coverage_95": 0.63,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M1",
+      "parameter": "elasticity:Washing machines",
+      "label": "Own-price elasticity: Washing machines",
+      "group": "own_price",
+      "true_value": -1.8,
+      "mean_estimate": -1.4174031807619158,
+      "bias": 0.3825968192380842,
+      "relative_bias": 0.21255378846560233,
+      "rmse": 0.43532281409928103,
+      "coverage_95": 0.61,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M1",
+      "parameter": "elasticity:Air conditioners",
+      "label": "Own-price elasticity: Air conditioners",
+      "group": "own_price",
+      "true_value": -1.5,
+      "mean_estimate": -1.1236461477654303,
+      "bias": 0.37635385223456974,
+      "relative_bias": 0.25090256815637985,
+      "rmse": 0.43517138594842114,
+      "coverage_95": 0.61,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M1",
+      "parameter": "elasticity:Small kitchen",
+      "label": "Own-price elasticity: Small kitchen",
+      "group": "own_price",
+      "true_value": -2.8,
+      "mean_estimate": -2.3845147790559076,
+      "bias": 0.41548522094409224,
+      "relative_bias": 0.14838757890860438,
+      "rmse": 0.44040372591269533,
+      "coverage_95": 0.13,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M1",
+      "parameter": "elasticity:Phones",
+      "label": "Own-price elasticity: Phones",
+      "group": "own_price",
+      "true_value": -2.4,
+      "mean_estimate": -2.0110894773393686,
+      "bias": 0.3889105226606313,
+      "relative_bias": 0.16204605110859638,
+      "rmse": 0.4323481730944477,
+      "coverage_95": 0.47,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M1",
+      "parameter": "cross:TVs",
+      "label": "Competitor price effect: TVs",
+      "group": "cross_price",
+      "true_value": 0.9,
+      "mean_estimate": 0.9242201595413038,
+      "bias": 0.024220159541303743,
+      "relative_bias": 0.02691128837922638,
+      "rmse": 0.24888726924835167,
+      "coverage_95": 0.9,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M1",
+      "parameter": "cross:Fridges",
+      "label": "Competitor price effect: Fridges",
+      "group": "cross_price",
+      "true_value": 0.6,
+      "mean_estimate": 0.5510289462082416,
+      "bias": -0.04897105379175837,
+      "relative_bias": -0.08161842298626396,
+      "rmse": 0.25769021226486744,
+      "coverage_95": 0.93,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M1",
+      "parameter": "cross:Washing machines",
+      "label": "Competitor price effect: Washing machines",
+      "group": "cross_price",
+      "true_value": 0.7,
+      "mean_estimate": 0.707588545209298,
+      "bias": 0.007588545209298081,
+      "relative_bias": 0.010840778870425831,
+      "rmse": 0.24021904230529081,
+      "coverage_95": 0.94,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M1",
+      "parameter": "cross:Air conditioners",
+      "label": "Competitor price effect: Air conditioners",
+      "group": "cross_price",
+      "true_value": 0.5,
+      "mean_estimate": 0.5251995955667919,
+      "bias": 0.025199595566791855,
+      "relative_bias": 0.05039919113358371,
+      "rmse": 0.2606054556020598,
+      "coverage_95": 0.95,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M1",
+      "parameter": "cross:Small kitchen",
+      "label": "Competitor price effect: Small kitchen",
+      "group": "cross_price",
+      "true_value": 1.1,
+      "mean_estimate": 1.0985971479707093,
+      "bias": -0.001402852029290802,
+      "relative_bias": -0.0012753200266280018,
+      "rmse": 0.13890668187085323,
+      "coverage_95": 0.94,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M1",
+      "parameter": "cross:Phones",
+      "label": "Competitor price effect: Phones",
+      "group": "cross_price",
+      "true_value": 1.0,
+      "mean_estimate": 1.0158635736445836,
+      "bias": 0.015863573644583573,
+      "relative_bias": 0.015863573644583573,
+      "rmse": 0.2267996142740131,
+      "coverage_95": 0.93,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M1",
+      "parameter": "rho",
+      "label": "Competitors out of stock (share)",
+      "group": "competitor_stockout",
+      "true_value": 0.4,
+      "mean_estimate": 0.3886635671316539,
+      "bias": -0.011336432868346125,
+      "relative_bias": -0.02834108217086531,
+      "rmse": 0.04895219901572661,
+      "coverage_95": 0.94,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M1",
+      "parameter": "event:black_friday",
+      "label": "Black Friday week",
+      "group": "event",
+      "true_value": 0.7,
+      "mean_estimate": 0.7544991462992678,
+      "bias": 0.05449914629926789,
+      "relative_bias": 0.07785592328466841,
+      "rmse": 0.06853811887747155,
+      "coverage_95": 0.81,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M1",
+      "parameter": "event:pre_new_year",
+      "label": "Pre-New-Year shopping",
+      "group": "event",
+      "true_value": 0.45,
+      "mean_estimate": 0.4970591955240161,
+      "bias": 0.047059195524016106,
+      "relative_bias": 0.10457599005336912,
+      "rmse": 0.06008966595096319,
+      "coverage_95": 0.79,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M2",
+      "parameter": "elasticity:TVs",
+      "label": "Own-price elasticity: TVs",
+      "group": "own_price",
+      "true_value": -2.2,
+      "mean_estimate": -1.7825299956973846,
+      "bias": 0.4174700043026156,
+      "relative_bias": 0.18975909286482526,
+      "rmse": 0.4614161516373686,
+      "coverage_95": 0.54,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M2",
+      "parameter": "elasticity:Fridges",
+      "label": "Own-price elasticity: Fridges",
+      "group": "own_price",
+      "true_value": -1.6,
+      "mean_estimate": -1.1896562548403493,
+      "bias": 0.4103437451596508,
+      "relative_bias": 0.2564648407247817,
+      "rmse": 0.4733764834207469,
+      "coverage_95": 0.63,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M2",
+      "parameter": "elasticity:Washing machines",
+      "label": "Own-price elasticity: Washing machines",
+      "group": "own_price",
+      "true_value": -1.8,
+      "mean_estimate": -1.4174031807619158,
+      "bias": 0.3825968192380842,
+      "relative_bias": 0.21255378846560233,
+      "rmse": 0.43532281409928103,
+      "coverage_95": 0.61,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M2",
+      "parameter": "elasticity:Air conditioners",
+      "label": "Own-price elasticity: Air conditioners",
+      "group": "own_price",
+      "true_value": -1.5,
+      "mean_estimate": -1.1236461477654303,
+      "bias": 0.37635385223456974,
+      "relative_bias": 0.25090256815637985,
+      "rmse": 0.43517138594842114,
+      "coverage_95": 0.61,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M2",
+      "parameter": "elasticity:Small kitchen",
+      "label": "Own-price elasticity: Small kitchen",
+      "group": "own_price",
+      "true_value": -2.8,
+      "mean_estimate": -2.3845147790559076,
+      "bias": 0.41548522094409224,
+      "relative_bias": 0.14838757890860438,
+      "rmse": 0.44040372591269533,
+      "coverage_95": 0.13,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M2",
+      "parameter": "elasticity:Phones",
+      "label": "Own-price elasticity: Phones",
+      "group": "own_price",
+      "true_value": -2.4,
+      "mean_estimate": -2.0110894773393686,
+      "bias": 0.3889105226606313,
+      "relative_bias": 0.16204605110859638,
+      "rmse": 0.4323481730944477,
+      "coverage_95": 0.47,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M2",
+      "parameter": "cross:TVs",
+      "label": "Competitor price effect: TVs",
+      "group": "cross_price",
+      "true_value": 0.9,
+      "mean_estimate": 0.9242201595413038,
+      "bias": 0.024220159541303743,
+      "relative_bias": 0.02691128837922638,
+      "rmse": 0.24888726924835167,
+      "coverage_95": 0.9,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M2",
+      "parameter": "cross:Fridges",
+      "label": "Competitor price effect: Fridges",
+      "group": "cross_price",
+      "true_value": 0.6,
+      "mean_estimate": 0.5510289462082416,
+      "bias": -0.04897105379175837,
+      "relative_bias": -0.08161842298626396,
+      "rmse": 0.25769021226486744,
+      "coverage_95": 0.93,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M2",
+      "parameter": "cross:Washing machines",
+      "label": "Competitor price effect: Washing machines",
+      "group": "cross_price",
+      "true_value": 0.7,
+      "mean_estimate": 0.707588545209298,
+      "bias": 0.007588545209298081,
+      "relative_bias": 0.010840778870425831,
+      "rmse": 0.24021904230529081,
+      "coverage_95": 0.94,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M2",
+      "parameter": "cross:Air conditioners",
+      "label": "Competitor price effect: Air conditioners",
+      "group": "cross_price",
+      "true_value": 0.5,
+      "mean_estimate": 0.5251995955667919,
+      "bias": 0.025199595566791855,
+      "relative_bias": 0.05039919113358371,
+      "rmse": 0.2606054556020598,
+      "coverage_95": 0.95,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M2",
+      "parameter": "cross:Small kitchen",
+      "label": "Competitor price effect: Small kitchen",
+      "group": "cross_price",
+      "true_value": 1.1,
+      "mean_estimate": 1.0985971479707093,
+      "bias": -0.001402852029290802,
+      "relative_bias": -0.0012753200266280018,
+      "rmse": 0.13890668187085323,
+      "coverage_95": 0.94,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M2",
+      "parameter": "cross:Phones",
+      "label": "Competitor price effect: Phones",
+      "group": "cross_price",
+      "true_value": 1.0,
+      "mean_estimate": 1.0158635736445836,
+      "bias": 0.015863573644583573,
+      "relative_bias": 0.015863573644583573,
+      "rmse": 0.2267996142740131,
+      "coverage_95": 0.93,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M2",
+      "parameter": "rho",
+      "label": "Competitors out of stock (share)",
+      "group": "competitor_stockout",
+      "true_value": 0.4,
+      "mean_estimate": 0.3886635671316539,
+      "bias": -0.011336432868346125,
+      "relative_bias": -0.02834108217086531,
+      "rmse": 0.04895219901572661,
+      "coverage_95": 0.94,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M2",
+      "parameter": "event:black_friday",
+      "label": "Black Friday week",
+      "group": "event",
+      "true_value": 0.7,
+      "mean_estimate": 0.7544991462992678,
+      "bias": 0.05449914629926789,
+      "relative_bias": 0.07785592328466841,
+      "rmse": 0.06853811887747155,
+      "coverage_95": 0.81,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M2",
+      "parameter": "event:pre_new_year",
+      "label": "Pre-New-Year shopping",
+      "group": "event",
+      "true_value": 0.45,
+      "mean_estimate": 0.4970591955240161,
+      "bias": 0.047059195524016106,
+      "relative_bias": 0.10457599005336912,
+      "rmse": 0.06008966595096319,
+      "coverage_95": 0.79,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M3",
+      "parameter": "elasticity:TVs",
+      "label": "Own-price elasticity: TVs",
+      "group": "own_price",
+      "true_value": -2.2,
+      "mean_estimate": -1.7699803619108891,
+      "bias": 0.43001963808911103,
+      "relative_bias": 0.19546347185868682,
+      "rmse": 0.4655488952819112,
+      "coverage_95": 0.48,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M3",
+      "parameter": "elasticity:Fridges",
+      "label": "Own-price elasticity: Fridges",
+      "group": "own_price",
+      "true_value": -1.6,
+      "mean_estimate": -1.2591015092237465,
+      "bias": 0.34089849077625356,
+      "relative_bias": 0.21306155673515847,
+      "rmse": 0.4051877547049455,
+      "coverage_95": 0.72,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M3",
+      "parameter": "elasticity:Washing machines",
+      "label": "Own-price elasticity: Washing machines",
+      "group": "own_price",
+      "true_value": -1.8,
+      "mean_estimate": -1.445343554773423,
+      "bias": 0.354656445226577,
+      "relative_bias": 0.19703135845920944,
+      "rmse": 0.4038728172589615,
+      "coverage_95": 0.66,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M3",
+      "parameter": "elasticity:Air conditioners",
+      "label": "Own-price elasticity: Air conditioners",
+      "group": "own_price",
+      "true_value": -1.5,
+      "mean_estimate": -1.204231063589459,
+      "bias": 0.2957689364105409,
+      "relative_bias": 0.1971792909403606,
+      "rmse": 0.3609870354548579,
+      "coverage_95": 0.77,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M3",
+      "parameter": "elasticity:Small kitchen",
+      "label": "Own-price elasticity: Small kitchen",
+      "group": "own_price",
+      "true_value": -2.8,
+      "mean_estimate": -2.351957504399279,
+      "bias": 0.44804249560072096,
+      "relative_bias": 0.1600151770002575,
+      "rmse": 0.4730578142504349,
+      "coverage_95": 0.07,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M3",
+      "parameter": "elasticity:Phones",
+      "label": "Own-price elasticity: Phones",
+      "group": "own_price",
+      "true_value": -2.4,
+      "mean_estimate": -1.9764686637071551,
+      "bias": 0.4235313362928448,
+      "relative_bias": 0.17647139012201868,
+      "rmse": 0.45879176304308755,
+      "coverage_95": 0.41,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M3",
+      "parameter": "cross:TVs",
+      "label": "Competitor price effect: TVs",
+      "group": "cross_price",
+      "true_value": 0.9,
+      "mean_estimate": 0.9242201595413038,
+      "bias": 0.024220159541303743,
+      "relative_bias": 0.02691128837922638,
+      "rmse": 0.24888726924835167,
+      "coverage_95": 0.9,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M3",
+      "parameter": "cross:Fridges",
+      "label": "Competitor price effect: Fridges",
+      "group": "cross_price",
+      "true_value": 0.6,
+      "mean_estimate": 0.5510289462082416,
+      "bias": -0.04897105379175837,
+      "relative_bias": -0.08161842298626396,
+      "rmse": 0.25769021226486744,
+      "coverage_95": 0.93,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M3",
+      "parameter": "cross:Washing machines",
+      "label": "Competitor price effect: Washing machines",
+      "group": "cross_price",
+      "true_value": 0.7,
+      "mean_estimate": 0.707588545209298,
+      "bias": 0.007588545209298081,
+      "relative_bias": 0.010840778870425831,
+      "rmse": 0.24021904230529081,
+      "coverage_95": 0.94,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M3",
+      "parameter": "cross:Air conditioners",
+      "label": "Competitor price effect: Air conditioners",
+      "group": "cross_price",
+      "true_value": 0.5,
+      "mean_estimate": 0.5251995955667919,
+      "bias": 0.025199595566791855,
+      "relative_bias": 0.05039919113358371,
+      "rmse": 0.2606054556020598,
+      "coverage_95": 0.95,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M3",
+      "parameter": "cross:Small kitchen",
+      "label": "Competitor price effect: Small kitchen",
+      "group": "cross_price",
+      "true_value": 1.1,
+      "mean_estimate": 1.0985971479707093,
+      "bias": -0.001402852029290802,
+      "relative_bias": -0.0012753200266280018,
+      "rmse": 0.13890668187085323,
+      "coverage_95": 0.94,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M3",
+      "parameter": "cross:Phones",
+      "label": "Competitor price effect: Phones",
+      "group": "cross_price",
+      "true_value": 1.0,
+      "mean_estimate": 1.0158635736445836,
+      "bias": 0.015863573644583573,
+      "relative_bias": 0.015863573644583573,
+      "rmse": 0.2267996142740131,
+      "coverage_95": 0.93,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M3",
+      "parameter": "rho",
+      "label": "Competitors out of stock (share)",
+      "group": "competitor_stockout",
+      "true_value": 0.4,
+      "mean_estimate": 0.3886635671316539,
+      "bias": -0.011336432868346125,
+      "relative_bias": -0.02834108217086531,
+      "rmse": 0.04895219901572661,
+      "coverage_95": 0.94,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M3",
+      "parameter": "event:black_friday",
+      "label": "Black Friday week",
+      "group": "event",
+      "true_value": 0.7,
+      "mean_estimate": 0.7544991462992678,
+      "bias": 0.05449914629926789,
+      "relative_bias": 0.07785592328466841,
+      "rmse": 0.06853811887747155,
+      "coverage_95": 0.81,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M3",
+      "parameter": "event:pre_new_year",
+      "label": "Pre-New-Year shopping",
+      "group": "event",
+      "true_value": 0.45,
+      "mean_estimate": 0.4970591955240161,
+      "bias": 0.047059195524016106,
+      "relative_bias": 0.10457599005336912,
+      "rmse": 0.06008966595096319,
+      "coverage_95": 0.79,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M4",
+      "parameter": "elasticity:TVs",
+      "label": "Own-price elasticity: TVs",
+      "group": "own_price",
+      "true_value": -2.2,
+      "mean_estimate": -2.1974428216451787,
+      "bias": 0.002557178354821499,
+      "relative_bias": 0.0011623537976461356,
+      "rmse": 0.24964849392391977,
+      "coverage_95": 0.95,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M4",
+      "parameter": "elasticity:Fridges",
+      "label": "Own-price elasticity: Fridges",
+      "group": "own_price",
+      "true_value": -1.6,
+      "mean_estimate": -1.602222235709568,
+      "bias": -0.0022222357095678102,
+      "relative_bias": -0.0013888973184798814,
+      "rmse": 0.27362199272557036,
+      "coverage_95": 0.96,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M4",
+      "parameter": "elasticity:Washing machines",
+      "label": "Own-price elasticity: Washing machines",
+      "group": "own_price",
+      "true_value": -1.8,
+      "mean_estimate": -1.8276254421792089,
+      "bias": -0.027625442179208815,
+      "relative_bias": -0.01534746787733823,
+      "rmse": 0.2738796544992343,
+      "coverage_95": 0.96,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M4",
+      "parameter": "elasticity:Air conditioners",
+      "label": "Own-price elasticity: Air conditioners",
+      "group": "own_price",
+      "true_value": -1.5,
+      "mean_estimate": -1.534120881362188,
+      "bias": -0.03412088136218805,
+      "relative_bias": -0.022747254241458698,
+      "rmse": 0.28673592109073726,
+      "coverage_95": 0.95,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M4",
+      "parameter": "elasticity:Small kitchen",
+      "label": "Own-price elasticity: Small kitchen",
+      "group": "own_price",
+      "true_value": -2.8,
+      "mean_estimate": -2.789564810890931,
+      "bias": 0.010435189109069043,
+      "relative_bias": 0.003726853253238944,
+      "rmse": 0.2343058225645887,
+      "coverage_95": 0.92,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M4",
+      "parameter": "elasticity:Phones",
+      "label": "Own-price elasticity: Phones",
+      "group": "own_price",
+      "true_value": -2.4,
+      "mean_estimate": -2.4262576476965534,
+      "bias": -0.026257647696553477,
+      "relative_bias": -0.010940686540230615,
+      "rmse": 0.25503605356126424,
+      "coverage_95": 0.93,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M4",
+      "parameter": "cross:TVs",
+      "label": "Competitor price effect: TVs",
+      "group": "cross_price",
+      "true_value": 0.9,
+      "mean_estimate": 0.9178635482293015,
+      "bias": 0.017863548229301474,
+      "relative_bias": 0.019848386921446082,
+      "rmse": 0.24827526078715628,
+      "coverage_95": 0.88,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M4",
+      "parameter": "cross:Fridges",
+      "label": "Competitor price effect: Fridges",
+      "group": "cross_price",
+      "true_value": 0.6,
+      "mean_estimate": 0.5466603985486717,
+      "bias": -0.05333960145132832,
+      "relative_bias": -0.08889933575221387,
+      "rmse": 0.25704541552674365,
+      "coverage_95": 0.93,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M4",
+      "parameter": "cross:Washing machines",
+      "label": "Competitor price effect: Washing machines",
+      "group": "cross_price",
+      "true_value": 0.7,
+      "mean_estimate": 0.6980125214310455,
+      "bias": -0.001987478568954426,
+      "relative_bias": -0.002839255098506323,
+      "rmse": 0.2394940118442692,
+      "coverage_95": 0.93,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M4",
+      "parameter": "cross:Air conditioners",
+      "label": "Competitor price effect: Air conditioners",
+      "group": "cross_price",
+      "true_value": 0.5,
+      "mean_estimate": 0.5164161246269652,
+      "bias": 0.01641612462696518,
+      "relative_bias": 0.03283224925393036,
+      "rmse": 0.2594203635757352,
+      "coverage_95": 0.95,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M4",
+      "parameter": "cross:Small kitchen",
+      "label": "Competitor price effect: Small kitchen",
+      "group": "cross_price",
+      "true_value": 1.1,
+      "mean_estimate": 1.0906232891140726,
+      "bias": -0.009376710885927508,
+      "relative_bias": -0.008524282623570462,
+      "rmse": 0.13925589342004022,
+      "coverage_95": 0.93,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M4",
+      "parameter": "cross:Phones",
+      "label": "Competitor price effect: Phones",
+      "group": "cross_price",
+      "true_value": 1.0,
+      "mean_estimate": 1.0078062934736238,
+      "bias": 0.0078062934736238265,
+      "relative_bias": 0.0078062934736238265,
+      "rmse": 0.22606911833404061,
+      "coverage_95": 0.95,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M4",
+      "parameter": "rho",
+      "label": "Competitors out of stock (share)",
+      "group": "competitor_stockout",
+      "true_value": 0.4,
+      "mean_estimate": 0.3895145462832344,
+      "bias": -0.010485453716765625,
+      "relative_bias": -0.026213634291914062,
+      "rmse": 0.0486854164843975,
+      "coverage_95": 0.94,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M4",
+      "parameter": "event:black_friday",
+      "label": "Black Friday week",
+      "group": "event",
+      "true_value": 0.7,
+      "mean_estimate": 0.7032146625466636,
+      "bias": 0.0032146625466636936,
+      "relative_bias": 0.00459237506666242,
+      "rmse": 0.047922448621339125,
+      "coverage_95": 0.99,
+      "n_runs": 100
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M4",
+      "parameter": "event:pre_new_year",
+      "label": "Pre-New-Year shopping",
+      "group": "event",
+      "true_value": 0.45,
+      "mean_estimate": 0.4561693633016596,
+      "bias": 0.0061693633016595695,
+      "relative_bias": 0.013709696225910154,
+      "rmse": 0.04409680332831341,
+      "coverage_95": 0.95,
+      "n_runs": 100
+    }
+  ],
+  "summary": [
+    {
+      "scenario": "censoring",
+      "model_id": "M0",
+      "mean_abs_relative_bias": 0.793592923370876,
+      "mean_coverage_95": 0.0,
+      "n_runs": 100,
+      "n_failed": 0,
+      "expected_unbiased": false,
+      "passed": true
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M1",
+      "mean_abs_relative_bias": 0.1361989579332051,
+      "mean_coverage_95": 0.6966666666666667,
+      "n_runs": 100,
+      "n_failed": 0,
+      "expected_unbiased": false,
+      "passed": true
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M2",
+      "mean_abs_relative_bias": 0.01206822984658158,
+      "mean_coverage_95": 0.9233333333333332,
+      "n_runs": 100,
+      "n_failed": 0,
+      "expected_unbiased": true,
+      "passed": true
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M3",
+      "mean_abs_relative_bias": 0.03655036524485447,
+      "mean_coverage_95": 0.9316666666666666,
+      "n_runs": 100,
+      "n_failed": 0,
+      "expected_unbiased": true,
+      "passed": true
+    },
+    {
+      "scenario": "censoring",
+      "model_id": "M4",
+      "mean_abs_relative_bias": 0.013703222845273392,
+      "mean_coverage_95": 0.96,
+      "n_runs": 100,
+      "n_failed": 0,
+      "expected_unbiased": true,
+      "passed": true
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M0",
+      "mean_abs_relative_bias": 0.7366318709772571,
+      "mean_coverage_95": 0.0,
+      "n_runs": 100,
+      "n_failed": 0,
+      "expected_unbiased": false,
+      "passed": true
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M1",
+      "mean_abs_relative_bias": 0.20335232003813167,
+      "mean_coverage_95": 0.49833333333333324,
+      "n_runs": 100,
+      "n_failed": 0,
+      "expected_unbiased": false,
+      "passed": true
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M2",
+      "mean_abs_relative_bias": 0.20335232003813167,
+      "mean_coverage_95": 0.49833333333333324,
+      "n_runs": 100,
+      "n_failed": 0,
+      "expected_unbiased": false,
+      "passed": true
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M3",
+      "mean_abs_relative_bias": 0.18987037418594857,
+      "mean_coverage_95": 0.5183333333333333,
+      "n_runs": 100,
+      "n_failed": 0,
+      "expected_unbiased": false,
+      "passed": true
+    },
+    {
+      "scenario": "endogeneity",
+      "model_id": "M4",
+      "mean_abs_relative_bias": 0.009218918838065417,
+      "mean_coverage_95": 0.945,
+      "n_runs": 100,
+      "n_failed": 0,
+      "expected_unbiased": true,
+      "passed": true
+    }
+  ],
+  "checks": [
+    {
+      "name": "M0 visibly biased under censoring",
+      "passed": true,
+      "detail": "Mean |relative bias| 79.4% (visible from 10%); coverage 0% (visible at or below 80%); 100 markets."
+    },
+    {
+      "name": "M1 visibly biased under censoring",
+      "passed": true,
+      "detail": "Mean |relative bias| 13.6% (visible from 10%); coverage 70% (visible at or below 80%); 100 markets."
+    },
+    {
+      "name": "M2 unbiased under censoring",
+      "passed": true,
+      "detail": "Mean |relative bias| 1.2% (limit 5.0%); coverage 92% (target 90%-98%); 100 markets."
+    },
+    {
+      "name": "M3 unbiased under censoring",
+      "passed": true,
+      "detail": "Mean |relative bias| 3.7% (limit 5.0%); coverage 93% (target 90%-98%); 100 markets."
+    },
+    {
+      "name": "M4 unbiased under censoring",
+      "passed": true,
+      "detail": "Mean |relative bias| 1.4% (limit 5.0%); coverage 96% (target 90%-98%); 100 markets."
+    },
+    {
+      "name": "M0 visibly biased under endogeneity",
+      "passed": true,
+      "detail": "Mean |relative bias| 73.7% (visible from 10%); coverage 0% (visible at or below 80%); 100 markets."
+    },
+    {
+      "name": "M1 visibly biased under endogeneity",
+      "passed": true,
+      "detail": "Mean |relative bias| 20.3% (visible from 10%); coverage 50% (visible at or below 80%); 100 markets."
+    },
+    {
+      "name": "M2 visibly biased under endogeneity",
+      "passed": true,
+      "detail": "Mean |relative bias| 20.3% (visible from 10%); coverage 50% (visible at or below 80%); 100 markets."
+    },
+    {
+      "name": "M3 visibly biased under endogeneity",
+      "passed": true,
+      "detail": "Mean |relative bias| 19.0% (visible from 10%); coverage 52% (visible at or below 80%); 100 markets."
+    },
+    {
+      "name": "M4 unbiased under endogeneity",
+      "passed": true,
+      "detail": "Mean |relative bias| 0.9% (limit 5.0%); coverage 94% (target 90%-98%); 100 markets."
+    }
+  ],
+  "explanation": [
+    "These are simulated markets: 100 per scenario, 60 products over 365 days each, with known true elasticities. A good method lands on the truth on average (small bias) and its 95% intervals contain the truth in about 95% of the markets (coverage). Simulation proves the method, not facts about any real market.",
+    "The naive model (M0) regresses sales on price and nothing else. Discounts happen before New Year and Black Friday, when demand is high anyway, so it gives the discount the credit for the holiday; and without product effects it compares cheap products that sell a lot with expensive ones that sell little. It was off by 79% on average, and its 95% intervals contained the truth 0% of the time in the censoring scenario.",
+    "Stockouts hide demand. The controlled model (M1) has the right controls but reads sales as demand: on a sold-out day sales stop at the stock level, and sell-outs cluster on promotion and holiday days, so the days with the lowest prices and the biggest events look weaker than they were. M1 was off by 14% on average, and its 95% intervals contained the truth 70% of the time. M2 treats a sold-out day as 'demand was at least this much', using P(demand >= sales) in the likelihood, and was off by 1% on average, and its 95% intervals contained the truth 92% of the time.",
+    "When the shop raises prices because demand is strong (and cuts them when sales are slow), high prices go together with strong demand, and any regression of sales on price mistakes part of that for a weak price effect. More controls cannot fix it, because the demand shock is unobserved: M2 was off by 20% on average, and its 95% intervals contained the truth 50% of the time. Supplier-cost shocks move the price but not demand, so M4 uses them as an instrument (a control function) and was off by 1% on average, and its 95% intervals contained the truth 94% of the time.",
+    "M3 pulls each category's elasticity a little toward the average of all categories (empirical Bayes). That trades a small bias for extreme categories for less noise; here it was off by 4% on average, and its 95% intervals contained the truth 93% of the time in the censoring scenario."
+  ],
+  "notices": [
+    {
+      "level": "info",
+      "code": "simulated_data",
+      "message": "Validation uses simulated markets, where the true parameters are known."
+    }
+  ]
+}
