@@ -24,7 +24,7 @@ fi
 if [[ "${1:-}" == "--rebuild" || ! -f frontend/dist/index.html ]]; then
   command -v npm >/dev/null || { echo "[PriceLab] Node.js is needed to build the frontend: https://nodejs.org"; exit 1; }
   echo "[PriceLab] Building the frontend..."
-  (cd frontend && { [[ -d node_modules ]] || npm ci --no-audit --no-fund; } && npm run build)
+  (cd frontend && { cmp -s package-lock.json node_modules/.lock-stamp || { npm ci --no-audit --no-fund && cp package-lock.json node_modules/.lock-stamp; }; } && npm run build)
 fi
 
 echo "[PriceLab] Starting at http://localhost:8000  (press Ctrl+C to stop)"

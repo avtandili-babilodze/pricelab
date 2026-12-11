@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from pricelab.api.common import errors
-from pricelab.api.examples import example
+from pricelab.api.deps import Services
 from pricelab.schema import (
     BestPriceRequest,
     BestPriceResult,
@@ -25,8 +25,8 @@ router = APIRouter(prefix="/datasets/{dataset_id}", tags=["scenarios"])
     summary="Predict a scenario against the no-change baseline, with intervals",
     responses=errors(404, 409, 422),
 )
-def run_what_if(dataset_id: str, request: WhatIfRequest) -> WhatIfResult:
-    return example("run_what_if")
+def run_what_if(dataset_id: str, request: WhatIfRequest, services: Services) -> WhatIfResult:
+    return services.what_if(dataset_id, request)
 
 
 @router.post(
@@ -36,8 +36,10 @@ def run_what_if(dataset_id: str, request: WhatIfRequest) -> WhatIfResult:
     summary="The profit-maximising price for one product, with its range and profit curve",
     responses=errors(404, 409, 422),
 )
-def run_best_price(dataset_id: str, request: BestPriceRequest) -> BestPriceResult:
-    return example("run_best_price")
+def run_best_price(
+    dataset_id: str, request: BestPriceRequest, services: Services
+) -> BestPriceResult:
+    return services.best_price(dataset_id, request)
 
 
 @router.post(
@@ -47,5 +49,7 @@ def run_best_price(dataset_id: str, request: BestPriceRequest) -> BestPriceResul
     summary="Best-price recommendations for every product of a category",
     responses=errors(404, 409, 422),
 )
-def run_best_price_table(dataset_id: str, request: BestPriceTableRequest) -> BestPriceTable:
-    return example("run_best_price_table")
+def run_best_price_table(
+    dataset_id: str, request: BestPriceTableRequest, services: Services
+) -> BestPriceTable:
+    return services.best_price_table(dataset_id, request)

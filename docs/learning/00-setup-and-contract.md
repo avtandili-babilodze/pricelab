@@ -1,4 +1,4 @@
-## Stage A: project setup and the shared contract
+## Part 0: project setup and the shared contract
 
 ### What was built
 

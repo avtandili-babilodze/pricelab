@@ -9,10 +9,12 @@ Each analysis has the same two endpoints:
 
 from __future__ import annotations
 
+from typing import cast
+
 from fastapi import APIRouter, status
 
 from pricelab.api.common import errors
-from pricelab.api.examples import example
+from pricelab.api.deps import Services
 from pricelab.schema import (
     AccuracyConfig,
     AccuracyResult,
@@ -38,8 +40,8 @@ _STARTED = status.HTTP_202_ACCEPTED
     summary="Fit the forward models M0-M4",
     responses=errors(404, 422),
 )
-def run_drivers(dataset_id: str, config: DriversConfig) -> JobStatus:
-    return example("run_drivers")
+def run_drivers(dataset_id: str, config: DriversConfig, services: Services) -> JobStatus:
+    return services.start_analysis(dataset_id, "drivers", config)
 
 
 @router.get(
@@ -49,8 +51,8 @@ def run_drivers(dataset_id: str, config: DriversConfig) -> JobStatus:
     summary="Latest drivers result: every model's estimates with 95% intervals",
     responses=errors(404, 409),
 )
-def get_drivers(dataset_id: str) -> DriversResult:
-    return example("get_drivers")
+def get_drivers(dataset_id: str, services: Services) -> DriversResult:
+    return cast(DriversResult, services.get_result(dataset_id, "drivers"))
 
 
 @router.post(
@@ -61,8 +63,8 @@ def get_drivers(dataset_id: str) -> DriversResult:
     summary="Run the time-split backtest",
     responses=errors(404, 422),
 )
-def run_accuracy(dataset_id: str, config: AccuracyConfig) -> JobStatus:
-    return example("run_accuracy")
+def run_accuracy(dataset_id: str, config: AccuracyConfig, services: Services) -> JobStatus:
+    return services.start_analysis(dataset_id, "accuracy", config)
 
 
 @router.get(
@@ -72,8 +74,8 @@ def run_accuracy(dataset_id: str, config: AccuracyConfig) -> JobStatus:
     summary="Latest backtest: metrics, predicted vs. actual, feature importance",
     responses=errors(404, 409),
 )
-def get_accuracy(dataset_id: str) -> AccuracyResult:
-    return example("get_accuracy")
+def get_accuracy(dataset_id: str, services: Services) -> AccuracyResult:
+    return cast(AccuracyResult, services.get_result(dataset_id, "accuracy"))
 
 
 @router.post(
@@ -84,8 +86,10 @@ def get_accuracy(dataset_id: str) -> AccuracyResult:
     summary="Fit the reverse model and forecast competitor discounts",
     responses=errors(404, 422),
 )
-def run_competitor_forecast(dataset_id: str, config: CompetitorForecastConfig) -> JobStatus:
-    return example("run_competitor_forecast")
+def run_competitor_forecast(
+    dataset_id: str, config: CompetitorForecastConfig, services: Services
+) -> JobStatus:
+    return services.start_analysis(dataset_id, "competitor_forecast", config)
 
 
 @router.get(
@@ -95,8 +99,8 @@ def run_competitor_forecast(dataset_id: str, config: CompetitorForecastConfig) -
     summary="Latest competitor-discount forecast with backtest metrics",
     responses=errors(404, 409),
 )
-def get_competitor_forecast(dataset_id: str) -> CompetitorForecastResult:
-    return example("get_competitor_forecast")
+def get_competitor_forecast(dataset_id: str, services: Services) -> CompetitorForecastResult:
+    return cast(CompetitorForecastResult, services.get_result(dataset_id, "competitor_forecast"))
 
 
 @router.post(
@@ -107,8 +111,8 @@ def get_competitor_forecast(dataset_id: str) -> CompetitorForecastResult:
     summary="Compare with the truth and run the Monte Carlo study (simulated data only)",
     responses=errors(404, 409, 422),
 )
-def run_validation(dataset_id: str, config: ValidationConfig) -> JobStatus:
-    return example("run_validation")
+def run_validation(dataset_id: str, config: ValidationConfig, services: Services) -> JobStatus:
+    return services.start_analysis(dataset_id, "validation", config)
 
 
 @router.get(
@@ -118,5 +122,5 @@ def run_validation(dataset_id: str, config: ValidationConfig) -> JobStatus:
     summary="Latest validation: truth vs. estimate, Monte Carlo bias and coverage",
     responses=errors(404, 409),
 )
-def get_validation(dataset_id: str) -> ValidationResult:
-    return example("get_validation")
+def get_validation(dataset_id: str, services: Services) -> ValidationResult:
+    return cast(ValidationResult, services.get_result(dataset_id, "validation"))

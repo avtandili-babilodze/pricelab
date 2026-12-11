@@ -20,7 +20,13 @@ def main() -> None:
     if args.open:
         url = f"http://localhost:{args.port}"
         threading.Timer(1.5, webbrowser.open, args=(url,)).start()
-    uvicorn.run("pricelab.main:app", host=args.host, port=args.port, reload=args.reload)
+    uvicorn.run(
+        "pricelab.main:create_app",
+        factory=True,
+        host=args.host,
+        port=args.port,
+        reload=args.reload,
+    )
 
 
 if __name__ == "__main__":

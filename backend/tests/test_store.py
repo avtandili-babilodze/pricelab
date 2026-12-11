@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from datetime import UTC, datetime
 from pathlib import Path
 
 import pandas as pd
@@ -11,37 +10,9 @@ import pytest
 
 from pricelab.api.examples import example_path
 from pricelab.errors import NotFound
-from pricelab.schema import Dataset, DriversResult, SchemaError, SimulationConfig, WhatIfResult
+from pricelab.schema import DriversResult, SchemaError, SimulationConfig, WhatIfResult
 from pricelab.store import Store, new_id
-
-
-def tiny_dataset(dataset_id: str) -> Dataset:
-    dates = pd.to_datetime(["2025-01-01", "2025-01-02"])
-    return Dataset(
-        id=dataset_id,
-        name="tiny",
-        source="upload",
-        created_at=datetime(2025, 1, 3, tzinfo=UTC),
-        own_sales=pd.DataFrame(
-            {
-                "date": dates,
-                "product_id": pd.Series(["p1", "p1"], dtype="str"),
-                "units_sold": [3.0, 0.0],
-                "price": [10.0, 9.0],
-                "original_price": [10.0, 10.0],
-                "stock_on_hand": [5.0, 0.0],
-            }
-        ),
-        products=pd.DataFrame(
-            {
-                "product_id": pd.Series(["p1"], dtype="str"),
-                "category": pd.Series(["all"], dtype="str"),
-            }
-        ),
-        calendar=pd.DataFrame(
-            {"date": pd.to_datetime(["2025-01-01"]), "event": pd.Series(["new_year"], dtype="str")}
-        ),
-    )
+from tests.helpers import tiny_dataset
 
 
 def test_dataset_round_trip(tmp_data_dir: Path) -> None:

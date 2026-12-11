@@ -11,7 +11,7 @@ from typing import Annotated
 from fastapi import APIRouter, File, Form, Query, UploadFile, status
 
 from pricelab.api.common import errors
-from pricelab.api.examples import example
+from pricelab.api.deps import Services
 from pricelab.schema import (
     DatasetSummary,
     ImportFilePreview,
@@ -32,8 +32,8 @@ router = APIRouter(tags=["imports"])
     response_model=list[TableInfo],
     summary="The tables and columns an upload can map to",
 )
-def get_import_schema() -> list[TableInfo]:
-    return example("get_import_schema")
+def get_import_schema(services: Services) -> list[TableInfo]:
+    return services.import_schema()
 
 
 @router.post(
@@ -45,11 +45,13 @@ def get_import_schema() -> list[TableInfo]:
     responses=errors(422),
 )
 def upload_import_file(
+    services: Services,
     file: Annotated[UploadFile, File(description="CSV, XLSX or XLS file.")],
     table: Annotated[TableName, Form(description="Which table this file holds.")],
     sheet: Annotated[str | None, Form(description="Excel sheet to read (default: first).")] = None,
 ) -> ImportFilePreview:
-    return example("upload_import_file")
+    content = file.file.read()
+    return services.upload(file.filename or "upload", content, table, sheet)
 
 
 @router.get(
@@ -61,10 +63,11 @@ def upload_import_file(
 )
 def preview_import_file(
     file_id: str,
+    services: Services,
     table: Annotated[TableName, Query()],
     sheet: Annotated[str | None, Query()] = None,
 ) -> ImportFilePreview:
-    return example("preview_import_file")
+    return services.preview_upload(file_id, table, sheet)
 
 
 @router.post(
@@ -74,8 +77,8 @@ def preview_import_file(
     summary="Apply the mappings and return the data-quality report (saves nothing)",
     responses=errors(404, 422),
 )
-def validate_import(request: ImportRequest) -> ValidationReport:
-    return example("validate_import")
+def validate_import(request: ImportRequest, services: Services) -> ValidationReport:
+    return services.validate_import(request)
 
 
 @router.post(
@@ -86,8 +89,8 @@ def validate_import(request: ImportRequest) -> ValidationReport:
     summary="Create a dataset from the mapped files (fails if validation has errors)",
     responses=errors(404, 422),
 )
-def commit_import(request: ImportRequest) -> DatasetSummary:
-    return example("commit_import")
+def commit_import(request: ImportRequest, services: Services) -> DatasetSummary:
+    return services.commit_import(request)
 
 
 @router.get(
@@ -96,8 +99,8 @@ def commit_import(request: ImportRequest) -> DatasetSummary:
     response_model=list[SampleInfo],
     summary="Sample real datasets and whether they are available locally",
 )
-def list_samples() -> list[SampleInfo]:
-    return example("list_samples")
+def list_samples(services: Services) -> list[SampleInfo]:
+    return services.samples()
 
 
 @router.post(
@@ -108,5 +111,5 @@ def list_samples() -> list[SampleInfo]:
     summary="Start a job that loads a sample dataset (downloading it if needed)",
     responses=errors(404),
 )
-def load_sample(sample_id: str) -> JobStatus:
-    return example("load_sample")
+def load_sample(sample_id: str, services: Services) -> JobStatus:
+    return services.start_sample(sample_id)

@@ -27,7 +27,11 @@ if "%REBUILD%"=="1" (
     where npm >nul 2>&1 || (echo [PriceLab] Node.js is needed to build the frontend: https://nodejs.org & goto :fail)
     echo [PriceLab] Building the frontend...
     pushd frontend
-    if not exist "node_modules" call npm ci --no-audit --no-fund || (popd & goto :fail)
+    fc /b package-lock.json node_modules\.lock-stamp >nul 2>&1
+    if errorlevel 1 (
+        call npm ci --no-audit --no-fund || (popd & goto :fail)
+        copy /y package-lock.json node_modules\.lock-stamp >nul
+    )
     call npm run build || (popd & goto :fail)
     popd
 )

@@ -2,14 +2,11 @@
 
 from __future__ import annotations
 
-from io import BytesIO
-
 from fastapi import APIRouter
 from fastapi.responses import Response
-from openpyxl import Workbook
 
 from pricelab.api.common import errors
-from pricelab.api.examples import example
+from pricelab.api.deps import Services
 from pricelab.schema import (
     ExplainEstimate,
     ExplainRequest,
@@ -30,8 +27,8 @@ XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.s
     response_model=ExplainStatus,
     summary="Whether AI explanations are available, the model and the session spend",
 )
-def get_explain_status() -> ExplainStatus:
-    return example("get_explain_status")
+def get_explain_status(services: Services) -> ExplainStatus:
+    return services.explain_status()
 
 
 @router.put(
@@ -41,8 +38,8 @@ def get_explain_status() -> ExplainStatus:
     summary="Change the Claude model or the session spending cap",
     responses=errors(422),
 )
-def update_explain_settings(settings: ExplainSettings) -> ExplainStatus:
-    return example("update_explain_settings")
+def update_explain_settings(settings: ExplainSettings, services: Services) -> ExplainStatus:
+    return services.update_explain_settings(settings)
 
 
 @router.post(
@@ -52,8 +49,8 @@ def update_explain_settings(settings: ExplainSettings) -> ExplainStatus:
     summary="Estimated cost of explaining a page (no API call is made)",
     responses=errors(404, 409),
 )
-def estimate_explanation(request: ExplainRequest) -> ExplainEstimate:
-    return example("estimate_explanation")
+def estimate_explanation(request: ExplainRequest, services: Services) -> ExplainEstimate:
+    return services.estimate_explanation(request)
 
 
 @router.post(
@@ -63,8 +60,8 @@ def estimate_explanation(request: ExplainRequest) -> ExplainEstimate:
     summary="Plain-language explanation of a page's latest result (English or Georgian)",
     responses=errors(402, 404, 409, 502, 503),
 )
-def explain(request: ExplainRequest) -> ExplainResponse:
-    return example("explain")
+def explain(request: ExplainRequest, services: Services) -> ExplainResponse:
+    return services.explain(request)
 
 
 @router.get(
@@ -74,8 +71,8 @@ def explain(request: ExplainRequest) -> ExplainResponse:
     summary="Which sheets the Excel export will contain",
     responses=errors(404),
 )
-def get_export_manifest(dataset_id: str) -> ExportManifest:
-    return example("get_export_manifest")
+def get_export_manifest(dataset_id: str, services: Services) -> ExportManifest:
+    return services.export_manifest(dataset_id)
 
 
 @router.get(
@@ -86,16 +83,10 @@ def get_export_manifest(dataset_id: str) -> ExportManifest:
     responses={200: {"content": {XLSX_MEDIA_TYPE: {}}, "description": "The workbook"}}
     | errors(404),
 )
-def download_export(dataset_id: str) -> Response:
-    workbook = Workbook()
-    sheet = workbook.active
-    assert sheet is not None
-    sheet.title = "Mock"
-    sheet.append(["This is a placeholder workbook served before the real export is wired in."])
-    buffer = BytesIO()
-    workbook.save(buffer)
+def download_export(dataset_id: str, services: Services) -> Response:
+    filename, content = services.export_workbook(dataset_id)
     return Response(
-        content=buffer.getvalue(),
+        content=content,
         media_type=XLSX_MEDIA_TYPE,
-        headers={"Content-Disposition": 'attachment; filename="pricelab-mock.xlsx"'},
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )

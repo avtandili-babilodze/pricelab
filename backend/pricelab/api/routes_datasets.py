@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Response, status
 
 from pricelab.api.common import errors
-from pricelab.api.examples import example
+from pricelab.api.deps import Services
 from pricelab.schema import (
     DatasetOverview,
     DatasetSummary,
@@ -37,8 +37,8 @@ def get_simulation_defaults() -> SimulationConfig:
     summary="Start a job that simulates a market and saves it as a new dataset",
     responses=errors(422),
 )
-def simulate_dataset(config: SimulationConfig) -> JobStatus:
-    return example("simulate_dataset")
+def simulate_dataset(config: SimulationConfig, services: Services) -> JobStatus:
+    return services.start_simulation(config)
 
 
 @router.get(
@@ -47,8 +47,8 @@ def simulate_dataset(config: SimulationConfig) -> JobStatus:
     response_model=list[DatasetSummary],
     summary="All datasets, newest first",
 )
-def list_datasets() -> list[DatasetSummary]:
-    return example("list_datasets")
+def list_datasets(services: Services) -> list[DatasetSummary]:
+    return services.list_datasets()
 
 
 @router.get(
@@ -58,8 +58,8 @@ def list_datasets() -> list[DatasetSummary]:
     summary="One dataset's summary, including the state of its analyses",
     responses=errors(404),
 )
-def get_dataset(dataset_id: str) -> DatasetSummary:
-    return example("get_dataset")
+def get_dataset(dataset_id: str, services: Services) -> DatasetSummary:
+    return services.dataset_summary(dataset_id)
 
 
 @router.delete(
@@ -69,7 +69,8 @@ def get_dataset(dataset_id: str) -> DatasetSummary:
     summary="Delete a dataset and all its results",
     responses=errors(404),
 )
-def delete_dataset(dataset_id: str) -> Response:
+def delete_dataset(dataset_id: str, services: Services) -> Response:
+    services.delete_dataset(dataset_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -80,8 +81,8 @@ def delete_dataset(dataset_id: str) -> Response:
     summary="KPIs, per-category statistics, data quality and events",
     responses=errors(404),
 )
-def get_overview(dataset_id: str) -> DatasetOverview:
-    return example("get_overview")
+def get_overview(dataset_id: str, services: Services) -> DatasetOverview:
+    return services.overview(dataset_id)
 
 
 @router.get(
@@ -91,8 +92,8 @@ def get_overview(dataset_id: str) -> DatasetOverview:
     summary="All products with headline statistics",
     responses=errors(404),
 )
-def list_products(dataset_id: str) -> list[ProductInfo]:
-    return example("list_products")
+def list_products(dataset_id: str, services: Services) -> list[ProductInfo]:
+    return services.products(dataset_id)
 
 
 @router.get(
@@ -102,8 +103,8 @@ def list_products(dataset_id: str) -> list[ProductInfo]:
     summary="One product over time: our and competitors' prices, sales, stock and events",
     responses=errors(404),
 )
-def get_product_series(dataset_id: str, product_id: str) -> ProductSeries:
-    return example("get_product_series")
+def get_product_series(dataset_id: str, product_id: str, services: Services) -> ProductSeries:
+    return services.product_series(dataset_id, product_id)
 
 
 @router.get(
@@ -113,5 +114,5 @@ def get_product_series(dataset_id: str, product_id: str) -> ProductSeries:
     summary="The true parameters of a simulated dataset",
     responses=errors(404, 409),
 )
-def get_truth(dataset_id: str) -> SimulationTruth:
-    return example("get_truth")
+def get_truth(dataset_id: str, services: Services) -> SimulationTruth:
+    return services.truth(dataset_id)
