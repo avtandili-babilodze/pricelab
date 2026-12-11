@@ -47,6 +47,8 @@ TS_COMMAND = [
     "--root-types",
     "--root-types-no-schema-prefix",
     "--alphabetize",
+    # Request fields the server fills in (they have defaults) stay optional in TypeScript.
+    "--default-non-nullable=false",
 ]
 
 INTRO = """\

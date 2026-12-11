@@ -223,13 +223,20 @@ ClassifierId = Literal["base_rate", "last_year", "logistic", "lightgbm"]
 class CompetitorForecastConfig(ApiModel):
     horizon_weeks: int = Field(2, ge=1, le=8, description="Weeks ahead to forecast (2 = 14 days).")
     discount_threshold: float = Field(
-        0.05, ge=0.01, le=0.5, description="A price counts as discounted at this depth or deeper."
+        0.20,
+        ge=0.01,
+        le=0.5,
+        description=(
+            "A price counts as discounted at this depth or deeper. The default is 20% because "
+            "small everyday markdowns make almost every week a 'discount week' at 5%."
+        ),
     )
     holdout_weeks: int = Field(12, ge=4, le=52, description="Backtest window for the metrics.")
 
 
 class DiscountForecastCell(ApiModel):
-    """P(competitor discounts at least one product of the category during the week)."""
+    """P(competitor discounts at least one product of the category by at least the threshold
+    depth during the week)."""
 
     competitor: str
     category: str

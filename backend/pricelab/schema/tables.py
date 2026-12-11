@@ -9,7 +9,8 @@ Conventions every package relies on:
 
 - one row per (date, product_id) in `own_sales`, and per (date, competitor, product_id) in
   `competitor_prices`;
-- `date` columns are `datetime64[ns]` at midnight; string columns use pandas' string dtype;
+- `date` columns are datetime64 at midnight (any unit; importers emit `[ns]`, the simulator
+  `[s]`); string columns use pandas' string dtype;
 - prices are in one currency (GEL in the simulator);
 - `stock_on_hand` is the stock available at the *start* of the period, before that period's sales.
   A period is a *stockout* when sales were limited by stock (`units_sold >= stock_on_hand`); a

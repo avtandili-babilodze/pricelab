@@ -130,7 +130,7 @@ def write(name: str, payload: BaseModel | list[BaseModel]) -> None:
     text = json.dumps(data, indent=2, ensure_ascii=False)
     if len(text) > 100_000:  # long time series: keep the file small
         text = json.dumps(data, separators=(",", ":"), ensure_ascii=False)
-    path.write_text(text + "\n", encoding="utf-8")
+    path.write_text(text + "\n", encoding="utf-8", newline="\n")
 
 
 # ------------------------------------------------------------------------------- datasets

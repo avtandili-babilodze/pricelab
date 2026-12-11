@@ -751,7 +751,7 @@ One target column and the uploaded column guessed for it.
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `horizon_weeks` | integer | no | Weeks ahead to forecast (2 = 14 days). (≥ 1.0, ≤ 8.0, default `2`) |
-| `discount_threshold` | number | no | A price counts as discounted at this depth or deeper. (≥ 0.01, ≤ 0.5, default `0.05`) |
+| `discount_threshold` | number | no | A price counts as discounted at this depth or deeper. The default is 20% because small everyday markdowns make almost every week a 'discount week' at 5%. (≥ 0.01, ≤ 0.5, default `0.2`) |
 | `holdout_weeks` | integer | no | Backtest window for the metrics. (≥ 4.0, ≤ 52.0, default `12`) |
 
 ### CompetitorForecastConfig-Output
@@ -759,7 +759,7 @@ One target column and the uploaded column guessed for it.
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `horizon_weeks` | integer | yes | Weeks ahead to forecast (2 = 14 days). (≥ 1.0, ≤ 8.0, default `2`) |
-| `discount_threshold` | number | yes | A price counts as discounted at this depth or deeper. (≥ 0.01, ≤ 0.5, default `0.05`) |
+| `discount_threshold` | number | yes | A price counts as discounted at this depth or deeper. The default is 20% because small everyday markdowns make almost every week a 'discount week' at 5%. (≥ 0.01, ≤ 0.5, default `0.2`) |
 | `holdout_weeks` | integer | yes | Backtest window for the metrics. (≥ 4.0, ≤ 52.0, default `12`) |
 
 ### CompetitorForecastResult
@@ -828,7 +828,8 @@ One target column and the uploaded column guessed for it.
 
 ### DiscountForecastCell
 
-P(competitor discounts at least one product of the category during the week).
+P(competitor discounts at least one product of the category by at least the threshold
+depth during the week).
 
 | Field | Type | Required | Description |
 |---|---|---|---|
@@ -1049,6 +1050,10 @@ One uploaded file and how its columns map to a table of our schema.
 ### Interval
 
 A central value with a two-sided interval at the given level (default 95%).
+
+For what-if and best-price results, `mean` is the plug-in prediction at the estimated
+parameters, and `lo`/`hi` are the 2.5%/97.5% quantiles over parameter draws: they show
+how sure the model is about the expected value, not the day-to-day noise of sales.
 
 | Field | Type | Required | Description |
 |---|---|---|---|

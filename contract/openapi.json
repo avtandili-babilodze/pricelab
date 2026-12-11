@@ -3206,8 +3206,8 @@
             "maximum": 0.5,
             "minimum": 0.01,
             "title": "Discount Threshold",
-            "description": "A price counts as discounted at this depth or deeper.",
-            "default": 0.05
+            "description": "A price counts as discounted at this depth or deeper. The default is 20% because small everyday markdowns make almost every week a 'discount week' at 5%.",
+            "default": 0.2
           },
           "holdout_weeks": {
             "type": "integer",
@@ -3237,8 +3237,8 @@
             "maximum": 0.5,
             "minimum": 0.01,
             "title": "Discount Threshold",
-            "description": "A price counts as discounted at this depth or deeper.",
-            "default": 0.05
+            "description": "A price counts as discounted at this depth or deeper. The default is 20% because small everyday markdowns make almost every week a 'discount week' at 5%.",
+            "default": 0.2
           },
           "holdout_weeks": {
             "type": "integer",
@@ -3632,7 +3632,7 @@
           "base_rate"
         ],
         "title": "DiscountForecastCell",
-        "description": "P(competitor discounts at least one product of the category during the week)."
+        "description": "P(competitor discounts at least one product of the category by at least the threshold\ndepth during the week)."
       },
       "DriversConfig": {
         "properties": {
@@ -4570,7 +4570,7 @@
           "level"
         ],
         "title": "Interval",
-        "description": "A central value with a two-sided interval at the given level (default 95%)."
+        "description": "A central value with a two-sided interval at the given level (default 95%).\n\nFor what-if and best-price results, `mean` is the plug-in prediction at the estimated\nparameters, and `lo`/`hi` are the 2.5%/97.5% quantiles over parameter draws: they show\nhow sure the model is about the expected value, not the day-to-day noise of sales."
       },
       "JobStatus": {
         "properties": {

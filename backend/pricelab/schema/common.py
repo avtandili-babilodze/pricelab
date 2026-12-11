@@ -67,7 +67,12 @@ class Notice(ApiModel):
 
 
 class Interval(ApiModel):
-    """A central value with a two-sided interval at the given level (default 95%)."""
+    """A central value with a two-sided interval at the given level (default 95%).
+
+    For what-if and best-price results, `mean` is the plug-in prediction at the estimated
+    parameters, and `lo`/`hi` are the 2.5%/97.5% quantiles over parameter draws: they show
+    how sure the model is about the expected value, not the day-to-day noise of sales.
+    """
 
     mean: float
     lo: float
