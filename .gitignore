@@ -21,3 +21,8 @@ data/raw/
 data/cache/
 *.parquet
 !data/sample/*.parquet
+
+# Tool caches and build info
+.ruff_cache/
+*.tsbuildinfo
+frontend/coverage/

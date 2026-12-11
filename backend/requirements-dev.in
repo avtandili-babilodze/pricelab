@@ -1,0 +1,5 @@
+# Development and test tools (pinned lock: requirements-dev.txt).
+-c requirements.txt
+pytest
+pytest-timeout
+ruff

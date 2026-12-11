@@ -1,0 +1,59 @@
+{
+  "ok": true,
+  "frequency": "weekly",
+  "n_rows": {
+    "own_sales": 4704
+  },
+  "date_start": "2025-01-06",
+  "date_end": "2026-11-30",
+  "n_products": 48,
+  "issues": [
+    {
+      "severity": "warning",
+      "code": "missing_values",
+      "table": "own_sales",
+      "column": "units_sold",
+      "count": 14,
+      "message": "14 rows have no units sold; they are dropped.",
+      "examples": [
+        "2025-02-03 / TV-55-4K"
+      ]
+    },
+    {
+      "severity": "warning",
+      "code": "date_gaps",
+      "table": "own_sales",
+      "column": "date",
+      "count": 2,
+      "message": "2 weeks are missing for every product (2025-08-11, 2025-08-18).",
+      "examples": [
+        "2025-08-11",
+        "2025-08-18"
+      ]
+    },
+    {
+      "severity": "info",
+      "code": "too_little_data",
+      "table": "own_sales",
+      "column": null,
+      "count": 5,
+      "message": "5 products have fewer than 20 weeks of sales.",
+      "examples": [
+        "KT-ELEC-01",
+        "PH-LITE-64"
+      ]
+    }
+  ],
+  "capabilities": {
+    "has_competitors": false,
+    "has_stock": false,
+    "has_cost": true,
+    "has_truth": false,
+    "has_events": true
+  },
+  "degraded": [
+    "No competitor data: competitor terms are dropped from the models.",
+    "No stock data: the stockout correction (M2) is skipped.",
+    "No products table: every product is in the category 'all'."
+  ]
+}

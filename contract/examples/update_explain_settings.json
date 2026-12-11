@@ -1,0 +1,7 @@
+{
+  "available": true,
+  "reason": null,
+  "model": "claude-haiku-5-5",
+  "session_spent_usd": 0.05,
+  "session_cap_usd": 0.5
+}

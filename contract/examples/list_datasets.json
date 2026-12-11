@@ -1,0 +1,200 @@
+[
+  {
+    "id": "a1b2c3d4e5f6",
+    "name": "Simulated market (seed 42)",
+    "source": "simulated",
+    "created_at": "2026-12-12T09:30:00Z",
+    "frequency": "daily",
+    "start_date": "2024-01-01",
+    "end_date": "2025-12-30",
+    "n_periods": 730,
+    "n_products": 200,
+    "n_rows": 146000,
+    "categories": [
+      "TVs",
+      "Fridges",
+      "Washing machines",
+      "Air conditioners",
+      "Small kitchen",
+      "Phones"
+    ],
+    "competitors": [
+      "Rival A",
+      "Rival B",
+      "Rival C",
+      "Rival D"
+    ],
+    "capabilities": {
+      "has_competitors": true,
+      "has_stock": true,
+      "has_cost": true,
+      "has_truth": true,
+      "has_events": true
+    },
+    "analyses": [
+      {
+        "kind": "drivers",
+        "status": "ready",
+        "job_id": "job000000000",
+        "updated_at": "2026-12-12T09:50:00Z",
+        "error": null
+      },
+      {
+        "kind": "accuracy",
+        "status": "ready",
+        "job_id": "job000000001",
+        "updated_at": "2026-12-12T10:00:00Z",
+        "error": null
+      },
+      {
+        "kind": "competitor_forecast",
+        "status": "ready",
+        "job_id": "job000000002",
+        "updated_at": "2026-12-12T10:10:00Z",
+        "error": null
+      },
+      {
+        "kind": "validation",
+        "status": "ready",
+        "job_id": "job000000003",
+        "updated_at": "2026-12-12T10:20:00Z",
+        "error": null
+      }
+    ],
+    "notices": [
+      {
+        "level": "info",
+        "code": "simulated_data",
+        "message": "Simulated data: results prove the method, not facts about a real market."
+      }
+    ]
+  },
+  {
+    "id": "0a1b2c3d4e5f",
+    "name": "FreshRetailNet-50K sample (300 series)",
+    "source": "sample",
+    "created_at": "2026-12-11T10:30:00Z",
+    "frequency": "daily",
+    "start_date": "2024-03-28",
+    "end_date": "2024-06-25",
+    "n_periods": 90,
+    "n_products": 300,
+    "n_rows": 27000,
+    "categories": [
+      "Fresh produce",
+      "Dairy",
+      "Bakery",
+      "Meat"
+    ],
+    "competitors": [],
+    "capabilities": {
+      "has_competitors": false,
+      "has_stock": true,
+      "has_cost": false,
+      "has_truth": false,
+      "has_events": true
+    },
+    "analyses": [
+      {
+        "kind": "drivers",
+        "status": "ready",
+        "job_id": "job000000000",
+        "updated_at": "2026-12-12T09:50:00Z",
+        "error": null
+      },
+      {
+        "kind": "accuracy",
+        "status": "ready",
+        "job_id": "job000000001",
+        "updated_at": "2026-12-12T10:00:00Z",
+        "error": null
+      },
+      {
+        "kind": "competitor_forecast",
+        "status": "ready",
+        "job_id": "job000000002",
+        "updated_at": "2026-12-12T10:10:00Z",
+        "error": null
+      },
+      {
+        "kind": "validation",
+        "status": "not_run",
+        "job_id": "job000000003",
+        "updated_at": "2026-12-12T10:20:00Z",
+        "error": null
+      }
+    ],
+    "notices": [
+      {
+        "level": "info",
+        "code": "real_sample",
+        "message": "Real fresh-grocery data from China, not Georgian electronics."
+      }
+    ]
+  },
+  {
+    "id": "f6e5d4c3b2a1",
+    "name": "my_shop_sales.xlsx",
+    "source": "upload",
+    "created_at": "2026-12-10T10:30:00Z",
+    "frequency": "weekly",
+    "start_date": "2025-01-06",
+    "end_date": "2026-11-30",
+    "n_periods": 100,
+    "n_products": 48,
+    "n_rows": 4704,
+    "categories": [
+      "all"
+    ],
+    "competitors": [],
+    "capabilities": {
+      "has_competitors": false,
+      "has_stock": false,
+      "has_cost": true,
+      "has_truth": false,
+      "has_events": true
+    },
+    "analyses": [
+      {
+        "kind": "drivers",
+        "status": "not_run",
+        "job_id": null,
+        "updated_at": null,
+        "error": null
+      },
+      {
+        "kind": "accuracy",
+        "status": "not_run",
+        "job_id": null,
+        "updated_at": null,
+        "error": null
+      },
+      {
+        "kind": "competitor_forecast",
+        "status": "not_run",
+        "job_id": null,
+        "updated_at": null,
+        "error": null
+      },
+      {
+        "kind": "validation",
+        "status": "not_run",
+        "job_id": null,
+        "updated_at": null,
+        "error": null
+      }
+    ],
+    "notices": [
+      {
+        "level": "warning",
+        "code": "no_competitor_data",
+        "message": "No competitor data: competitor terms are dropped from the models."
+      },
+      {
+        "level": "warning",
+        "code": "no_stock_data",
+        "message": "No stock data: the stockout correction (M2) is skipped."
+      }
+    ]
+  }
+]

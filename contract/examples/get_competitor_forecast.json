@@ -1,0 +1,680 @@
+{
+  "dataset_id": "a1b2c3d4e5f6",
+  "created_at": "2026-12-12T10:10:00Z",
+  "config": {
+    "horizon_weeks": 2,
+    "discount_threshold": 0.05,
+    "holdout_weeks": 12
+  },
+  "available": true,
+  "unavailable_reason": null,
+  "as_of": "2025-12-30",
+  "chosen_model": "lightgbm",
+  "drivers": [
+    {
+      "term": "days_to_event",
+      "label": "Days to next major event (per 7 days)",
+      "group": "competitor_behaviour",
+      "category": null,
+      "estimate": -0.021,
+      "std_error": 0.004,
+      "ci_low": -0.0288,
+      "ci_high": -0.0132,
+      "p_value": 1.52099e-07,
+      "effect_pct": null,
+      "effect_pct_ci_low": null,
+      "effect_pct_ci_high": null,
+      "true_value": null
+    },
+    {
+      "term": "own_stock_signal",
+      "label": "Competitor stock signal (out-of-stock share)",
+      "group": "competitor_behaviour",
+      "category": null,
+      "estimate": -0.034,
+      "std_error": 0.011,
+      "ci_low": -0.0556,
+      "ci_high": -0.0124,
+      "p_value": 0.001995447173,
+      "effect_pct": null,
+      "effect_pct_ci_low": null,
+      "effect_pct_ci_high": null,
+      "true_value": null
+    },
+    {
+      "term": "our_lagged_discount",
+      "label": "Our discount depth, 7 days earlier",
+      "group": "competitor_behaviour",
+      "category": null,
+      "estimate": 0.31,
+      "std_error": 0.05,
+      "ci_low": 0.212,
+      "ci_high": 0.408,
+      "p_value": 5.65e-10,
+      "effect_pct": null,
+      "effect_pct_ci_low": null,
+      "effect_pct_ci_high": null,
+      "true_value": null
+    },
+    {
+      "term": "days_since_last_discount",
+      "label": "Days since their last discount (per 30 days)",
+      "group": "competitor_behaviour",
+      "category": null,
+      "estimate": 0.012,
+      "std_error": 0.003,
+      "ci_low": 0.0061,
+      "ci_high": 0.0179,
+      "p_value": 6.3342484e-05,
+      "effect_pct": null,
+      "effect_pct_ci_low": null,
+      "effect_pct_ci_high": null,
+      "true_value": null
+    },
+    {
+      "term": "season_q4",
+      "label": "Season: October-December",
+      "group": "competitor_behaviour",
+      "category": null,
+      "estimate": 0.027,
+      "std_error": 0.006,
+      "ci_low": 0.0152,
+      "ci_high": 0.0388,
+      "p_value": 6.795346e-06,
+      "effect_pct": null,
+      "effect_pct_ci_low": null,
+      "effect_pct_ci_high": null,
+      "true_value": null
+    }
+  ],
+  "forecast": [
+    {
+      "competitor": "Rival A",
+      "category": "TVs",
+      "week_start": "2025-12-31",
+      "probability": 0.664,
+      "expected_depth": 0.099,
+      "base_rate": 0.26
+    },
+    {
+      "competitor": "Rival A",
+      "category": "TVs",
+      "week_start": "2026-01-07",
+      "probability": 0.373,
+      "expected_depth": 0.084,
+      "base_rate": 0.26
+    },
+    {
+      "competitor": "Rival A",
+      "category": "Fridges",
+      "week_start": "2025-12-31",
+      "probability": 0.576,
+      "expected_depth": 0.176,
+      "base_rate": 0.267
+    },
+    {
+      "competitor": "Rival A",
+      "category": "Fridges",
+      "week_start": "2026-01-07",
+      "probability": 0.43,
+      "expected_depth": 0.166,
+      "base_rate": 0.267
+    },
+    {
+      "competitor": "Rival A",
+      "category": "Washing machines",
+      "week_start": "2025-12-31",
+      "probability": 0.643,
+      "expected_depth": 0.084,
+      "base_rate": 0.273
+    },
+    {
+      "competitor": "Rival A",
+      "category": "Washing machines",
+      "week_start": "2026-01-07",
+      "probability": 0.447,
+      "expected_depth": 0.106,
+      "base_rate": 0.273
+    },
+    {
+      "competitor": "Rival A",
+      "category": "Air conditioners",
+      "week_start": "2025-12-31",
+      "probability": 0.622,
+      "expected_depth": 0.118,
+      "base_rate": 0.28
+    },
+    {
+      "competitor": "Rival A",
+      "category": "Air conditioners",
+      "week_start": "2026-01-07",
+      "probability": 0.418,
+      "expected_depth": 0.081,
+      "base_rate": 0.28
+    },
+    {
+      "competitor": "Rival A",
+      "category": "Small kitchen",
+      "week_start": "2025-12-31",
+      "probability": 0.626,
+      "expected_depth": 0.109,
+      "base_rate": 0.287
+    },
+    {
+      "competitor": "Rival A",
+      "category": "Small kitchen",
+      "week_start": "2026-01-07",
+      "probability": 0.43,
+      "expected_depth": 0.15,
+      "base_rate": 0.287
+    },
+    {
+      "competitor": "Rival A",
+      "category": "Phones",
+      "week_start": "2025-12-31",
+      "probability": 0.643,
+      "expected_depth": 0.144,
+      "base_rate": 0.293
+    },
+    {
+      "competitor": "Rival A",
+      "category": "Phones",
+      "week_start": "2026-01-07",
+      "probability": 0.391,
+      "expected_depth": 0.136,
+      "base_rate": 0.293
+    },
+    {
+      "competitor": "Rival B",
+      "category": "TVs",
+      "week_start": "2025-12-31",
+      "probability": 0.24,
+      "expected_depth": 0.084,
+      "base_rate": 0.18
+    },
+    {
+      "competitor": "Rival B",
+      "category": "TVs",
+      "week_start": "2026-01-07",
+      "probability": 0.26,
+      "expected_depth": 0.136,
+      "base_rate": 0.18
+    },
+    {
+      "competitor": "Rival B",
+      "category": "Fridges",
+      "week_start": "2025-12-31",
+      "probability": 0.285,
+      "expected_depth": 0.131,
+      "base_rate": 0.187
+    },
+    {
+      "competitor": "Rival B",
+      "category": "Fridges",
+      "week_start": "2026-01-07",
+      "probability": 0.325,
+      "expected_depth": 0.141,
+      "base_rate": 0.187
+    },
+    {
+      "competitor": "Rival B",
+      "category": "Washing machines",
+      "week_start": "2025-12-31",
+      "probability": 0.334,
+      "expected_depth": 0.161,
+      "base_rate": 0.193
+    },
+    {
+      "competitor": "Rival B",
+      "category": "Washing machines",
+      "week_start": "2026-01-07",
+      "probability": 0.301,
+      "expected_depth": 0.081,
+      "base_rate": 0.193
+    },
+    {
+      "competitor": "Rival B",
+      "category": "Air conditioners",
+      "week_start": "2025-12-31",
+      "probability": 0.358,
+      "expected_depth": 0.176,
+      "base_rate": 0.2
+    },
+    {
+      "competitor": "Rival B",
+      "category": "Air conditioners",
+      "week_start": "2026-01-07",
+      "probability": 0.402,
+      "expected_depth": 0.158,
+      "base_rate": 0.2
+    },
+    {
+      "competitor": "Rival B",
+      "category": "Small kitchen",
+      "week_start": "2025-12-31",
+      "probability": 0.304,
+      "expected_depth": 0.122,
+      "base_rate": 0.207
+    },
+    {
+      "competitor": "Rival B",
+      "category": "Small kitchen",
+      "week_start": "2026-01-07",
+      "probability": 0.357,
+      "expected_depth": 0.114,
+      "base_rate": 0.207
+    },
+    {
+      "competitor": "Rival B",
+      "category": "Phones",
+      "week_start": "2025-12-31",
+      "probability": 0.349,
+      "expected_depth": 0.12,
+      "base_rate": 0.213
+    },
+    {
+      "competitor": "Rival B",
+      "category": "Phones",
+      "week_start": "2026-01-07",
+      "probability": 0.346,
+      "expected_depth": 0.132,
+      "base_rate": 0.213
+    },
+    {
+      "competitor": "Rival C",
+      "category": "TVs",
+      "week_start": "2025-12-31",
+      "probability": 0.302,
+      "expected_depth": 0.161,
+      "base_rate": 0.18
+    },
+    {
+      "competitor": "Rival C",
+      "category": "TVs",
+      "week_start": "2026-01-07",
+      "probability": 0.181,
+      "expected_depth": 0.126,
+      "base_rate": 0.18
+    },
+    {
+      "competitor": "Rival C",
+      "category": "Fridges",
+      "week_start": "2025-12-31",
+      "probability": 0.356,
+      "expected_depth": 0.082,
+      "base_rate": 0.187
+    },
+    {
+      "competitor": "Rival C",
+      "category": "Fridges",
+      "week_start": "2026-01-07",
+      "probability": 0.204,
+      "expected_depth": 0.118,
+      "base_rate": 0.187
+    },
+    {
+      "competitor": "Rival C",
+      "category": "Washing machines",
+      "week_start": "2025-12-31",
+      "probability": 0.227,
+      "expected_depth": 0.177,
+      "base_rate": 0.193
+    },
+    {
+      "competitor": "Rival C",
+      "category": "Washing machines",
+      "week_start": "2026-01-07",
+      "probability": 0.322,
+      "expected_depth": 0.111,
+      "base_rate": 0.193
+    },
+    {
+      "competitor": "Rival C",
+      "category": "Air conditioners",
+      "week_start": "2025-12-31",
+      "probability": 0.357,
+      "expected_depth": 0.097,
+      "base_rate": 0.2
+    },
+    {
+      "competitor": "Rival C",
+      "category": "Air conditioners",
+      "week_start": "2026-01-07",
+      "probability": 0.346,
+      "expected_depth": 0.13,
+      "base_rate": 0.2
+    },
+    {
+      "competitor": "Rival C",
+      "category": "Small kitchen",
+      "week_start": "2025-12-31",
+      "probability": 0.272,
+      "expected_depth": 0.098,
+      "base_rate": 0.207
+    },
+    {
+      "competitor": "Rival C",
+      "category": "Small kitchen",
+      "week_start": "2026-01-07",
+      "probability": 0.264,
+      "expected_depth": 0.151,
+      "base_rate": 0.207
+    },
+    {
+      "competitor": "Rival C",
+      "category": "Phones",
+      "week_start": "2025-12-31",
+      "probability": 0.336,
+      "expected_depth": 0.087,
+      "base_rate": 0.213
+    },
+    {
+      "competitor": "Rival C",
+      "category": "Phones",
+      "week_start": "2026-01-07",
+      "probability": 0.249,
+      "expected_depth": 0.162,
+      "base_rate": 0.213
+    },
+    {
+      "competitor": "Rival D",
+      "category": "TVs",
+      "week_start": "2025-12-31",
+      "probability": 0.678,
+      "expected_depth": 0.178,
+      "base_rate": 0.26
+    },
+    {
+      "competitor": "Rival D",
+      "category": "TVs",
+      "week_start": "2026-01-07",
+      "probability": 0.457,
+      "expected_depth": 0.168,
+      "base_rate": 0.26
+    },
+    {
+      "competitor": "Rival D",
+      "category": "Fridges",
+      "week_start": "2025-12-31",
+      "probability": 0.606,
+      "expected_depth": 0.143,
+      "base_rate": 0.267
+    },
+    {
+      "competitor": "Rival D",
+      "category": "Fridges",
+      "week_start": "2026-01-07",
+      "probability": 0.374,
+      "expected_depth": 0.116,
+      "base_rate": 0.267
+    },
+    {
+      "competitor": "Rival D",
+      "category": "Washing machines",
+      "week_start": "2025-12-31",
+      "probability": 0.63,
+      "expected_depth": 0.089,
+      "base_rate": 0.273
+    },
+    {
+      "competitor": "Rival D",
+      "category": "Washing machines",
+      "week_start": "2026-01-07",
+      "probability": 0.491,
+      "expected_depth": 0.111,
+      "base_rate": 0.273
+    },
+    {
+      "competitor": "Rival D",
+      "category": "Air conditioners",
+      "week_start": "2025-12-31",
+      "probability": 0.579,
+      "expected_depth": 0.158,
+      "base_rate": 0.28
+    },
+    {
+      "competitor": "Rival D",
+      "category": "Air conditioners",
+      "week_start": "2026-01-07",
+      "probability": 0.358,
+      "expected_depth": 0.093,
+      "base_rate": 0.28
+    },
+    {
+      "competitor": "Rival D",
+      "category": "Small kitchen",
+      "week_start": "2025-12-31",
+      "probability": 0.655,
+      "expected_depth": 0.098,
+      "base_rate": 0.287
+    },
+    {
+      "competitor": "Rival D",
+      "category": "Small kitchen",
+      "week_start": "2026-01-07",
+      "probability": 0.379,
+      "expected_depth": 0.167,
+      "base_rate": 0.287
+    },
+    {
+      "competitor": "Rival D",
+      "category": "Phones",
+      "week_start": "2025-12-31",
+      "probability": 0.683,
+      "expected_depth": 0.12,
+      "base_rate": 0.293
+    },
+    {
+      "competitor": "Rival D",
+      "category": "Phones",
+      "week_start": "2026-01-07",
+      "probability": 0.518,
+      "expected_depth": 0.138,
+      "base_rate": 0.293
+    }
+  ],
+  "metrics": [
+    {
+      "model_id": "base_rate",
+      "label": "Base rate",
+      "auc": 0.5,
+      "brier": 0.187,
+      "log_loss": 0.562,
+      "n_test": 1152,
+      "positive_rate": 0.27
+    },
+    {
+      "model_id": "last_year",
+      "label": "Same week last year",
+      "auc": 0.63,
+      "brier": 0.241,
+      "log_loss": null,
+      "n_test": 1152,
+      "positive_rate": 0.27
+    },
+    {
+      "model_id": "logistic",
+      "label": "Logistic regression",
+      "auc": 0.78,
+      "brier": 0.142,
+      "log_loss": 0.451,
+      "n_test": 1152,
+      "positive_rate": 0.27
+    },
+    {
+      "model_id": "lightgbm",
+      "label": "LightGBM",
+      "auc": 0.81,
+      "brier": 0.133,
+      "log_loss": 0.428,
+      "n_test": 1152,
+      "positive_rate": 0.27
+    }
+  ],
+  "calibration": [
+    {
+      "model_id": "logistic",
+      "bin_lo": 0.0,
+      "bin_hi": 0.1,
+      "mean_predicted": 0.05,
+      "observed_rate": 0.079,
+      "n": 410
+    },
+    {
+      "model_id": "logistic",
+      "bin_lo": 0.1,
+      "bin_hi": 0.2,
+      "mean_predicted": 0.15,
+      "observed_rate": 0.152,
+      "n": 296
+    },
+    {
+      "model_id": "logistic",
+      "bin_lo": 0.2,
+      "bin_hi": 0.3,
+      "mean_predicted": 0.25,
+      "observed_rate": 0.222,
+      "n": 215
+    },
+    {
+      "model_id": "logistic",
+      "bin_lo": 0.3,
+      "bin_hi": 0.4,
+      "mean_predicted": 0.35,
+      "observed_rate": 0.401,
+      "n": 157
+    },
+    {
+      "model_id": "logistic",
+      "bin_lo": 0.4,
+      "bin_hi": 0.5,
+      "mean_predicted": 0.45,
+      "observed_rate": 0.455,
+      "n": 115
+    },
+    {
+      "model_id": "logistic",
+      "bin_lo": 0.5,
+      "bin_hi": 0.6,
+      "mean_predicted": 0.55,
+      "observed_rate": 0.517,
+      "n": 85
+    },
+    {
+      "model_id": "logistic",
+      "bin_lo": 0.6,
+      "bin_hi": 0.7,
+      "mean_predicted": 0.65,
+      "observed_rate": 0.638,
+      "n": 64
+    },
+    {
+      "model_id": "logistic",
+      "bin_lo": 0.7,
+      "bin_hi": 0.8,
+      "mean_predicted": 0.75,
+      "observed_rate": 0.788,
+      "n": 48
+    },
+    {
+      "model_id": "logistic",
+      "bin_lo": 0.8,
+      "bin_hi": 0.9,
+      "mean_predicted": 0.85,
+      "observed_rate": 0.804,
+      "n": 37
+    },
+    {
+      "model_id": "logistic",
+      "bin_lo": 0.9,
+      "bin_hi": 1.0,
+      "mean_predicted": 0.95,
+      "observed_rate": 1.0,
+      "n": 29
+    },
+    {
+      "model_id": "lightgbm",
+      "bin_lo": 0.0,
+      "bin_hi": 0.1,
+      "mean_predicted": 0.05,
+      "observed_rate": 0.076,
+      "n": 410
+    },
+    {
+      "model_id": "lightgbm",
+      "bin_lo": 0.1,
+      "bin_hi": 0.2,
+      "mean_predicted": 0.15,
+      "observed_rate": 0.14,
+      "n": 296
+    },
+    {
+      "model_id": "lightgbm",
+      "bin_lo": 0.2,
+      "bin_hi": 0.3,
+      "mean_predicted": 0.25,
+      "observed_rate": 0.301,
+      "n": 215
+    },
+    {
+      "model_id": "lightgbm",
+      "bin_lo": 0.3,
+      "bin_hi": 0.4,
+      "mean_predicted": 0.35,
+      "observed_rate": 0.415,
+      "n": 157
+    },
+    {
+      "model_id": "lightgbm",
+      "bin_lo": 0.4,
+      "bin_hi": 0.5,
+      "mean_predicted": 0.45,
+      "observed_rate": 0.472,
+      "n": 115
+    },
+    {
+      "model_id": "lightgbm",
+      "bin_lo": 0.5,
+      "bin_hi": 0.6,
+      "mean_predicted": 0.55,
+      "observed_rate": 0.556,
+      "n": 85
+    },
+    {
+      "model_id": "lightgbm",
+      "bin_lo": 0.6,
+      "bin_hi": 0.7,
+      "mean_predicted": 0.65,
+      "observed_rate": 0.719,
+      "n": 64
+    },
+    {
+      "model_id": "lightgbm",
+      "bin_lo": 0.7,
+      "bin_hi": 0.8,
+      "mean_predicted": 0.75,
+      "observed_rate": 0.806,
+      "n": 48
+    },
+    {
+      "model_id": "lightgbm",
+      "bin_lo": 0.8,
+      "bin_hi": 0.9,
+      "mean_predicted": 0.85,
+      "observed_rate": 0.815,
+      "n": 37
+    },
+    {
+      "model_id": "lightgbm",
+      "bin_lo": 0.9,
+      "bin_hi": 1.0,
+      "mean_predicted": 0.95,
+      "observed_rate": 0.942,
+      "n": 29
+    }
+  ],
+  "notes": [
+    "Leaders (Rival A, Rival D) discount ahead of events; followers copy within about 3 days."
+  ],
+  "notices": []
+}

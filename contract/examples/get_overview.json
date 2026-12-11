@@ -1,0 +1,413 @@
+{
+  "dataset": {
+    "id": "a1b2c3d4e5f6",
+    "name": "Simulated market (seed 42)",
+    "source": "simulated",
+    "created_at": "2026-12-12T09:30:00Z",
+    "frequency": "daily",
+    "start_date": "2024-01-01",
+    "end_date": "2025-12-30",
+    "n_periods": 730,
+    "n_products": 200,
+    "n_rows": 146000,
+    "categories": [
+      "TVs",
+      "Fridges",
+      "Washing machines",
+      "Air conditioners",
+      "Small kitchen",
+      "Phones"
+    ],
+    "competitors": [
+      "Rival A",
+      "Rival B",
+      "Rival C",
+      "Rival D"
+    ],
+    "capabilities": {
+      "has_competitors": true,
+      "has_stock": true,
+      "has_cost": true,
+      "has_truth": true,
+      "has_events": true
+    },
+    "analyses": [
+      {
+        "kind": "drivers",
+        "status": "ready",
+        "job_id": "job000000000",
+        "updated_at": "2026-12-12T09:50:00Z",
+        "error": null
+      },
+      {
+        "kind": "accuracy",
+        "status": "ready",
+        "job_id": "job000000001",
+        "updated_at": "2026-12-12T10:00:00Z",
+        "error": null
+      },
+      {
+        "kind": "competitor_forecast",
+        "status": "ready",
+        "job_id": "job000000002",
+        "updated_at": "2026-12-12T10:10:00Z",
+        "error": null
+      },
+      {
+        "kind": "validation",
+        "status": "ready",
+        "job_id": "job000000003",
+        "updated_at": "2026-12-12T10:20:00Z",
+        "error": null
+      }
+    ],
+    "notices": [
+      {
+        "level": "info",
+        "code": "simulated_data",
+        "message": "Simulated data: results prove the method, not facts about a real market."
+      }
+    ]
+  },
+  "kpis": {
+    "total_units": 231840.0,
+    "total_revenue": 148920400.0,
+    "discount_frequency": 0.19,
+    "mean_discount_depth": 0.118,
+    "stockout_rate": 0.067,
+    "competitor_out_of_stock_rate": 0.09,
+    "mean_gap_to_cheapest_competitor": 0.031
+  },
+  "by_category": [
+    {
+      "category": "TVs",
+      "n_products": 29,
+      "mean_price": 935.41,
+      "mean_units_per_period": 0.772,
+      "discount_frequency": 0.1806,
+      "mean_discount_depth": 0.1054,
+      "stockout_rate": 0.0468
+    },
+    {
+      "category": "Fridges",
+      "n_products": 29,
+      "mean_price": 1341.64,
+      "mean_units_per_period": 2.73,
+      "discount_frequency": 0.2357,
+      "mean_discount_depth": 0.1051,
+      "stockout_rate": 0.0918
+    },
+    {
+      "category": "Washing machines",
+      "n_products": 29,
+      "mean_price": 948.68,
+      "mean_units_per_period": 3.31,
+      "discount_frequency": 0.1555,
+      "mean_discount_depth": 0.1413,
+      "stockout_rate": 0.093
+    },
+    {
+      "category": "Air conditioners",
+      "n_products": 29,
+      "mean_price": 1322.88,
+      "mean_units_per_period": 1.271,
+      "discount_frequency": 0.2088,
+      "mean_discount_depth": 0.1311,
+      "stockout_rate": 0.0766
+    },
+    {
+      "category": "Small kitchen",
+      "n_products": 44,
+      "mean_price": 126.49,
+      "mean_units_per_period": 0.927,
+      "discount_frequency": 0.2193,
+      "mean_discount_depth": 0.1306,
+      "stockout_rate": 0.0894
+    },
+    {
+      "category": "Phones",
+      "n_products": 35,
+      "mean_price": 866.03,
+      "mean_units_per_period": 3.332,
+      "discount_frequency": 0.1793,
+      "mean_discount_depth": 0.1378,
+      "stockout_rate": 0.092
+    }
+  ],
+  "quality": {
+    "ok": true,
+    "frequency": "daily",
+    "n_rows": {
+      "own_sales": 146000,
+      "competitor_prices": 584000,
+      "products": 200,
+      "calendar": 92
+    },
+    "date_start": "2024-01-01",
+    "date_end": "2025-12-30",
+    "n_products": 200,
+    "issues": [
+      {
+        "severity": "info",
+        "code": "too_little_data",
+        "table": "own_sales",
+        "column": null,
+        "count": 3,
+        "message": "3 products sold on fewer than 30 days; their estimates lean on their category.",
+        "examples": [
+          "P141",
+          "P177",
+          "P192"
+        ]
+      }
+    ],
+    "capabilities": {
+      "has_competitors": true,
+      "has_stock": true,
+      "has_cost": true,
+      "has_truth": true,
+      "has_events": true
+    },
+    "degraded": []
+  },
+  "events": [
+    {
+      "event": "new_year",
+      "label": "New Year",
+      "kind": "holiday",
+      "start": "2024-01-01",
+      "end": "2024-01-02"
+    },
+    {
+      "event": "orthodox_christmas",
+      "label": "Orthodox Christmas",
+      "kind": "holiday",
+      "start": "2024-01-07",
+      "end": "2024-01-07"
+    },
+    {
+      "event": "epiphany",
+      "label": "Epiphany",
+      "kind": "holiday",
+      "start": "2024-01-19",
+      "end": "2024-01-19"
+    },
+    {
+      "event": "valentines_day",
+      "label": "Valentine's Day",
+      "kind": "retail",
+      "start": "2024-02-10",
+      "end": "2024-02-14"
+    },
+    {
+      "event": "mothers_day",
+      "label": "Mother's Day",
+      "kind": "holiday",
+      "start": "2024-03-03",
+      "end": "2024-03-03"
+    },
+    {
+      "event": "womens_day",
+      "label": "International Women's Day",
+      "kind": "holiday",
+      "start": "2024-03-08",
+      "end": "2024-03-08"
+    },
+    {
+      "event": "unity_day",
+      "label": "National Unity Day",
+      "kind": "holiday",
+      "start": "2024-04-09",
+      "end": "2024-04-09"
+    },
+    {
+      "event": "easter",
+      "label": "Orthodox Easter (Good Friday to Easter Monday)",
+      "kind": "holiday",
+      "start": "2024-05-03",
+      "end": "2024-05-06"
+    },
+    {
+      "event": "victory_day",
+      "label": "Victory Day",
+      "kind": "holiday",
+      "start": "2024-05-09",
+      "end": "2024-05-09"
+    },
+    {
+      "event": "st_andrews_day",
+      "label": "St Andrew's Day",
+      "kind": "holiday",
+      "start": "2024-05-12",
+      "end": "2024-05-12"
+    },
+    {
+      "event": "independence_day",
+      "label": "Independence Day",
+      "kind": "holiday",
+      "start": "2024-05-26",
+      "end": "2024-05-26"
+    },
+    {
+      "event": "mariamoba",
+      "label": "Mariamoba",
+      "kind": "holiday",
+      "start": "2024-08-28",
+      "end": "2024-08-28"
+    },
+    {
+      "event": "back_to_school",
+      "label": "Back to school",
+      "kind": "retail",
+      "start": "2024-09-05",
+      "end": "2024-09-15"
+    },
+    {
+      "event": "svetitskhovloba",
+      "label": "Svetitskhovloba",
+      "kind": "holiday",
+      "start": "2024-10-14",
+      "end": "2024-10-14"
+    },
+    {
+      "event": "giorgoba",
+      "label": "Giorgoba",
+      "kind": "holiday",
+      "start": "2024-11-23",
+      "end": "2024-11-23"
+    },
+    {
+      "event": "black_friday",
+      "label": "Black Friday week",
+      "kind": "retail",
+      "start": "2024-11-26",
+      "end": "2024-12-02"
+    },
+    {
+      "event": "pre_new_year",
+      "label": "Pre-New-Year shopping",
+      "kind": "retail",
+      "start": "2024-12-15",
+      "end": "2024-12-31"
+    },
+    {
+      "event": "new_year",
+      "label": "New Year",
+      "kind": "holiday",
+      "start": "2025-01-01",
+      "end": "2025-01-02"
+    },
+    {
+      "event": "orthodox_christmas",
+      "label": "Orthodox Christmas",
+      "kind": "holiday",
+      "start": "2025-01-07",
+      "end": "2025-01-07"
+    },
+    {
+      "event": "epiphany",
+      "label": "Epiphany",
+      "kind": "holiday",
+      "start": "2025-01-19",
+      "end": "2025-01-19"
+    },
+    {
+      "event": "valentines_day",
+      "label": "Valentine's Day",
+      "kind": "retail",
+      "start": "2025-02-10",
+      "end": "2025-02-14"
+    },
+    {
+      "event": "mothers_day",
+      "label": "Mother's Day",
+      "kind": "holiday",
+      "start": "2025-03-03",
+      "end": "2025-03-03"
+    },
+    {
+      "event": "womens_day",
+      "label": "International Women's Day",
+      "kind": "holiday",
+      "start": "2025-03-08",
+      "end": "2025-03-08"
+    },
+    {
+      "event": "unity_day",
+      "label": "National Unity Day",
+      "kind": "holiday",
+      "start": "2025-04-09",
+      "end": "2025-04-09"
+    },
+    {
+      "event": "easter",
+      "label": "Orthodox Easter (Good Friday to Easter Monday)",
+      "kind": "holiday",
+      "start": "2025-04-18",
+      "end": "2025-04-21"
+    },
+    {
+      "event": "victory_day",
+      "label": "Victory Day",
+      "kind": "holiday",
+      "start": "2025-05-09",
+      "end": "2025-05-09"
+    },
+    {
+      "event": "st_andrews_day",
+      "label": "St Andrew's Day",
+      "kind": "holiday",
+      "start": "2025-05-12",
+      "end": "2025-05-12"
+    },
+    {
+      "event": "independence_day",
+      "label": "Independence Day",
+      "kind": "holiday",
+      "start": "2025-05-26",
+      "end": "2025-05-26"
+    },
+    {
+      "event": "mariamoba",
+      "label": "Mariamoba",
+      "kind": "holiday",
+      "start": "2025-08-28",
+      "end": "2025-08-28"
+    },
+    {
+      "event": "back_to_school",
+      "label": "Back to school",
+      "kind": "retail",
+      "start": "2025-09-05",
+      "end": "2025-09-15"
+    },
+    {
+      "event": "svetitskhovloba",
+      "label": "Svetitskhovloba",
+      "kind": "holiday",
+      "start": "2025-10-14",
+      "end": "2025-10-14"
+    },
+    {
+      "event": "giorgoba",
+      "label": "Giorgoba",
+      "kind": "holiday",
+      "start": "2025-11-23",
+      "end": "2025-11-23"
+    },
+    {
+      "event": "black_friday",
+      "label": "Black Friday week",
+      "kind": "retail",
+      "start": "2025-11-25",
+      "end": "2025-12-01"
+    },
+    {
+      "event": "pre_new_year",
+      "label": "Pre-New-Year shopping",
+      "kind": "retail",
+      "start": "2025-12-15",
+      "end": "2025-12-30"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+[project]
+name = "pricelab"
+version = "0.1.0"
+description = "Competitor-aware pricing analytics with a market simulator that proves the models recover the truth."
+requires-python = ">=3.12,<3.13"
+readme = "../README.md"
+license = { text = "MIT" }
+
+# Runtime dependencies are pinned in requirements.txt (generated from requirements.in).
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra --strict-markers"
+markers = [
+    "slow: long-running statistical tests (Monte Carlo); run with -m slow",
+]
+filterwarnings = [
+    "ignore::DeprecationWarning:statsmodels.*",
+]
+
+# Lint and format settings live in ../ruff.toml (shared with scripts/).

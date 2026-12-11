@@ -1,0 +1,162 @@
+[
+  {
+    "name": "own_sales",
+    "required": true,
+    "description": "Our own sales: one row per product per period (day or week).",
+    "columns": [
+      {
+        "name": "date",
+        "kind": "date",
+        "required": true,
+        "description": "Day (or week start)."
+      },
+      {
+        "name": "product_id",
+        "kind": "string",
+        "required": true,
+        "description": "Product identifier."
+      },
+      {
+        "name": "units_sold",
+        "kind": "float",
+        "required": true,
+        "description": "Units sold in the period (>= 0)."
+      },
+      {
+        "name": "price",
+        "kind": "float",
+        "required": true,
+        "description": "Actual selling price per unit (> 0)."
+      },
+      {
+        "name": "original_price",
+        "kind": "float",
+        "required": false,
+        "description": "List price before discount (>= price). If missing, assumed equal to price, so there is no discount information."
+      },
+      {
+        "name": "stock_on_hand",
+        "kind": "float",
+        "required": false,
+        "description": "Units in stock at the start of the period."
+      },
+      {
+        "name": "cost",
+        "kind": "float",
+        "required": false,
+        "description": "Unit purchase cost on that date (used for profit and as a price instrument)."
+      },
+      {
+        "name": "stockout",
+        "kind": "bool",
+        "required": false,
+        "description": "True when sales were limited by stock in that period (derived from stock_on_hand when absent)."
+      }
+    ]
+  },
+  {
+    "name": "competitor_prices",
+    "required": false,
+    "description": "Competitor prices, as a price-tracking service collects them: one row per competitor, product and period.",
+    "columns": [
+      {
+        "name": "date",
+        "kind": "date",
+        "required": true,
+        "description": "Day (or week start)."
+      },
+      {
+        "name": "competitor",
+        "kind": "string",
+        "required": true,
+        "description": "Competitor name."
+      },
+      {
+        "name": "product_id",
+        "kind": "string",
+        "required": true,
+        "description": "Our product identifier that this competitor product matches."
+      },
+      {
+        "name": "price",
+        "kind": "float",
+        "required": true,
+        "description": "Competitor's selling price."
+      },
+      {
+        "name": "original_price",
+        "kind": "float",
+        "required": false,
+        "description": "Competitor's list price before discount."
+      },
+      {
+        "name": "in_stock",
+        "kind": "bool",
+        "required": false,
+        "description": "Whether the competitor had the product in stock (assumed true if missing)."
+      }
+    ]
+  },
+  {
+    "name": "products",
+    "required": false,
+    "description": "Product catalogue. Without it, every product gets the category 'all'.",
+    "columns": [
+      {
+        "name": "product_id",
+        "kind": "string",
+        "required": true,
+        "description": "Product identifier."
+      },
+      {
+        "name": "category",
+        "kind": "string",
+        "required": false,
+        "description": "Product category (defaults to 'all')."
+      },
+      {
+        "name": "brand",
+        "kind": "string",
+        "required": false,
+        "description": "Brand."
+      },
+      {
+        "name": "name",
+        "kind": "string",
+        "required": false,
+        "description": "Product name (defaults to the product_id)."
+      },
+      {
+        "name": "unit_cost",
+        "kind": "float",
+        "required": false,
+        "description": "Typical unit cost (used for profit when own_sales has no cost)."
+      }
+    ]
+  },
+  {
+    "name": "calendar",
+    "required": false,
+    "description": "Holidays and retail events. If absent, the built-in Georgian calendar is used.",
+    "columns": [
+      {
+        "name": "date",
+        "kind": "date",
+        "required": true,
+        "description": "Date of the event (one row per day it covers)."
+      },
+      {
+        "name": "event",
+        "kind": "string",
+        "required": true,
+        "description": "Event key, e.g. 'new_year', 'black_friday'."
+      },
+      {
+        "name": "kind",
+        "kind": "string",
+        "required": false,
+        "description": "'holiday' (public holiday) or 'retail' (shopping event)."
+      }
+    ]
+  }
+]

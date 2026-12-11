@@ -1,0 +1,10 @@
+{
+  "text": "These results come from simulated data, so they show that the method works rather than describing a real market. The most complete model (M4) estimates that a 1% price cut raises TV sales by about 2.2% (95% interval 1.9% to 2.5%), close to the true value of 2.2 that the simulator used. Small kitchen appliances react most strongly, fridges and air conditioners least. The naive model (M0) suggests sales barely respond to price (about 0.4% per 1%), because it gives discounts the credit for the extra demand of New Year and Black Friday. Events matter: the pre-New-Year weeks sell about 57% more at the same price (interval 47% to 67%). When competitors run out of stock, our sales rise. Every number has an interval; categories with fewer products have wider ones, so treat their estimates with more caution.",
+  "language": "en",
+  "model": "claude-opus-5-5",
+  "cached": false,
+  "input_tokens": 2874,
+  "output_tokens": 212,
+  "cost_usd": 0.0197,
+  "session_spent_usd": 0.0697
+}

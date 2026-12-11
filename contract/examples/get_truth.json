@@ -1,0 +1,142 @@
+{
+  "config": {
+    "seed": 42,
+    "start_date": "2024-01-01",
+    "n_days": 730,
+    "n_products": 200,
+    "categories": [
+      {
+        "name": "TVs",
+        "elasticity": -2.2,
+        "cross_elasticity": 0.9,
+        "price_low": 350.0,
+        "price_high": 2500.0,
+        "weight": 1.0
+      },
+      {
+        "name": "Fridges",
+        "elasticity": -1.6,
+        "cross_elasticity": 0.6,
+        "price_low": 600.0,
+        "price_high": 3000.0,
+        "weight": 1.0
+      },
+      {
+        "name": "Washing machines",
+        "elasticity": -1.8,
+        "cross_elasticity": 0.7,
+        "price_low": 500.0,
+        "price_high": 1800.0,
+        "weight": 1.0
+      },
+      {
+        "name": "Air conditioners",
+        "elasticity": -1.5,
+        "cross_elasticity": 0.5,
+        "price_low": 700.0,
+        "price_high": 2500.0,
+        "weight": 1.0
+      },
+      {
+        "name": "Small kitchen",
+        "elasticity": -2.8,
+        "cross_elasticity": 1.1,
+        "price_low": 40.0,
+        "price_high": 400.0,
+        "weight": 1.5
+      },
+      {
+        "name": "Phones",
+        "elasticity": -2.4,
+        "cross_elasticity": 1.0,
+        "price_low": 250.0,
+        "price_high": 3000.0,
+        "weight": 1.2
+      }
+    ],
+    "competitors": [
+      {
+        "name": "Rival A",
+        "personality": "leader",
+        "price_index": 0.98,
+        "stockout_rate": 0.06
+      },
+      {
+        "name": "Rival B",
+        "personality": "follower",
+        "price_index": 1.0,
+        "stockout_rate": 0.1
+      },
+      {
+        "name": "Rival C",
+        "personality": "follower",
+        "price_index": 1.03,
+        "stockout_rate": 0.08
+      },
+      {
+        "name": "Rival D",
+        "personality": "leader",
+        "price_index": 0.96,
+        "stockout_rate": 0.12
+      }
+    ],
+    "holiday_strength": 1.0,
+    "stockout_level": "medium",
+    "price_endogeneity": 0.5,
+    "cost_shock_sd": 0.06,
+    "competitor_stockout_effect": 0.4,
+    "demand_shock_ar": 0.6,
+    "demand_shock_sd": 0.15,
+    "dispersion": 4.0
+  },
+  "elasticity": {
+    "TVs": -2.2,
+    "Fridges": -1.6,
+    "Washing machines": -1.8,
+    "Air conditioners": -1.5,
+    "Small kitchen": -2.8,
+    "Phones": -2.4
+  },
+  "cross_elasticity": {
+    "TVs": 0.9,
+    "Fridges": 0.6,
+    "Washing machines": 0.7,
+    "Air conditioners": 0.5,
+    "Small kitchen": 1.1,
+    "Phones": 1.0
+  },
+  "event_lifts": {
+    "new_year": 0.1,
+    "pre_new_year": 0.45,
+    "black_friday": 0.6,
+    "easter": -0.05,
+    "valentines_day": 0.15,
+    "back_to_school": 0.2,
+    "womens_day": 0.12,
+    "independence_day": 0.05
+  },
+  "competitor_stockout_effect": 0.4,
+  "dispersion": 4.0,
+  "demand_shock_ar": 0.6,
+  "demand_shock_sd": 0.15,
+  "price_endogeneity": 0.5,
+  "day_of_week": [
+    -0.06,
+    -0.08,
+    -0.05,
+    -0.02,
+    0.04,
+    0.12,
+    0.05
+  ],
+  "competitor_personalities": {
+    "Rival A": "leader",
+    "Rival B": "follower",
+    "Rival C": "follower",
+    "Rival D": "leader"
+  },
+  "extra": {},
+  "notes": [
+    "Illustrative example values."
+  ]
+}

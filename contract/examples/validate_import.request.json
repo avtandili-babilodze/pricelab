@@ -1,0 +1,20 @@
+{
+  "name": "my_shop_sales.xlsx",
+  "tables": [
+    {
+      "file_id": "up7c1e9a2b44",
+      "table": "own_sales",
+      "sheet": "Sales",
+      "mapping": {
+        "date": "Date",
+        "product_id": "SKU",
+        "units_sold": "Qty",
+        "price": "Sale Price",
+        "original_price": "List Price",
+        "stock_on_hand": "Stock",
+        "cost": null,
+        "stockout": null
+      }
+    }
+  ]
+}

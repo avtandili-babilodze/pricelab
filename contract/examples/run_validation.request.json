@@ -1,0 +1,17 @@
+{
+  "n_markets": 100,
+  "n_products": 60,
+  "n_days": 365,
+  "seed": 1,
+  "scenarios": [
+    "censoring",
+    "endogeneity"
+  ],
+  "models": [
+    "M0",
+    "M1",
+    "M2",
+    "M3",
+    "M4"
+  ]
+}

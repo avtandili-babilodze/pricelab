@@ -1,0 +1,14 @@
+{
+  "product_id": "P001",
+  "start_date": null,
+  "days": 7,
+  "price": 1025.14,
+  "original_price": null,
+  "competitor_price": null,
+  "competitor_out_of_stock_share": null,
+  "stock_on_hand": null,
+  "events": null,
+  "unit_cost": null,
+  "model_id": null,
+  "n_draws": 500
+}

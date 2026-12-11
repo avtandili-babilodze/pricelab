@@ -1,0 +1,350 @@
+{
+  "product": {
+    "product_id": "P001",
+    "name": "55\" 4K TV",
+    "category": "TVs",
+    "brand": "Norvik",
+    "unit_cost": 883.23,
+    "n_periods": 730,
+    "mean_price": 1139.05,
+    "mean_units": 0.944,
+    "discount_frequency": 0.1605,
+    "stockout_rate": 0.05
+  },
+  "model_id": "M4",
+  "start_date": "2025-12-31",
+  "days": 7,
+  "current_price": 1139.05,
+  "unit_cost": 883.23,
+  "elasticity_used": -2.05,
+  "recommended_price": 1366.86,
+  "recommended_range": {
+    "mean": 1366.86,
+    "lo": 1284.85,
+    "hi": 1435.2,
+    "level": 0.95
+  },
+  "expected_profit": {
+    "mean": 4359.76,
+    "lo": 3487.81,
+    "hi": 5231.71,
+    "level": 0.95
+  },
+  "current_profit": {
+    "mean": 3351.24,
+    "lo": 2680.99,
+    "hi": 4021.49,
+    "level": 0.95
+  },
+  "profit_change_pct": {
+    "mean": 30.09,
+    "lo": 0.4,
+    "hi": 9.8,
+    "level": 0.95
+  },
+  "closed_form_price": 1724.4,
+  "price_bounds": {
+    "min": 911.24,
+    "max": 1366.86
+  },
+  "observed_price_range": {
+    "min": 934.02,
+    "max": 1161.83
+  },
+  "curve": [
+    {
+      "price": 911.24,
+      "profit_mean": 579.76,
+      "profit_lo": 463.81,
+      "profit_hi": 695.71,
+      "units_mean": 20.698
+    },
+    {
+      "price": 922.63,
+      "profit_mean": 795.02,
+      "profit_lo": 636.02,
+      "profit_hi": 954.03,
+      "units_mean": 20.178
+    },
+    {
+      "price": 934.02,
+      "profit_mean": 999.4,
+      "profit_lo": 799.52,
+      "profit_hi": 1199.28,
+      "units_mean": 19.677
+    },
+    {
+      "price": 945.41,
+      "profit_mean": 1193.5,
+      "profit_lo": 954.8,
+      "profit_hi": 1432.2,
+      "units_mean": 19.194
+    },
+    {
+      "price": 956.8,
+      "profit_mean": 1377.88,
+      "profit_lo": 1102.3,
+      "profit_hi": 1653.46,
+      "units_mean": 18.728
+    },
+    {
+      "price": 968.19,
+      "profit_mean": 1553.07,
+      "profit_lo": 1242.45,
+      "profit_hi": 1863.68,
+      "units_mean": 18.279
+    },
+    {
+      "price": 979.58,
+      "profit_mean": 1719.55,
+      "profit_lo": 1375.64,
+      "profit_hi": 2063.46,
+      "units_mean": 17.846
+    },
+    {
+      "price": 990.97,
+      "profit_mean": 1877.79,
+      "profit_lo": 1502.24,
+      "profit_hi": 2253.35,
+      "units_mean": 17.428
+    },
+    {
+      "price": 1002.36,
+      "profit_mean": 2028.23,
+      "profit_lo": 1622.59,
+      "profit_hi": 2433.88,
+      "units_mean": 17.025
+    },
+    {
+      "price": 1013.75,
+      "profit_mean": 2171.27,
+      "profit_lo": 1737.02,
+      "profit_hi": 2605.52,
+      "units_mean": 16.635
+    },
+    {
+      "price": 1025.14,
+      "profit_mean": 2307.29,
+      "profit_lo": 1845.83,
+      "profit_hi": 2768.75,
+      "units_mean": 16.258
+    },
+    {
+      "price": 1036.54,
+      "profit_mean": 2436.66,
+      "profit_lo": 1949.32,
+      "profit_hi": 2923.99,
+      "units_mean": 15.894
+    },
+    {
+      "price": 1047.93,
+      "profit_mean": 2559.7,
+      "profit_lo": 2047.76,
+      "profit_hi": 3071.64,
+      "units_mean": 15.542
+    },
+    {
+      "price": 1059.32,
+      "profit_mean": 2676.75,
+      "profit_lo": 2141.4,
+      "profit_hi": 3212.1,
+      "units_mean": 15.201
+    },
+    {
+      "price": 1070.71,
+      "profit_mean": 2788.09,
+      "profit_lo": 2230.47,
+      "profit_hi": 3345.71,
+      "units_mean": 14.872
+    },
+    {
+      "price": 1082.1,
+      "profit_mean": 2894.02,
+      "profit_lo": 2315.22,
+      "profit_hi": 3472.83,
+      "units_mean": 14.553
+    },
+    {
+      "price": 1093.49,
+      "profit_mean": 2994.8,
+      "profit_lo": 2395.84,
+      "profit_hi": 3593.76,
+      "units_mean": 14.243
+    },
+    {
+      "price": 1104.88,
+      "profit_mean": 3090.68,
+      "profit_lo": 2472.54,
+      "profit_hi": 3708.82,
+      "units_mean": 13.944
+    },
+    {
+      "price": 1116.27,
+      "profit_mean": 3181.9,
+      "profit_lo": 2545.52,
+      "profit_hi": 3818.28,
+      "units_mean": 13.654
+    },
+    {
+      "price": 1127.66,
+      "profit_mean": 3268.68,
+      "profit_lo": 2614.95,
+      "profit_hi": 3922.42,
+      "units_mean": 13.373
+    },
+    {
+      "price": 1139.05,
+      "profit_mean": 3351.24,
+      "profit_lo": 2680.99,
+      "profit_hi": 4021.49,
+      "units_mean": 13.1
+    },
+    {
+      "price": 1150.44,
+      "profit_mean": 3429.78,
+      "profit_lo": 2743.82,
+      "profit_hi": 4115.73,
+      "units_mean": 12.835
+    },
+    {
+      "price": 1161.83,
+      "profit_mean": 3504.48,
+      "profit_lo": 2803.58,
+      "profit_hi": 4205.38,
+      "units_mean": 12.579
+    },
+    {
+      "price": 1173.22,
+      "profit_mean": 3575.53,
+      "profit_lo": 2860.42,
+      "profit_hi": 4290.63,
+      "units_mean": 12.33
+    },
+    {
+      "price": 1184.61,
+      "profit_mean": 3643.09,
+      "profit_lo": 2914.47,
+      "profit_hi": 4371.71,
+      "units_mean": 12.088
+    },
+    {
+      "price": 1196.0,
+      "profit_mean": 3707.33,
+      "profit_lo": 2965.87,
+      "profit_hi": 4448.8,
+      "units_mean": 11.853
+    },
+    {
+      "price": 1207.39,
+      "profit_mean": 3768.41,
+      "profit_lo": 3014.72,
+      "profit_hi": 4522.09,
+      "units_mean": 11.625
+    },
+    {
+      "price": 1218.78,
+      "profit_mean": 3826.45,
+      "profit_lo": 3061.16,
+      "profit_hi": 4591.74,
+      "units_mean": 11.403
+    },
+    {
+      "price": 1230.17,
+      "profit_mean": 3881.61,
+      "profit_lo": 3105.29,
+      "profit_hi": 4657.93,
+      "units_mean": 11.188
+    },
+    {
+      "price": 1241.56,
+      "profit_mean": 3934.01,
+      "profit_lo": 3147.21,
+      "profit_hi": 4720.81,
+      "units_mean": 10.979
+    },
+    {
+      "price": 1252.95,
+      "profit_mean": 3983.78,
+      "profit_lo": 3187.02,
+      "profit_hi": 4780.53,
+      "units_mean": 10.775
+    },
+    {
+      "price": 1264.35,
+      "profit_mean": 4031.03,
+      "profit_lo": 3224.82,
+      "profit_hi": 4837.23,
+      "units_mean": 10.577
+    },
+    {
+      "price": 1275.74,
+      "profit_mean": 4075.87,
+      "profit_lo": 3260.7,
+      "profit_hi": 4891.05,
+      "units_mean": 10.384
+    },
+    {
+      "price": 1287.13,
+      "profit_mean": 4118.42,
+      "profit_lo": 3294.74,
+      "profit_hi": 4942.1,
+      "units_mean": 10.197
+    },
+    {
+      "price": 1298.52,
+      "profit_mean": 4158.77,
+      "profit_lo": 3327.01,
+      "profit_hi": 4990.52,
+      "units_mean": 10.014
+    },
+    {
+      "price": 1309.91,
+      "profit_mean": 4197.01,
+      "profit_lo": 3357.61,
+      "profit_hi": 5036.42,
+      "units_mean": 9.837
+    },
+    {
+      "price": 1321.3,
+      "profit_mean": 4233.25,
+      "profit_lo": 3386.6,
+      "profit_hi": 5079.9,
+      "units_mean": 9.663
+    },
+    {
+      "price": 1332.69,
+      "profit_mean": 4267.56,
+      "profit_lo": 3414.05,
+      "profit_hi": 5121.07,
+      "units_mean": 9.495
+    },
+    {
+      "price": 1344.08,
+      "profit_mean": 4300.03,
+      "profit_lo": 3440.03,
+      "profit_hi": 5160.04,
+      "units_mean": 9.331
+    },
+    {
+      "price": 1355.47,
+      "profit_mean": 4330.74,
+      "profit_lo": 3464.59,
+      "profit_hi": 5196.89,
+      "units_mean": 9.171
+    },
+    {
+      "price": 1366.86,
+      "profit_mean": 4359.76,
+      "profit_lo": 3487.81,
+      "profit_hi": 5231.72,
+      "units_mean": 9.015
+    }
+  ],
+  "notices": [
+    {
+      "level": "warning",
+      "code": "extrapolation",
+      "message": "Prices above 1.02x the current price were never observed; the curve there is an extrapolation."
+    }
+  ]
+}

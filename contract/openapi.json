@@ -1,0 +1,6817 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "PriceLab API",
+    "description": "Competitor-aware pricing analytics. All endpoints live under /api.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Backend status and whether AI explanations are available",
+        "operationId": "get_health",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/simulation/defaults": {
+      "get": {
+        "tags": [
+          "datasets"
+        ],
+        "summary": "Default simulator settings, to prefill the form",
+        "operationId": "get_simulation_defaults",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulationConfig-Output"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets/simulate": {
+      "post": {
+        "tags": [
+          "datasets"
+        ],
+        "summary": "Start a job that simulates a market and saves it as a new dataset",
+        "operationId": "simulate_dataset",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulationConfig-Input"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input or data that failed validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets": {
+      "get": {
+        "tags": [
+          "datasets"
+        ],
+        "summary": "All datasets, newest first",
+        "operationId": "list_datasets",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DatasetSummary"
+                  },
+                  "type": "array",
+                  "title": "Response List Datasets"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets/{dataset_id}": {
+      "get": {
+        "tags": [
+          "datasets"
+        ],
+        "summary": "One dataset's summary, including the state of its analyses",
+        "operationId": "get_dataset",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetSummary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "datasets"
+        ],
+        "summary": "Delete a dataset and all its results",
+        "operationId": "delete_dataset",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets/{dataset_id}/overview": {
+      "get": {
+        "tags": [
+          "datasets"
+        ],
+        "summary": "KPIs, per-category statistics, data quality and events",
+        "operationId": "get_overview",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetOverview"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets/{dataset_id}/products": {
+      "get": {
+        "tags": [
+          "datasets"
+        ],
+        "summary": "All products with headline statistics",
+        "operationId": "list_products",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductInfo"
+                  },
+                  "title": "Response List Products"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets/{dataset_id}/products/{product_id}/series": {
+      "get": {
+        "tags": [
+          "datasets"
+        ],
+        "summary": "One product over time: our and competitors' prices, sales, stock and events",
+        "operationId": "get_product_series",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          },
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Product Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductSeries"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets/{dataset_id}/truth": {
+      "get": {
+        "tags": [
+          "datasets"
+        ],
+        "summary": "The true parameters of a simulated dataset",
+        "operationId": "get_truth",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulationTruth"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: the result needs another analysis first, or the data cannot support it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets/{dataset_id}/analyses/drivers": {
+      "post": {
+        "tags": [
+          "analyses"
+        ],
+        "summary": "Fit the forward models M0-M4",
+        "operationId": "run_drivers",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriversConfig"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobStatus"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input or data that failed validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "analyses"
+        ],
+        "summary": "Latest drivers result: every model's estimates with 95% intervals",
+        "operationId": "get_drivers",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriversResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: the result needs another analysis first, or the data cannot support it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets/{dataset_id}/analyses/accuracy": {
+      "post": {
+        "tags": [
+          "analyses"
+        ],
+        "summary": "Run the time-split backtest",
+        "operationId": "run_accuracy",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccuracyConfig-Input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobStatus"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input or data that failed validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "analyses"
+        ],
+        "summary": "Latest backtest: metrics, predicted vs. actual, feature importance",
+        "operationId": "get_accuracy",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccuracyResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: the result needs another analysis first, or the data cannot support it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets/{dataset_id}/analyses/competitor-forecast": {
+      "post": {
+        "tags": [
+          "analyses"
+        ],
+        "summary": "Fit the reverse model and forecast competitor discounts",
+        "operationId": "run_competitor_forecast",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompetitorForecastConfig-Input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobStatus"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input or data that failed validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "analyses"
+        ],
+        "summary": "Latest competitor-discount forecast with backtest metrics",
+        "operationId": "get_competitor_forecast",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompetitorForecastResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: the result needs another analysis first, or the data cannot support it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets/{dataset_id}/analyses/validation": {
+      "post": {
+        "tags": [
+          "analyses"
+        ],
+        "summary": "Compare with the truth and run the Monte Carlo study (simulated data only)",
+        "operationId": "run_validation",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidationConfig-Input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobStatus"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: the result needs another analysis first, or the data cannot support it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input or data that failed validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "analyses"
+        ],
+        "summary": "Latest validation: truth vs. estimate, Monte Carlo bias and coverage",
+        "operationId": "get_validation",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: the result needs another analysis first, or the data cannot support it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets/{dataset_id}/what-if": {
+      "post": {
+        "tags": [
+          "scenarios"
+        ],
+        "summary": "Predict a scenario against the no-change baseline, with intervals",
+        "operationId": "run_what_if",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhatIfRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatIfResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: the result needs another analysis first, or the data cannot support it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input or data that failed validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets/{dataset_id}/best-price": {
+      "post": {
+        "tags": [
+          "scenarios"
+        ],
+        "summary": "The profit-maximising price for one product, with its range and profit curve",
+        "operationId": "run_best_price",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BestPriceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BestPriceResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: the result needs another analysis first, or the data cannot support it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input or data that failed validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets/{dataset_id}/best-price/table": {
+      "post": {
+        "tags": [
+          "scenarios"
+        ],
+        "summary": "Best-price recommendations for every product of a category",
+        "operationId": "run_best_price_table",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BestPriceTableRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BestPriceTable"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: the result needs another analysis first, or the data cannot support it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input or data that failed validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jobs": {
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "All jobs of this server session, newest first",
+        "operationId": "list_jobs",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/JobStatus"
+                  },
+                  "type": "array",
+                  "title": "Response List Jobs"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "A job's state and progress (poll until the state is final)",
+        "operationId": "get_job",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobStatus"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jobs/{job_id}/cancel": {
+      "post": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "Ask a job to stop (it stops at its next progress report)",
+        "operationId": "cancel_job",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobStatus"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/imports/schema": {
+      "get": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "The tables and columns an upload can map to",
+        "operationId": "get_import_schema",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TableInfo"
+                  },
+                  "type": "array",
+                  "title": "Response Get Import Schema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/imports/files": {
+      "post": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Upload a CSV/XLSX/XLS file for one table; returns a preview and a guessed mapping",
+        "operationId": "upload_import_file",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_import_file"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportFilePreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input or data that failed validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/imports/files/{file_id}": {
+      "get": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Re-read an uploaded file, e.g. with another sheet or as another table",
+        "operationId": "preview_import_file",
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "File Id"
+            }
+          },
+          {
+            "name": "table",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "own_sales",
+                "competitor_prices",
+                "products",
+                "calendar"
+              ],
+              "type": "string",
+              "title": "Table"
+            }
+          },
+          {
+            "name": "sheet",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sheet"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportFilePreview"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input or data that failed validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/imports/validate": {
+      "post": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Apply the mappings and return the data-quality report (saves nothing)",
+        "operationId": "validate_import",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationReport"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input or data that failed validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/imports/commit": {
+      "post": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Create a dataset from the mapped files (fails if validation has errors)",
+        "operationId": "commit_import",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetSummary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input or data that failed validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/samples": {
+      "get": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Sample real datasets and whether they are available locally",
+        "operationId": "list_samples",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SampleInfo"
+                  },
+                  "type": "array",
+                  "title": "Response List Samples"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/samples/{sample_id}/load": {
+      "post": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Start a job that loads a sample dataset (downloading it if needed)",
+        "operationId": "load_sample",
+        "parameters": [
+          {
+            "name": "sample_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sample Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobStatus"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/explain/status": {
+      "get": {
+        "tags": [
+          "explain & export"
+        ],
+        "summary": "Whether AI explanations are available, the model and the session spend",
+        "operationId": "get_explain_status",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplainStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/explain/settings": {
+      "put": {
+        "tags": [
+          "explain & export"
+        ],
+        "summary": "Change the Claude model or the session spending cap",
+        "operationId": "update_explain_settings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplainSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplainStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input or data that failed validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/explain/estimate": {
+      "post": {
+        "tags": [
+          "explain & export"
+        ],
+        "summary": "Estimated cost of explaining a page (no API call is made)",
+        "operationId": "estimate_explanation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplainRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplainEstimate"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: the result needs another analysis first, or the data cannot support it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/explain": {
+      "post": {
+        "tags": [
+          "explain & export"
+        ],
+        "summary": "Plain-language explanation of a page's latest result (English or Georgian)",
+        "operationId": "explain",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplainRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplainResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "AI session spending cap reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: the result needs another analysis first, or the data cannot support it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The Claude API call failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "AI explanations are unavailable (no credentials)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets/{dataset_id}/export/manifest": {
+      "get": {
+        "tags": [
+          "explain & export"
+        ],
+        "summary": "Which sheets the Excel export will contain",
+        "operationId": "get_export_manifest",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportManifest"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets/{dataset_id}/export.xlsx": {
+      "get": {
+        "tags": [
+          "explain & export"
+        ],
+        "summary": "Download every available result as one Excel workbook",
+        "operationId": "download_export",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The workbook",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {}
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AccuracyConfig-Input": {
+        "properties": {
+          "holdout_weeks": {
+            "type": "integer",
+            "maximum": 26.0,
+            "minimum": 2.0,
+            "title": "Holdout Weeks",
+            "description": "Length of the test window.",
+            "default": 8
+          },
+          "rolling_origins": {
+            "type": "integer",
+            "maximum": 4.0,
+            "minimum": 1.0,
+            "title": "Rolling Origins",
+            "description": "Number of successive test windows (rolling-origin backtest).",
+            "default": 1
+          },
+          "glm_model": {
+            "type": "string",
+            "enum": [
+              "M1",
+              "M2"
+            ],
+            "title": "Glm Model",
+            "default": "M2"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AccuracyConfig"
+      },
+      "AccuracyConfig-Output": {
+        "properties": {
+          "holdout_weeks": {
+            "type": "integer",
+            "maximum": 26.0,
+            "minimum": 2.0,
+            "title": "Holdout Weeks",
+            "description": "Length of the test window.",
+            "default": 8
+          },
+          "rolling_origins": {
+            "type": "integer",
+            "maximum": 4.0,
+            "minimum": 1.0,
+            "title": "Rolling Origins",
+            "description": "Number of successive test windows (rolling-origin backtest).",
+            "default": 1
+          },
+          "glm_model": {
+            "type": "string",
+            "enum": [
+              "M1",
+              "M2"
+            ],
+            "title": "Glm Model",
+            "default": "M2"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "holdout_weeks",
+          "rolling_origins",
+          "glm_model"
+        ],
+        "title": "AccuracyConfig"
+      },
+      "AccuracyResult": {
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "title": "Dataset Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "config": {
+            "$ref": "#/components/schemas/AccuracyConfig-Output"
+          },
+          "train_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Train Start"
+          },
+          "train_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Train End"
+          },
+          "test_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Test Start"
+          },
+          "test_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Test End"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastMetrics"
+            },
+            "type": "array",
+            "title": "Metrics"
+          },
+          "daily_totals": {
+            "items": {
+              "$ref": "#/components/schemas/PredVsActualPoint"
+            },
+            "type": "array",
+            "title": "Daily Totals"
+          },
+          "feature_importance": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureImportance"
+            },
+            "type": "array",
+            "title": "Feature Importance"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes",
+            "description": "Plain-English reading of the comparison."
+          },
+          "notices": {
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            },
+            "type": "array",
+            "title": "Notices"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dataset_id",
+          "created_at",
+          "config",
+          "train_start",
+          "train_end",
+          "test_start",
+          "test_end",
+          "metrics",
+          "daily_totals",
+          "feature_importance",
+          "notes",
+          "notices"
+        ],
+        "title": "AccuracyResult"
+      },
+      "AnalysisState": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "drivers",
+              "accuracy",
+              "competitor_forecast",
+              "validation"
+            ],
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_run",
+              "running",
+              "ready",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "status",
+          "job_id",
+          "updated_at",
+          "error"
+        ],
+        "title": "AnalysisState"
+      },
+      "BestPriceRequest": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "title": "Product Id"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
+          },
+          "days": {
+            "type": "integer",
+            "maximum": 28.0,
+            "minimum": 1.0,
+            "title": "Days",
+            "default": 7
+          },
+          "unit_cost": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Cost",
+            "description": "null = cost from the data."
+          },
+          "competitor_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Competitor Price"
+          },
+          "competitor_out_of_stock_share": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Competitor Out Of Stock Share"
+          },
+          "stock_on_hand": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock On Hand"
+          },
+          "guardrails": {
+            "$ref": "#/components/schemas/Guardrails-Input"
+          },
+          "model_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "M0",
+                  "M1",
+                  "M2",
+                  "M3",
+                  "M4"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Id"
+          },
+          "n_draws": {
+            "type": "integer",
+            "maximum": 2000.0,
+            "minimum": 50.0,
+            "title": "N Draws",
+            "default": 300
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "product_id"
+        ],
+        "title": "BestPriceRequest"
+      },
+      "BestPriceResult": {
+        "properties": {
+          "product": {
+            "$ref": "#/components/schemas/ProductInfo"
+          },
+          "model_id": {
+            "type": "string",
+            "enum": [
+              "M0",
+              "M1",
+              "M2",
+              "M3",
+              "M4"
+            ],
+            "title": "Model Id"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "current_price": {
+            "type": "number",
+            "title": "Current Price"
+          },
+          "unit_cost": {
+            "type": "number",
+            "title": "Unit Cost"
+          },
+          "elasticity_used": {
+            "type": "number",
+            "title": "Elasticity Used",
+            "description": "The product's own-price elasticity estimate."
+          },
+          "recommended_price": {
+            "type": "number",
+            "title": "Recommended Price"
+          },
+          "recommended_range": {
+            "$ref": "#/components/schemas/Interval",
+            "description": "Spread of the best price over bootstrap draws (2.5% to 97.5%)."
+          },
+          "expected_profit": {
+            "$ref": "#/components/schemas/Interval"
+          },
+          "current_profit": {
+            "$ref": "#/components/schemas/Interval"
+          },
+          "profit_change_pct": {
+            "$ref": "#/components/schemas/Interval"
+          },
+          "closed_form_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed Form Price",
+            "description": "c·ε/(1+ε): the constant-elasticity optimum, when ε < -1."
+          },
+          "price_bounds": {
+            "$ref": "#/components/schemas/PriceRange",
+            "description": "The search range after the guardrails."
+          },
+          "observed_price_range": {
+            "$ref": "#/components/schemas/PriceRange"
+          },
+          "curve": {
+            "items": {
+              "$ref": "#/components/schemas/ProfitCurvePoint"
+            },
+            "type": "array",
+            "title": "Curve"
+          },
+          "notices": {
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            },
+            "type": "array",
+            "title": "Notices"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "product",
+          "model_id",
+          "start_date",
+          "days",
+          "current_price",
+          "unit_cost",
+          "elasticity_used",
+          "recommended_price",
+          "recommended_range",
+          "expected_profit",
+          "current_profit",
+          "profit_change_pct",
+          "closed_form_price",
+          "price_bounds",
+          "observed_price_range",
+          "curve",
+          "notices"
+        ],
+        "title": "BestPriceResult"
+      },
+      "BestPriceRow": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "title": "Product Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "current_price": {
+            "type": "number",
+            "title": "Current Price"
+          },
+          "unit_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Cost"
+          },
+          "recommended_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Price",
+            "description": "Null when the unit cost is unknown."
+          },
+          "range_lo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Range Lo"
+          },
+          "range_hi": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Range Hi"
+          },
+          "change_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Pct"
+          },
+          "profit_change_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Change Pct"
+          },
+          "warning_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warning Codes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "product_id",
+          "name",
+          "category",
+          "current_price",
+          "unit_cost",
+          "recommended_price",
+          "range_lo",
+          "range_hi",
+          "change_pct",
+          "profit_change_pct",
+          "warning_codes"
+        ],
+        "title": "BestPriceRow"
+      },
+      "BestPriceTable": {
+        "properties": {
+          "model_id": {
+            "type": "string",
+            "enum": [
+              "M0",
+              "M1",
+              "M2",
+              "M3",
+              "M4"
+            ],
+            "title": "Model Id"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "guardrails": {
+            "$ref": "#/components/schemas/Guardrails-Output"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/BestPriceRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "notices": {
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            },
+            "type": "array",
+            "title": "Notices"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model_id",
+          "start_date",
+          "days",
+          "guardrails",
+          "rows",
+          "notices"
+        ],
+        "title": "BestPriceTable"
+      },
+      "BestPriceTableRequest": {
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category",
+            "description": "null = every category."
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
+          },
+          "days": {
+            "type": "integer",
+            "maximum": 28.0,
+            "minimum": 1.0,
+            "title": "Days",
+            "default": 7
+          },
+          "guardrails": {
+            "$ref": "#/components/schemas/Guardrails-Input"
+          },
+          "model_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "M0",
+                  "M1",
+                  "M2",
+                  "M3",
+                  "M4"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Id"
+          },
+          "n_draws": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 20.0,
+            "title": "N Draws",
+            "default": 100
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "BestPriceTableRequest"
+      },
+      "Body_upload_import_file": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "CSV, XLSX or XLS file."
+          },
+          "table": {
+            "type": "string",
+            "enum": [
+              "own_sales",
+              "competitor_prices",
+              "products",
+              "calendar"
+            ],
+            "title": "Table",
+            "description": "Which table this file holds."
+          },
+          "sheet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet",
+            "description": "Excel sheet to read (default: first)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "table"
+        ],
+        "title": "Body_upload_import_file"
+      },
+      "CalendarEvent": {
+        "properties": {
+          "event": {
+            "type": "string",
+            "title": "Event",
+            "description": "Event key, e.g. 'new_year'."
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "Display name, e.g. 'New Year'."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "holiday",
+              "retail"
+            ],
+            "title": "Kind"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "event",
+          "label",
+          "kind",
+          "start",
+          "end"
+        ],
+        "title": "CalendarEvent",
+        "description": "A holiday or retail event as a date span (one span per occurrence)."
+      },
+      "CalibrationBin": {
+        "properties": {
+          "model_id": {
+            "type": "string",
+            "enum": [
+              "base_rate",
+              "last_year",
+              "logistic",
+              "lightgbm"
+            ],
+            "title": "Model Id"
+          },
+          "bin_lo": {
+            "type": "number",
+            "title": "Bin Lo"
+          },
+          "bin_hi": {
+            "type": "number",
+            "title": "Bin Hi"
+          },
+          "mean_predicted": {
+            "type": "number",
+            "title": "Mean Predicted"
+          },
+          "observed_rate": {
+            "type": "number",
+            "title": "Observed Rate"
+          },
+          "n": {
+            "type": "integer",
+            "title": "N"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model_id",
+          "bin_lo",
+          "bin_hi",
+          "mean_predicted",
+          "observed_rate",
+          "n"
+        ],
+        "title": "CalibrationBin"
+      },
+      "Capabilities": {
+        "properties": {
+          "has_competitors": {
+            "type": "boolean",
+            "title": "Has Competitors",
+            "description": "Competitor prices are available."
+          },
+          "has_stock": {
+            "type": "boolean",
+            "title": "Has Stock",
+            "description": "Stock levels or stockout flags are available."
+          },
+          "has_cost": {
+            "type": "boolean",
+            "title": "Has Cost",
+            "description": "Unit costs are available (profit, best price, instrument)."
+          },
+          "has_truth": {
+            "type": "boolean",
+            "title": "Has Truth",
+            "description": "Simulated data with known true parameters."
+          },
+          "has_events": {
+            "type": "boolean",
+            "title": "Has Events",
+            "description": "At least one calendar event falls in the data range."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "has_competitors",
+          "has_stock",
+          "has_cost",
+          "has_truth",
+          "has_events"
+        ],
+        "title": "Capabilities",
+        "description": "Which optional inputs a dataset has. Missing inputs switch features off; the UI says so."
+      },
+      "CategoryConfig-Input": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name",
+            "description": "Category name, e.g. 'TVs'."
+          },
+          "elasticity": {
+            "type": "number",
+            "exclusiveMaximum": -1.0,
+            "minimum": -6.0,
+            "title": "Elasticity",
+            "description": "True own-price elasticity ε_c. Must be below -1, otherwise raising the price always raises profit and there is no best price."
+          },
+          "cross_elasticity": {
+            "type": "number",
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Cross Elasticity",
+            "description": "True cross-price effect κ_c of the cheapest in-stock competitor price."
+          },
+          "price_low": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Price Low",
+            "description": "Lowest typical list price in the category (GEL)."
+          },
+          "price_high": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Price High",
+            "description": "Highest typical list price in the category."
+          },
+          "weight": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Weight",
+            "description": "Relative share of products in this category.",
+            "default": 1.0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "elasticity",
+          "cross_elasticity",
+          "price_low",
+          "price_high"
+        ],
+        "title": "CategoryConfig",
+        "description": "One product category and its *true* demand parameters."
+      },
+      "CategoryConfig-Output": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name",
+            "description": "Category name, e.g. 'TVs'."
+          },
+          "elasticity": {
+            "type": "number",
+            "exclusiveMaximum": -1.0,
+            "minimum": -6.0,
+            "title": "Elasticity",
+            "description": "True own-price elasticity ε_c. Must be below -1, otherwise raising the price always raises profit and there is no best price."
+          },
+          "cross_elasticity": {
+            "type": "number",
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Cross Elasticity",
+            "description": "True cross-price effect κ_c of the cheapest in-stock competitor price."
+          },
+          "price_low": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Price Low",
+            "description": "Lowest typical list price in the category (GEL)."
+          },
+          "price_high": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Price High",
+            "description": "Highest typical list price in the category."
+          },
+          "weight": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Weight",
+            "description": "Relative share of products in this category.",
+            "default": 1.0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "elasticity",
+          "cross_elasticity",
+          "price_low",
+          "price_high",
+          "weight"
+        ],
+        "title": "CategoryConfig",
+        "description": "One product category and its *true* demand parameters."
+      },
+      "CategoryStats": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "n_products": {
+            "type": "integer",
+            "title": "N Products"
+          },
+          "mean_price": {
+            "type": "number",
+            "title": "Mean Price"
+          },
+          "mean_units_per_period": {
+            "type": "number",
+            "title": "Mean Units Per Period"
+          },
+          "discount_frequency": {
+            "type": "number",
+            "title": "Discount Frequency"
+          },
+          "mean_discount_depth": {
+            "type": "number",
+            "title": "Mean Discount Depth"
+          },
+          "stockout_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stockout Rate"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "category",
+          "n_products",
+          "mean_price",
+          "mean_units_per_period",
+          "discount_frequency",
+          "mean_discount_depth",
+          "stockout_rate"
+        ],
+        "title": "CategoryStats"
+      },
+      "ChangeSummary": {
+        "properties": {
+          "sales_pct": {
+            "$ref": "#/components/schemas/Interval"
+          },
+          "revenue_pct": {
+            "$ref": "#/components/schemas/Interval"
+          },
+          "profit_pct": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Interval"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sales_pct",
+          "revenue_pct",
+          "profit_pct"
+        ],
+        "title": "ChangeSummary",
+        "description": "Scenario vs. baseline, in percent, with intervals from paired bootstrap draws."
+      },
+      "ClassifierMetrics": {
+        "properties": {
+          "model_id": {
+            "type": "string",
+            "enum": [
+              "base_rate",
+              "last_year",
+              "logistic",
+              "lightgbm"
+            ],
+            "title": "Model Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "auc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auc",
+            "description": "Area under the ROC curve (0.5 = guessing)."
+          },
+          "brier": {
+            "type": "number",
+            "title": "Brier",
+            "description": "Mean squared error of the probabilities (lower is better)."
+          },
+          "log_loss": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Log Loss"
+          },
+          "n_test": {
+            "type": "integer",
+            "title": "N Test"
+          },
+          "positive_rate": {
+            "type": "number",
+            "title": "Positive Rate"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model_id",
+          "label",
+          "auc",
+          "brier",
+          "log_loss",
+          "n_test",
+          "positive_rate"
+        ],
+        "title": "ClassifierMetrics"
+      },
+      "ColumnInfo": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "date",
+              "string",
+              "float",
+              "bool"
+            ],
+            "title": "Kind"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "required",
+          "description"
+        ],
+        "title": "ColumnInfo"
+      },
+      "ColumnMappingEntry": {
+        "properties": {
+          "target": {
+            "type": "string",
+            "title": "Target",
+            "description": "Our schema column, e.g. 'units_sold'."
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "The uploaded column mapped to it, or null."
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "description": "How sure the automatic guess is."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "target",
+          "source",
+          "required",
+          "confidence"
+        ],
+        "title": "ColumnMappingEntry",
+        "description": "One target column and the uploaded column guessed for it."
+      },
+      "CompetitorConfig-Input": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "personality": {
+            "type": "string",
+            "enum": [
+              "leader",
+              "follower"
+            ],
+            "title": "Personality"
+          },
+          "price_index": {
+            "type": "number",
+            "exclusiveMaximum": 1.5,
+            "exclusiveMinimum": 0.5,
+            "title": "Price Index",
+            "description": "Typical price level relative to our list price.",
+            "default": 1.0
+          },
+          "stockout_rate": {
+            "type": "number",
+            "maximum": 0.5,
+            "minimum": 0.0,
+            "title": "Stockout Rate",
+            "description": "Average share of days a product is out of stock.",
+            "default": 0.08
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "personality"
+        ],
+        "title": "CompetitorConfig"
+      },
+      "CompetitorConfig-Output": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "personality": {
+            "type": "string",
+            "enum": [
+              "leader",
+              "follower"
+            ],
+            "title": "Personality"
+          },
+          "price_index": {
+            "type": "number",
+            "exclusiveMaximum": 1.5,
+            "exclusiveMinimum": 0.5,
+            "title": "Price Index",
+            "description": "Typical price level relative to our list price.",
+            "default": 1.0
+          },
+          "stockout_rate": {
+            "type": "number",
+            "maximum": 0.5,
+            "minimum": 0.0,
+            "title": "Stockout Rate",
+            "description": "Average share of days a product is out of stock.",
+            "default": 0.08
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "personality",
+          "price_index",
+          "stockout_rate"
+        ],
+        "title": "CompetitorConfig"
+      },
+      "CompetitorForecastConfig-Input": {
+        "properties": {
+          "horizon_weeks": {
+            "type": "integer",
+            "maximum": 8.0,
+            "minimum": 1.0,
+            "title": "Horizon Weeks",
+            "description": "Weeks ahead to forecast (2 = 14 days).",
+            "default": 2
+          },
+          "discount_threshold": {
+            "type": "number",
+            "maximum": 0.5,
+            "minimum": 0.01,
+            "title": "Discount Threshold",
+            "description": "A price counts as discounted at this depth or deeper.",
+            "default": 0.05
+          },
+          "holdout_weeks": {
+            "type": "integer",
+            "maximum": 52.0,
+            "minimum": 4.0,
+            "title": "Holdout Weeks",
+            "description": "Backtest window for the metrics.",
+            "default": 12
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CompetitorForecastConfig"
+      },
+      "CompetitorForecastConfig-Output": {
+        "properties": {
+          "horizon_weeks": {
+            "type": "integer",
+            "maximum": 8.0,
+            "minimum": 1.0,
+            "title": "Horizon Weeks",
+            "description": "Weeks ahead to forecast (2 = 14 days).",
+            "default": 2
+          },
+          "discount_threshold": {
+            "type": "number",
+            "maximum": 0.5,
+            "minimum": 0.01,
+            "title": "Discount Threshold",
+            "description": "A price counts as discounted at this depth or deeper.",
+            "default": 0.05
+          },
+          "holdout_weeks": {
+            "type": "integer",
+            "maximum": 52.0,
+            "minimum": 4.0,
+            "title": "Holdout Weeks",
+            "description": "Backtest window for the metrics.",
+            "default": 12
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "horizon_weeks",
+          "discount_threshold",
+          "holdout_weeks"
+        ],
+        "title": "CompetitorForecastConfig"
+      },
+      "CompetitorForecastResult": {
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "title": "Dataset Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "config": {
+            "$ref": "#/components/schemas/CompetitorForecastConfig-Output"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "description": "False when there is no competitor data."
+          },
+          "unavailable_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unavailable Reason"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of",
+            "description": "Forecast origin: the last date in the data."
+          },
+          "chosen_model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "base_rate",
+                  "last_year",
+                  "logistic",
+                  "lightgbm"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chosen Model"
+          },
+          "drivers": {
+            "items": {
+              "$ref": "#/components/schemas/Estimate"
+            },
+            "type": "array",
+            "title": "Drivers",
+            "description": "What drives competitor discount depth (regression)."
+          },
+          "forecast": {
+            "items": {
+              "$ref": "#/components/schemas/DiscountForecastCell"
+            },
+            "type": "array",
+            "title": "Forecast"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/ClassifierMetrics"
+            },
+            "type": "array",
+            "title": "Metrics"
+          },
+          "calibration": {
+            "items": {
+              "$ref": "#/components/schemas/CalibrationBin"
+            },
+            "type": "array",
+            "title": "Calibration"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          },
+          "notices": {
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            },
+            "type": "array",
+            "title": "Notices"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dataset_id",
+          "created_at",
+          "config",
+          "available",
+          "unavailable_reason",
+          "as_of",
+          "chosen_model",
+          "drivers",
+          "forecast",
+          "metrics",
+          "calibration",
+          "notes",
+          "notices"
+        ],
+        "title": "CompetitorForecastResult"
+      },
+      "CompetitorPoint": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price"
+          },
+          "original_price": {
+            "type": "number",
+            "title": "Original Price"
+          },
+          "in_stock": {
+            "type": "boolean",
+            "title": "In Stock"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "date",
+          "price",
+          "original_price",
+          "in_stock"
+        ],
+        "title": "CompetitorPoint"
+      },
+      "CompetitorSeries": {
+        "properties": {
+          "competitor": {
+            "type": "string",
+            "title": "Competitor"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/CompetitorPoint"
+            },
+            "type": "array",
+            "title": "Points"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "competitor",
+          "points"
+        ],
+        "title": "CompetitorSeries"
+      },
+      "DatasetOverview": {
+        "properties": {
+          "dataset": {
+            "$ref": "#/components/schemas/DatasetSummary"
+          },
+          "kpis": {
+            "$ref": "#/components/schemas/OverviewKpis"
+          },
+          "by_category": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryStats"
+            },
+            "type": "array",
+            "title": "By Category"
+          },
+          "quality": {
+            "$ref": "#/components/schemas/ValidationReport"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/CalendarEvent"
+            },
+            "type": "array",
+            "title": "Events"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dataset",
+          "kpis",
+          "by_category",
+          "quality",
+          "events"
+        ],
+        "title": "DatasetOverview"
+      },
+      "DatasetSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "simulated",
+              "upload",
+              "sample"
+            ],
+            "title": "Source"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "daily",
+              "weekly",
+              "irregular"
+            ],
+            "title": "Frequency"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "End Date"
+          },
+          "n_periods": {
+            "type": "integer",
+            "title": "N Periods",
+            "description": "Number of distinct dates."
+          },
+          "n_products": {
+            "type": "integer",
+            "title": "N Products"
+          },
+          "n_rows": {
+            "type": "integer",
+            "title": "N Rows",
+            "description": "Rows in own_sales."
+          },
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "competitors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Competitors"
+          },
+          "capabilities": {
+            "$ref": "#/components/schemas/Capabilities"
+          },
+          "analyses": {
+            "items": {
+              "$ref": "#/components/schemas/AnalysisState"
+            },
+            "type": "array",
+            "title": "Analyses"
+          },
+          "notices": {
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            },
+            "type": "array",
+            "title": "Notices"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "source",
+          "created_at",
+          "frequency",
+          "start_date",
+          "end_date",
+          "n_periods",
+          "n_products",
+          "n_rows",
+          "categories",
+          "competitors",
+          "capabilities",
+          "analyses",
+          "notices"
+        ],
+        "title": "DatasetSummary"
+      },
+      "DiscountForecastCell": {
+        "properties": {
+          "competitor": {
+            "type": "string",
+            "title": "Competitor"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "week_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start"
+          },
+          "probability": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Probability"
+          },
+          "expected_depth": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Depth",
+            "description": "Expected discount depth if they do discount (0..1)."
+          },
+          "base_rate": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Base Rate",
+            "description": "Historical rate for this cell, to compare."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "competitor",
+          "category",
+          "week_start",
+          "probability",
+          "expected_depth",
+          "base_rate"
+        ],
+        "title": "DiscountForecastCell",
+        "description": "P(competitor discounts at least one product of the category during the week)."
+      },
+      "DriversConfig": {
+        "properties": {
+          "models": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "M0",
+                "M1",
+                "M2",
+                "M3",
+                "M4"
+              ]
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Models",
+            "description": "Which models to fit. Models that need missing inputs are skipped."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DriversConfig"
+      },
+      "DriversResult": {
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "title": "Dataset Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "is_simulated": {
+            "type": "boolean",
+            "title": "Is Simulated"
+          },
+          "primary_model_id": {
+            "type": "string",
+            "enum": [
+              "M0",
+              "M1",
+              "M2",
+              "M3",
+              "M4"
+            ],
+            "title": "Primary Model Id",
+            "description": "The most complete model that fitted; What-if and Best price use it."
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/ModelFit"
+            },
+            "type": "array",
+            "title": "Models"
+          },
+          "notices": {
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            },
+            "type": "array",
+            "title": "Notices"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dataset_id",
+          "created_at",
+          "is_simulated",
+          "primary_model_id",
+          "models",
+          "notices"
+        ],
+        "title": "DriversResult"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "detail",
+          "code"
+        ],
+        "title": "ErrorResponse",
+        "description": "Body of every 4xx/5xx response."
+      },
+      "Estimate": {
+        "properties": {
+          "term": {
+            "type": "string",
+            "title": "Term",
+            "description": "Stable key, e.g. 'elasticity:tvs', 'cross:tvs', 'event:new_year', 'rho'."
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "Human label, e.g. 'Own-price elasticity: TVs'."
+          },
+          "group": {
+            "type": "string",
+            "enum": [
+              "own_price",
+              "cross_price",
+              "event",
+              "competitor_stockout",
+              "own_stock",
+              "seasonality",
+              "control_function",
+              "competitor_behaviour",
+              "dispersion",
+              "other"
+            ],
+            "title": "Group"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category",
+            "description": "The category, for per-category terms."
+          },
+          "estimate": {
+            "type": "number",
+            "title": "Estimate"
+          },
+          "std_error": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Std Error"
+          },
+          "ci_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ci Low"
+          },
+          "ci_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ci High"
+          },
+          "p_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P Value"
+          },
+          "effect_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effect Pct",
+            "description": "100*(exp(estimate)-1) for lifts."
+          },
+          "effect_pct_ci_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effect Pct Ci Low"
+          },
+          "effect_pct_ci_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effect Pct Ci High"
+          },
+          "true_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "True Value",
+            "description": "The simulator's true value (simulated data only)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "term",
+          "label",
+          "group",
+          "category",
+          "estimate",
+          "std_error",
+          "ci_low",
+          "ci_high",
+          "p_value",
+          "effect_pct",
+          "effect_pct_ci_low",
+          "effect_pct_ci_high",
+          "true_value"
+        ],
+        "title": "Estimate",
+        "description": "One estimated model parameter with its 95% confidence interval.\n\nFor log-link models (M1 to M4) a coefficient `b` on an indicator (an event, for example) is a\nmultiplicative lift: `effect_pct = 100 * (exp(b) - 1)`. A coefficient on a log price is an\nelasticity and has no `effect_pct`."
+      },
+      "ExplainEstimate": {
+        "properties": {
+          "page": {
+            "type": "string",
+            "enum": [
+              "drivers",
+              "best_price",
+              "competitor_forecast",
+              "accuracy"
+            ],
+            "title": "Page"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ka"
+            ],
+            "title": "Language"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens",
+            "description": "Estimated prompt size."
+          },
+          "max_output_tokens": {
+            "type": "integer",
+            "title": "Max Output Tokens"
+          },
+          "estimated_cost_usd": {
+            "type": "number",
+            "title": "Estimated Cost Usd",
+            "description": "Upper estimate for one call."
+          },
+          "cached": {
+            "type": "boolean",
+            "title": "Cached",
+            "description": "An identical explanation is cached: the call is free."
+          },
+          "session_spent_usd": {
+            "type": "number",
+            "title": "Session Spent Usd"
+          },
+          "session_cap_usd": {
+            "type": "number",
+            "title": "Session Cap Usd"
+          },
+          "within_cap": {
+            "type": "boolean",
+            "title": "Within Cap"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "page",
+          "language",
+          "model",
+          "input_tokens",
+          "max_output_tokens",
+          "estimated_cost_usd",
+          "cached",
+          "session_spent_usd",
+          "session_cap_usd",
+          "within_cap"
+        ],
+        "title": "ExplainEstimate"
+      },
+      "ExplainRequest": {
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "title": "Dataset Id"
+          },
+          "page": {
+            "type": "string",
+            "enum": [
+              "drivers",
+              "best_price",
+              "competitor_forecast",
+              "accuracy"
+            ],
+            "title": "Page"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ka"
+            ],
+            "title": "Language",
+            "default": "en"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dataset_id",
+          "page"
+        ],
+        "title": "ExplainRequest",
+        "description": "Explain the latest stored result of one page.\n\nThe backend builds a compact, numbers-only summary of that result itself; raw data is never\nsent to the AI."
+      },
+      "ExplainResponse": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ka"
+            ],
+            "title": "Language"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "cached": {
+            "type": "boolean",
+            "title": "Cached"
+          },
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens"
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd",
+            "description": "Cost of this call (0 when served from the cache)."
+          },
+          "session_spent_usd": {
+            "type": "number",
+            "title": "Session Spent Usd"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text",
+          "language",
+          "model",
+          "cached",
+          "input_tokens",
+          "output_tokens",
+          "cost_usd",
+          "session_spent_usd"
+        ],
+        "title": "ExplainResponse"
+      },
+      "ExplainSettings": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Model",
+            "description": "Claude model id, e.g. 'claude-opus-5-5'."
+          },
+          "session_cap_usd": {
+            "type": "number",
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Session Cap Usd"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model",
+          "session_cap_usd"
+        ],
+        "title": "ExplainSettings"
+      },
+      "ExplainStatus": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Why explanations are unavailable (e.g. no API key)."
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "session_spent_usd": {
+            "type": "number",
+            "title": "Session Spent Usd"
+          },
+          "session_cap_usd": {
+            "type": "number",
+            "title": "Session Cap Usd"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "available",
+          "reason",
+          "model",
+          "session_spent_usd",
+          "session_cap_usd"
+        ],
+        "title": "ExplainStatus"
+      },
+      "ExportManifest": {
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "title": "Dataset Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "sheets": {
+            "items": {
+              "$ref": "#/components/schemas/ExportSheet"
+            },
+            "type": "array",
+            "title": "Sheets"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dataset_id",
+          "filename",
+          "sheets"
+        ],
+        "title": "ExportManifest"
+      },
+      "ExportSheet": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Sheet name in the workbook."
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Why the sheet is empty, e.g. 'Run Accuracy'."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "available",
+          "reason"
+        ],
+        "title": "ExportSheet"
+      },
+      "FeatureImportance": {
+        "properties": {
+          "feature": {
+            "type": "string",
+            "title": "Feature"
+          },
+          "importance": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Importance",
+            "description": "Share of total LightGBM gain (sums to 1)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "feature",
+          "importance"
+        ],
+        "title": "FeatureImportance"
+      },
+      "ForecastMetrics": {
+        "properties": {
+          "model_id": {
+            "type": "string",
+            "enum": [
+              "seasonal_naive",
+              "glm",
+              "lightgbm"
+            ],
+            "title": "Model Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "wape": {
+            "type": "number",
+            "title": "Wape",
+            "description": "Σ|actual - predicted| / Σ actual."
+          },
+          "rmse": {
+            "type": "number",
+            "title": "Rmse"
+          },
+          "mae": {
+            "type": "number",
+            "title": "Mae"
+          },
+          "bias": {
+            "type": "number",
+            "title": "Bias",
+            "description": "Σ(predicted - actual) / Σ actual (positive = over-forecast)."
+          },
+          "coverage_80": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coverage 80",
+            "description": "Share of actuals inside the 80% interval."
+          },
+          "coverage_95": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coverage 95",
+            "description": "Share of actuals inside the 95% interval."
+          },
+          "n_test": {
+            "type": "integer",
+            "title": "N Test"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model_id",
+          "label",
+          "wape",
+          "rmse",
+          "mae",
+          "bias",
+          "coverage_80",
+          "coverage_95",
+          "n_test"
+        ],
+        "title": "ForecastMetrics"
+      },
+      "Guardrails-Input": {
+        "properties": {
+          "max_change_pct": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Max Change Pct",
+            "description": "Never move the price more than this from the current one.",
+            "default": 20.0
+          },
+          "min_margin_pct": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": 0.0,
+            "title": "Min Margin Pct",
+            "description": "Never price below cost * (1 + margin).",
+            "default": 0.0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Guardrails"
+      },
+      "Guardrails-Output": {
+        "properties": {
+          "max_change_pct": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Max Change Pct",
+            "description": "Never move the price more than this from the current one.",
+            "default": 20.0
+          },
+          "min_margin_pct": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": 0.0,
+            "title": "Min Margin Pct",
+            "description": "Never price below cost * (1 + margin).",
+            "default": 0.0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "max_change_pct",
+          "min_margin_pct"
+        ],
+        "title": "Guardrails"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Health": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "ai_available": {
+            "type": "boolean",
+            "title": "Ai Available"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "version",
+          "ai_available"
+        ],
+        "title": "Health"
+      },
+      "ImportFilePreview": {
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "title": "File Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "table": {
+            "type": "string",
+            "enum": [
+              "own_sales",
+              "competitor_prices",
+              "products",
+              "calendar"
+            ],
+            "title": "Table"
+          },
+          "sheets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sheets",
+            "description": "Sheet names for Excel files; empty for CSV."
+          },
+          "sheet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet",
+            "description": "The sheet that was read."
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Columns"
+          },
+          "n_rows": {
+            "type": "integer",
+            "title": "N Rows"
+          },
+          "preview_rows": {
+            "items": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Preview Rows",
+            "description": "The first rows (at most 20)."
+          },
+          "mapping": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnMappingEntry"
+            },
+            "type": "array",
+            "title": "Mapping"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "file_id",
+          "filename",
+          "table",
+          "sheets",
+          "sheet",
+          "columns",
+          "n_rows",
+          "preview_rows",
+          "mapping"
+        ],
+        "title": "ImportFilePreview",
+        "description": "What the server read from an uploaded file, plus its guessed column mapping."
+      },
+      "ImportRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "description": "Name for the new dataset."
+          },
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/ImportTable"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Tables"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "tables"
+        ],
+        "title": "ImportRequest"
+      },
+      "ImportTable": {
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "title": "File Id"
+          },
+          "table": {
+            "type": "string",
+            "enum": [
+              "own_sales",
+              "competitor_prices",
+              "products",
+              "calendar"
+            ],
+            "title": "Table"
+          },
+          "sheet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet"
+          },
+          "mapping": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Mapping",
+            "description": "Target column -> uploaded column (null leaves an optional column empty)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "file_id",
+          "table",
+          "mapping"
+        ],
+        "title": "ImportTable",
+        "description": "One uploaded file and how its columns map to a table of our schema."
+      },
+      "Interval": {
+        "properties": {
+          "mean": {
+            "type": "number",
+            "title": "Mean"
+          },
+          "lo": {
+            "type": "number",
+            "title": "Lo"
+          },
+          "hi": {
+            "type": "number",
+            "title": "Hi"
+          },
+          "level": {
+            "type": "number",
+            "exclusiveMaximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Level",
+            "default": 0.95
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "mean",
+          "lo",
+          "hi",
+          "level"
+        ],
+        "title": "Interval",
+        "description": "A central value with a two-sided interval at the given level (default 95%)."
+      },
+      "JobStatus": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "simulate",
+              "load_sample",
+              "drivers",
+              "accuracy",
+              "competitor_forecast",
+              "validation"
+            ],
+            "title": "Kind"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "failed",
+              "cancelled"
+            ],
+            "title": "State"
+          },
+          "progress": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Progress"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": ""
+          },
+          "dataset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "state",
+          "progress",
+          "message",
+          "dataset_id",
+          "created_at",
+          "started_at",
+          "finished_at",
+          "error"
+        ],
+        "title": "JobStatus",
+        "description": "Poll `GET /api/jobs/{id}` until `state` is final (succeeded, failed or cancelled).\n\nFor `simulate` and `load_sample`, `dataset_id` is the *new* dataset once the job succeeds.\nFor analyses it is the dataset being analysed; fetch the result from the analysis endpoint."
+      },
+      "ModelEstimate": {
+        "properties": {
+          "model_id": {
+            "type": "string",
+            "enum": [
+              "M0",
+              "M1",
+              "M2",
+              "M3",
+              "M4"
+            ],
+            "title": "Model Id"
+          },
+          "estimate": {
+            "type": "number",
+            "title": "Estimate"
+          },
+          "ci_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ci Low"
+          },
+          "ci_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ci High"
+          },
+          "covered": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Covered",
+            "description": "Whether the 95% interval contains the truth."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model_id",
+          "estimate",
+          "ci_low",
+          "ci_high",
+          "covered"
+        ],
+        "title": "ModelEstimate"
+      },
+      "ModelFit": {
+        "properties": {
+          "model_id": {
+            "type": "string",
+            "enum": [
+              "M0",
+              "M1",
+              "M2",
+              "M3",
+              "M4"
+            ],
+            "title": "Model Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Short name, e.g. 'Stockout-corrected GLM'."
+          },
+          "method": {
+            "type": "string",
+            "title": "Method",
+            "description": "One sentence on how it is estimated."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "skipped",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "status_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Reason",
+            "description": "Why it was skipped or failed."
+          },
+          "n_obs": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Obs"
+          },
+          "n_params": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Params"
+          },
+          "log_likelihood": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Log Likelihood"
+          },
+          "aic": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aic"
+          },
+          "fit_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fit Seconds"
+          },
+          "estimates": {
+            "items": {
+              "$ref": "#/components/schemas/Estimate"
+            },
+            "type": "array",
+            "title": "Estimates"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model_id",
+          "name",
+          "method",
+          "status",
+          "status_reason",
+          "n_obs",
+          "n_params",
+          "log_likelihood",
+          "aic",
+          "fit_seconds",
+          "estimates"
+        ],
+        "title": "ModelFit"
+      },
+      "MonteCarloRow": {
+        "properties": {
+          "scenario": {
+            "type": "string",
+            "enum": [
+              "censoring",
+              "endogeneity",
+              "combined"
+            ],
+            "title": "Scenario"
+          },
+          "model_id": {
+            "type": "string",
+            "enum": [
+              "M0",
+              "M1",
+              "M2",
+              "M3",
+              "M4"
+            ],
+            "title": "Model Id"
+          },
+          "parameter": {
+            "type": "string",
+            "title": "Parameter"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "group": {
+            "type": "string",
+            "enum": [
+              "own_price",
+              "cross_price",
+              "event",
+              "competitor_stockout",
+              "own_stock",
+              "seasonality",
+              "control_function",
+              "competitor_behaviour",
+              "dispersion",
+              "other"
+            ],
+            "title": "Group"
+          },
+          "true_value": {
+            "type": "number",
+            "title": "True Value"
+          },
+          "mean_estimate": {
+            "type": "number",
+            "title": "Mean Estimate"
+          },
+          "bias": {
+            "type": "number",
+            "title": "Bias",
+            "description": "Mean of (estimate - truth)."
+          },
+          "relative_bias": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relative Bias",
+            "description": "bias / |truth| (null when truth is 0)."
+          },
+          "rmse": {
+            "type": "number",
+            "title": "Rmse"
+          },
+          "coverage_95": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coverage 95",
+            "description": "Share of runs whose 95% CI contains the truth."
+          },
+          "n_runs": {
+            "type": "integer",
+            "title": "N Runs",
+            "description": "Runs in which this model fitted successfully."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scenario",
+          "model_id",
+          "parameter",
+          "label",
+          "group",
+          "true_value",
+          "mean_estimate",
+          "bias",
+          "relative_bias",
+          "rmse",
+          "coverage_95",
+          "n_runs"
+        ],
+        "title": "MonteCarloRow",
+        "description": "How one estimator did for one parameter over many re-simulated markets."
+      },
+      "MonteCarloSummary": {
+        "properties": {
+          "scenario": {
+            "type": "string",
+            "enum": [
+              "censoring",
+              "endogeneity",
+              "combined"
+            ],
+            "title": "Scenario"
+          },
+          "model_id": {
+            "type": "string",
+            "enum": [
+              "M0",
+              "M1",
+              "M2",
+              "M3",
+              "M4"
+            ],
+            "title": "Model Id"
+          },
+          "mean_abs_relative_bias": {
+            "type": "number",
+            "title": "Mean Abs Relative Bias"
+          },
+          "mean_coverage_95": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Coverage 95"
+          },
+          "n_runs": {
+            "type": "integer",
+            "title": "N Runs"
+          },
+          "n_failed": {
+            "type": "integer",
+            "title": "N Failed"
+          },
+          "expected_unbiased": {
+            "type": "boolean",
+            "title": "Expected Unbiased",
+            "description": "Whether theory says this model should be unbiased in this scenario."
+          },
+          "passed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passed",
+            "description": "For models expected to be unbiased: coverage in [0.90, 0.98] and small bias. For the others: visibly biased. Null if it could not be judged."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scenario",
+          "model_id",
+          "mean_abs_relative_bias",
+          "mean_coverage_95",
+          "n_runs",
+          "n_failed",
+          "expected_unbiased",
+          "passed"
+        ],
+        "title": "MonteCarloSummary",
+        "description": "Headline per scenario and model, averaged over the elasticity parameters."
+      },
+      "Notice": {
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "info",
+              "warning",
+              "error"
+            ],
+            "title": "Level"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "Stable machine-readable code, e.g. 'no_competitor_data'."
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "Plain-English sentence shown in the UI."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "level",
+          "code",
+          "message"
+        ],
+        "title": "Notice",
+        "description": "A message for the user about a result: something dropped, degraded or suspicious."
+      },
+      "OutcomeSummary": {
+        "properties": {
+          "demand": {
+            "$ref": "#/components/schemas/Interval",
+            "description": "Expected demand before the stock cap."
+          },
+          "expected_sales": {
+            "$ref": "#/components/schemas/Interval",
+            "description": "Expected sales, E[min(demand, stock)]."
+          },
+          "revenue": {
+            "$ref": "#/components/schemas/Interval"
+          },
+          "profit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Interval"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when the unit cost is unknown."
+          },
+          "stockout_probability": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stockout Probability",
+            "description": "P(demand exceeds stock) over the scenario; null without stock."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "demand",
+          "expected_sales",
+          "revenue",
+          "profit",
+          "stockout_probability"
+        ],
+        "title": "OutcomeSummary",
+        "description": "Totals over the scenario's days, each with a 95% interval."
+      },
+      "OverviewKpis": {
+        "properties": {
+          "total_units": {
+            "type": "number",
+            "title": "Total Units"
+          },
+          "total_revenue": {
+            "type": "number",
+            "title": "Total Revenue"
+          },
+          "discount_frequency": {
+            "type": "number",
+            "title": "Discount Frequency",
+            "description": "Share of product-periods with a discount."
+          },
+          "mean_discount_depth": {
+            "type": "number",
+            "title": "Mean Discount Depth",
+            "description": "Mean depth 1 - price/original when discounted."
+          },
+          "stockout_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stockout Rate",
+            "description": "Share of product-periods that sold out."
+          },
+          "competitor_out_of_stock_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Competitor Out Of Stock Rate"
+          },
+          "mean_gap_to_cheapest_competitor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Gap To Cheapest Competitor",
+            "description": "Mean of log(our price / cheapest in-stock competitor price)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "total_units",
+          "total_revenue",
+          "discount_frequency",
+          "mean_discount_depth",
+          "stockout_rate",
+          "competitor_out_of_stock_rate",
+          "mean_gap_to_cheapest_competitor"
+        ],
+        "title": "OverviewKpis"
+      },
+      "PredVsActualPoint": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "actual": {
+            "type": "number",
+            "title": "Actual"
+          },
+          "seasonal_naive": {
+            "type": "number",
+            "title": "Seasonal Naive"
+          },
+          "glm": {
+            "type": "number",
+            "title": "Glm"
+          },
+          "lightgbm": {
+            "type": "number",
+            "title": "Lightgbm"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "date",
+          "actual",
+          "seasonal_naive",
+          "glm",
+          "lightgbm"
+        ],
+        "title": "PredVsActualPoint",
+        "description": "Totals over all products for one test date."
+      },
+      "PriceRange": {
+        "properties": {
+          "min": {
+            "type": "number",
+            "title": "Min"
+          },
+          "max": {
+            "type": "number",
+            "title": "Max"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "min",
+          "max"
+        ],
+        "title": "PriceRange"
+      },
+      "ProductInfo": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "title": "Product Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand"
+          },
+          "unit_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Cost"
+          },
+          "n_periods": {
+            "type": "integer",
+            "title": "N Periods"
+          },
+          "mean_price": {
+            "type": "number",
+            "title": "Mean Price"
+          },
+          "mean_units": {
+            "type": "number",
+            "title": "Mean Units"
+          },
+          "discount_frequency": {
+            "type": "number",
+            "title": "Discount Frequency"
+          },
+          "stockout_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stockout Rate"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "product_id",
+          "name",
+          "category",
+          "brand",
+          "unit_cost",
+          "n_periods",
+          "mean_price",
+          "mean_units",
+          "discount_frequency",
+          "stockout_rate"
+        ],
+        "title": "ProductInfo"
+      },
+      "ProductSeries": {
+        "properties": {
+          "product": {
+            "$ref": "#/components/schemas/ProductInfo"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesPoint"
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "competitors": {
+            "items": {
+              "$ref": "#/components/schemas/CompetitorSeries"
+            },
+            "type": "array",
+            "title": "Competitors"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/CalendarEvent"
+            },
+            "type": "array",
+            "title": "Events"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "product",
+          "points",
+          "competitors",
+          "events"
+        ],
+        "title": "ProductSeries"
+      },
+      "ProfitCurvePoint": {
+        "properties": {
+          "price": {
+            "type": "number",
+            "title": "Price"
+          },
+          "profit_mean": {
+            "type": "number",
+            "title": "Profit Mean"
+          },
+          "profit_lo": {
+            "type": "number",
+            "title": "Profit Lo"
+          },
+          "profit_hi": {
+            "type": "number",
+            "title": "Profit Hi"
+          },
+          "units_mean": {
+            "type": "number",
+            "title": "Units Mean"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "price",
+          "profit_mean",
+          "profit_lo",
+          "profit_hi",
+          "units_mean"
+        ],
+        "title": "ProfitCurvePoint"
+      },
+      "ResolvedScenario": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "title": "Product Id"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price"
+          },
+          "original_price": {
+            "type": "number",
+            "title": "Original Price"
+          },
+          "discount_depth": {
+            "type": "number",
+            "title": "Discount Depth"
+          },
+          "competitor_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Competitor Price"
+          },
+          "competitor_out_of_stock_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Competitor Out Of Stock Share"
+          },
+          "stock_on_hand": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock On Hand"
+          },
+          "events": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Events"
+          },
+          "unit_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Cost"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "product_id",
+          "start_date",
+          "days",
+          "price",
+          "original_price",
+          "discount_depth",
+          "competitor_price",
+          "competitor_out_of_stock_share",
+          "stock_on_hand",
+          "events",
+          "unit_cost"
+        ],
+        "title": "ResolvedScenario",
+        "description": "A scenario with every input filled in."
+      },
+      "SampleInfo": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "source_url": {
+            "type": "string",
+            "title": "Source Url"
+          },
+          "licence": {
+            "type": "string",
+            "title": "Licence"
+          },
+          "redistributable": {
+            "type": "boolean",
+            "title": "Redistributable",
+            "description": "Whether the licence allows bundling a subset."
+          },
+          "local": {
+            "type": "boolean",
+            "title": "Local",
+            "description": "Already on disk (bundled or downloaded)."
+          },
+          "download_mb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Download Mb",
+            "description": "Approximate download size when not local."
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "source_url",
+          "licence",
+          "redistributable",
+          "local",
+          "download_mb",
+          "notes"
+        ],
+        "title": "SampleInfo"
+      },
+      "ScenarioInfo": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "censoring",
+              "endogeneity",
+              "combined"
+            ],
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "settings": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Settings",
+            "description": "Simulator settings this scenario overrides, e.g. {'stockout_level': 'high'}."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "description",
+          "settings"
+        ],
+        "title": "ScenarioInfo"
+      },
+      "SeriesPoint": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price"
+          },
+          "original_price": {
+            "type": "number",
+            "title": "Original Price"
+          },
+          "discount_depth": {
+            "type": "number",
+            "title": "Discount Depth",
+            "description": "1 - price/original_price (0 when not discounted)."
+          },
+          "units_sold": {
+            "type": "number",
+            "title": "Units Sold"
+          },
+          "stock_on_hand": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock On Hand"
+          },
+          "is_stockout": {
+            "type": "boolean",
+            "title": "Is Stockout"
+          },
+          "true_demand": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "True Demand",
+            "description": "Simulated data only: demand before the stock cap."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "date",
+          "price",
+          "original_price",
+          "discount_depth",
+          "units_sold",
+          "stock_on_hand",
+          "is_stockout",
+          "true_demand"
+        ],
+        "title": "SeriesPoint"
+      },
+      "SimulationConfig-Input": {
+        "properties": {
+          "seed": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "default": 42
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date",
+            "default": "2024-01-01"
+          },
+          "n_days": {
+            "type": "integer",
+            "maximum": 1460.0,
+            "minimum": 120.0,
+            "title": "N Days",
+            "description": "Length of the history in days.",
+            "default": 730
+          },
+          "n_products": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 12.0,
+            "title": "N Products",
+            "default": 200
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryConfig-Input"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Categories"
+          },
+          "competitors": {
+            "items": {
+              "$ref": "#/components/schemas/CompetitorConfig-Input"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Competitors"
+          },
+          "holiday_strength": {
+            "type": "number",
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Holiday Strength",
+            "description": "Multiplier on the default holiday and event lifts.",
+            "default": 1.0
+          },
+          "stockout_level": {
+            "type": "string",
+            "enum": [
+              "none",
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Stockout Level",
+            "description": "How often our shop runs out of stock ('none' disables censoring).",
+            "default": "medium"
+          },
+          "price_endogeneity": {
+            "type": "number",
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Price Endogeneity",
+            "description": "How strongly our price reacts to unobserved demand shocks. 0 removes the endogeneity, so a controlled regression is unbiased.",
+            "default": 0.5
+          },
+          "cost_shock_sd": {
+            "type": "number",
+            "maximum": 0.3,
+            "minimum": 0.0,
+            "title": "Cost Shock Sd",
+            "description": "Standard deviation of log supplier-cost shocks: the instrument for M4. 0 disables the instrument.",
+            "default": 0.06
+          },
+          "competitor_stockout_effect": {
+            "type": "number",
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Competitor Stockout Effect",
+            "description": "True ρ: lift per unit share of competitors out of stock.",
+            "default": 0.4
+          },
+          "demand_shock_ar": {
+            "type": "number",
+            "maximum": 0.95,
+            "minimum": 0.0,
+            "title": "Demand Shock Ar",
+            "description": "AR(1) coefficient φ.",
+            "default": 0.6
+          },
+          "demand_shock_sd": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Demand Shock Sd",
+            "description": "Innovation sd of the shock.",
+            "default": 0.15
+          },
+          "dispersion": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Dispersion",
+            "description": "Negative-binomial size θ: variance = λ + λ²/θ (larger is closer to Poisson).",
+            "default": 4.0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SimulationConfig",
+        "description": "Everything the simulator needs. The same config and seed always give the same market."
+      },
+      "SimulationConfig-Output": {
+        "properties": {
+          "seed": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "default": 42
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date",
+            "default": "2024-01-01"
+          },
+          "n_days": {
+            "type": "integer",
+            "maximum": 1460.0,
+            "minimum": 120.0,
+            "title": "N Days",
+            "description": "Length of the history in days.",
+            "default": 730
+          },
+          "n_products": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 12.0,
+            "title": "N Products",
+            "default": 200
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryConfig-Output"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Categories"
+          },
+          "competitors": {
+            "items": {
+              "$ref": "#/components/schemas/CompetitorConfig-Output"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Competitors"
+          },
+          "holiday_strength": {
+            "type": "number",
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Holiday Strength",
+            "description": "Multiplier on the default holiday and event lifts.",
+            "default": 1.0
+          },
+          "stockout_level": {
+            "type": "string",
+            "enum": [
+              "none",
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Stockout Level",
+            "description": "How often our shop runs out of stock ('none' disables censoring).",
+            "default": "medium"
+          },
+          "price_endogeneity": {
+            "type": "number",
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Price Endogeneity",
+            "description": "How strongly our price reacts to unobserved demand shocks. 0 removes the endogeneity, so a controlled regression is unbiased.",
+            "default": 0.5
+          },
+          "cost_shock_sd": {
+            "type": "number",
+            "maximum": 0.3,
+            "minimum": 0.0,
+            "title": "Cost Shock Sd",
+            "description": "Standard deviation of log supplier-cost shocks: the instrument for M4. 0 disables the instrument.",
+            "default": 0.06
+          },
+          "competitor_stockout_effect": {
+            "type": "number",
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Competitor Stockout Effect",
+            "description": "True ρ: lift per unit share of competitors out of stock.",
+            "default": 0.4
+          },
+          "demand_shock_ar": {
+            "type": "number",
+            "maximum": 0.95,
+            "minimum": 0.0,
+            "title": "Demand Shock Ar",
+            "description": "AR(1) coefficient φ.",
+            "default": 0.6
+          },
+          "demand_shock_sd": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Demand Shock Sd",
+            "description": "Innovation sd of the shock.",
+            "default": 0.15
+          },
+          "dispersion": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Dispersion",
+            "description": "Negative-binomial size θ: variance = λ + λ²/θ (larger is closer to Poisson).",
+            "default": 4.0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "seed",
+          "start_date",
+          "n_days",
+          "n_products",
+          "categories",
+          "competitors",
+          "holiday_strength",
+          "stockout_level",
+          "price_endogeneity",
+          "cost_shock_sd",
+          "competitor_stockout_effect",
+          "demand_shock_ar",
+          "demand_shock_sd",
+          "dispersion"
+        ],
+        "title": "SimulationConfig",
+        "description": "Everything the simulator needs. The same config and seed always give the same market."
+      },
+      "SimulationTruth": {
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/SimulationConfig-Output"
+          },
+          "elasticity": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Elasticity",
+            "description": "ε_c by category."
+          },
+          "cross_elasticity": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Cross Elasticity",
+            "description": "κ_c by category."
+          },
+          "event_lifts": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Event Lifts",
+            "description": "h_e by event key (log scale)."
+          },
+          "competitor_stockout_effect": {
+            "type": "number",
+            "title": "Competitor Stockout Effect",
+            "description": "ρ."
+          },
+          "dispersion": {
+            "type": "number",
+            "title": "Dispersion",
+            "description": "θ."
+          },
+          "demand_shock_ar": {
+            "type": "number",
+            "title": "Demand Shock Ar",
+            "description": "φ."
+          },
+          "demand_shock_sd": {
+            "type": "number",
+            "title": "Demand Shock Sd"
+          },
+          "price_endogeneity": {
+            "type": "number",
+            "title": "Price Endogeneity"
+          },
+          "day_of_week": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "maxItems": 7,
+            "minItems": 7,
+            "title": "Day Of Week",
+            "description": "Log effects Monday..Sunday (mean zero)."
+          },
+          "competitor_personalities": {
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "leader",
+                "follower"
+              ]
+            },
+            "type": "object",
+            "title": "Competitor Personalities"
+          },
+          "extra": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Extra",
+            "description": "Any further true parameters the simulator uses, by term key."
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "config",
+          "elasticity",
+          "cross_elasticity",
+          "event_lifts",
+          "competitor_stockout_effect",
+          "dispersion",
+          "demand_shock_ar",
+          "demand_shock_sd",
+          "price_endogeneity",
+          "day_of_week",
+          "competitor_personalities",
+          "extra",
+          "notes"
+        ],
+        "title": "SimulationTruth",
+        "description": "The true parameters behind a simulated market (saved as `truth.json`).\n\nLog-scale effects: an event lift `h` multiplies expected demand by `exp(h)`."
+      },
+      "TableInfo": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "own_sales",
+              "competitor_prices",
+              "products",
+              "calendar"
+            ],
+            "title": "Name"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnInfo"
+            },
+            "type": "array",
+            "title": "Columns"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "required",
+          "description",
+          "columns"
+        ],
+        "title": "TableInfo",
+        "description": "The target schema of one table, for the column-mapping screen."
+      },
+      "TruthComparison": {
+        "properties": {
+          "parameter": {
+            "type": "string",
+            "title": "Parameter",
+            "description": "Term key, as in Estimate.term."
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "group": {
+            "type": "string",
+            "enum": [
+              "own_price",
+              "cross_price",
+              "event",
+              "competitor_stockout",
+              "own_stock",
+              "seasonality",
+              "control_function",
+              "competitor_behaviour",
+              "dispersion",
+              "other"
+            ],
+            "title": "Group"
+          },
+          "true_value": {
+            "type": "number",
+            "title": "True Value"
+          },
+          "estimates": {
+            "items": {
+              "$ref": "#/components/schemas/ModelEstimate"
+            },
+            "type": "array",
+            "title": "Estimates"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "parameter",
+          "label",
+          "group",
+          "true_value",
+          "estimates"
+        ],
+        "title": "TruthComparison",
+        "description": "One true parameter of *this* dataset next to every model's estimate of it."
+      },
+      "ValidationCheck": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "passed",
+          "detail"
+        ],
+        "title": "ValidationCheck"
+      },
+      "ValidationConfig-Input": {
+        "properties": {
+          "n_markets": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 5.0,
+            "title": "N Markets",
+            "description": "Simulated markets per scenario.",
+            "default": 100
+          },
+          "n_products": {
+            "type": "integer",
+            "maximum": 400.0,
+            "minimum": 12.0,
+            "title": "N Products",
+            "description": "Products per simulated market.",
+            "default": 60
+          },
+          "n_days": {
+            "type": "integer",
+            "maximum": 1460.0,
+            "minimum": 120.0,
+            "title": "N Days",
+            "description": "Days per simulated market.",
+            "default": 365
+          },
+          "seed": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "default": 1
+          },
+          "scenarios": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "censoring",
+                "endogeneity",
+                "combined"
+              ]
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Scenarios"
+          },
+          "models": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "M0",
+                "M1",
+                "M2",
+                "M3",
+                "M4"
+              ]
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Models"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ValidationConfig"
+      },
+      "ValidationConfig-Output": {
+        "properties": {
+          "n_markets": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 5.0,
+            "title": "N Markets",
+            "description": "Simulated markets per scenario.",
+            "default": 100
+          },
+          "n_products": {
+            "type": "integer",
+            "maximum": 400.0,
+            "minimum": 12.0,
+            "title": "N Products",
+            "description": "Products per simulated market.",
+            "default": 60
+          },
+          "n_days": {
+            "type": "integer",
+            "maximum": 1460.0,
+            "minimum": 120.0,
+            "title": "N Days",
+            "description": "Days per simulated market.",
+            "default": 365
+          },
+          "seed": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "default": 1
+          },
+          "scenarios": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "censoring",
+                "endogeneity",
+                "combined"
+              ]
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Scenarios"
+          },
+          "models": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "M0",
+                "M1",
+                "M2",
+                "M3",
+                "M4"
+              ]
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Models"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "n_markets",
+          "n_products",
+          "n_days",
+          "seed",
+          "scenarios",
+          "models"
+        ],
+        "title": "ValidationConfig"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "ValidationIssue": {
+        "properties": {
+          "severity": {
+            "type": "string",
+            "enum": [
+              "error",
+              "warning",
+              "info"
+            ],
+            "title": "Severity"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "unmapped_required",
+              "unparseable_values",
+              "missing_values",
+              "negative_values",
+              "non_positive_price",
+              "price_above_original",
+              "duplicate_rows",
+              "date_gaps",
+              "too_little_data",
+              "unknown_products",
+              "mixed_frequency",
+              "other"
+            ],
+            "title": "Code"
+          },
+          "table": {
+            "type": "string",
+            "enum": [
+              "own_sales",
+              "competitor_prices",
+              "products",
+              "calendar"
+            ],
+            "title": "Table"
+          },
+          "column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Count",
+            "description": "How many rows (or products) are affected."
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "examples": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Examples",
+            "description": "A few affected values or rows."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "severity",
+          "code",
+          "table",
+          "column",
+          "count",
+          "message",
+          "examples"
+        ],
+        "title": "ValidationIssue"
+      },
+      "ValidationReport": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "daily",
+              "weekly",
+              "irregular"
+            ],
+            "title": "Frequency"
+          },
+          "n_rows": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "N Rows",
+            "description": "Row count per table that was provided."
+          },
+          "date_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Start"
+          },
+          "date_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date End"
+          },
+          "n_products": {
+            "type": "integer",
+            "title": "N Products"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationIssue"
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "capabilities": {
+            "$ref": "#/components/schemas/Capabilities"
+          },
+          "degraded": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Degraded",
+            "description": "Plain sentences on what is switched off, e.g. 'No competitor data: competitor terms are dropped from the models.'"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ok",
+          "frequency",
+          "n_rows",
+          "date_start",
+          "date_end",
+          "n_products",
+          "issues",
+          "capabilities",
+          "degraded"
+        ],
+        "title": "ValidationReport",
+        "description": "Data-quality report. `ok` is false when any issue has severity 'error'."
+      },
+      "ValidationResult": {
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "title": "Dataset Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "config": {
+            "$ref": "#/components/schemas/ValidationConfig-Output"
+          },
+          "single_run": {
+            "items": {
+              "$ref": "#/components/schemas/TruthComparison"
+            },
+            "type": "array",
+            "title": "Single Run",
+            "description": "This dataset: truth vs. each model."
+          },
+          "scenarios": {
+            "items": {
+              "$ref": "#/components/schemas/ScenarioInfo"
+            },
+            "type": "array",
+            "title": "Scenarios"
+          },
+          "monte_carlo": {
+            "items": {
+              "$ref": "#/components/schemas/MonteCarloRow"
+            },
+            "type": "array",
+            "title": "Monte Carlo"
+          },
+          "summary": {
+            "items": {
+              "$ref": "#/components/schemas/MonteCarloSummary"
+            },
+            "type": "array",
+            "title": "Summary"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationCheck"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
+          "explanation": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Explanation",
+            "description": "Plain-English paragraphs: why the naive models fail and the others do not."
+          },
+          "notices": {
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            },
+            "type": "array",
+            "title": "Notices"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dataset_id",
+          "created_at",
+          "config",
+          "single_run",
+          "scenarios",
+          "monte_carlo",
+          "summary",
+          "checks",
+          "explanation",
+          "notices"
+        ],
+        "title": "ValidationResult"
+      },
+      "WhatIfRequest": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "title": "Product Id"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date",
+            "description": "First day of the scenario; null = the day after the data ends."
+          },
+          "days": {
+            "type": "integer",
+            "maximum": 28.0,
+            "minimum": 1.0,
+            "title": "Days",
+            "description": "Scenario length in days (7 = one week).",
+            "default": 7
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price",
+            "description": "Our selling price."
+          },
+          "original_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Price",
+            "description": "Our list price."
+          },
+          "competitor_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Competitor Price",
+            "description": "Cheapest in-stock competitor price."
+          },
+          "competitor_out_of_stock_share": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Competitor Out Of Stock Share"
+          },
+          "stock_on_hand": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock On Hand",
+            "description": "Our stock at the start of the scenario (caps sales)."
+          },
+          "events": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Events",
+            "description": "Event keys active in the scenario; null = the calendar's events."
+          },
+          "unit_cost": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Cost"
+          },
+          "model_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "M0",
+                  "M1",
+                  "M2",
+                  "M3",
+                  "M4"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Id",
+            "description": "null = the primary drivers model."
+          },
+          "n_draws": {
+            "type": "integer",
+            "maximum": 5000.0,
+            "minimum": 50.0,
+            "title": "N Draws",
+            "description": "Parametric-bootstrap draws for the intervals.",
+            "default": 500
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "product_id"
+        ],
+        "title": "WhatIfRequest"
+      },
+      "WhatIfResult": {
+        "properties": {
+          "product": {
+            "$ref": "#/components/schemas/ProductInfo"
+          },
+          "model_id": {
+            "type": "string",
+            "enum": [
+              "M0",
+              "M1",
+              "M2",
+              "M3",
+              "M4"
+            ],
+            "title": "Model Id"
+          },
+          "inputs": {
+            "$ref": "#/components/schemas/ResolvedScenario"
+          },
+          "baseline_inputs": {
+            "$ref": "#/components/schemas/ResolvedScenario"
+          },
+          "scenario": {
+            "$ref": "#/components/schemas/OutcomeSummary"
+          },
+          "baseline": {
+            "$ref": "#/components/schemas/OutcomeSummary"
+          },
+          "change": {
+            "$ref": "#/components/schemas/ChangeSummary"
+          },
+          "observed_price_range": {
+            "$ref": "#/components/schemas/PriceRange",
+            "description": "Prices seen in the data; outside it the model extrapolates."
+          },
+          "notices": {
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            },
+            "type": "array",
+            "title": "Notices"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "product",
+          "model_id",
+          "inputs",
+          "baseline_inputs",
+          "scenario",
+          "baseline",
+          "change",
+          "observed_price_range",
+          "notices"
+        ],
+        "title": "WhatIfResult"
+      }
+    }
+  }
+}

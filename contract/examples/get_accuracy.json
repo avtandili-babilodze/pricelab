@@ -1,0 +1,489 @@
+{
+  "dataset_id": "a1b2c3d4e5f6",
+  "created_at": "2026-12-12T10:00:00Z",
+  "config": {
+    "holdout_weeks": 8,
+    "rolling_origins": 1,
+    "glm_model": "M2"
+  },
+  "train_start": "2024-01-01",
+  "train_end": "2025-11-04",
+  "test_start": "2025-11-05",
+  "test_end": "2025-12-30",
+  "metrics": [
+    {
+      "model_id": "seasonal_naive",
+      "label": "Seasonal naive (same weekday last year)",
+      "wape": 0.412,
+      "rmse": 2.31,
+      "mae": 1.12,
+      "bias": 0.061,
+      "coverage_80": null,
+      "coverage_95": null,
+      "n_test": 11200
+    },
+    {
+      "model_id": "glm",
+      "label": "GLM (M2)",
+      "wape": 0.318,
+      "rmse": 1.84,
+      "mae": 0.86,
+      "bias": -0.012,
+      "coverage_80": 0.79,
+      "coverage_95": 0.942,
+      "n_test": 11200
+    },
+    {
+      "model_id": "lightgbm",
+      "label": "LightGBM (Tweedie)",
+      "wape": 0.301,
+      "rmse": 1.77,
+      "mae": 0.82,
+      "bias": 0.008,
+      "coverage_80": 0.74,
+      "coverage_95": 0.903,
+      "n_test": 11200
+    }
+  ],
+  "daily_totals": [
+    {
+      "date": "2025-11-05",
+      "actual": 373.7,
+      "seasonal_naive": 367.2,
+      "glm": 366.9,
+      "lightgbm": 339.4
+    },
+    {
+      "date": "2025-11-06",
+      "actual": 311.5,
+      "seasonal_naive": 359.8,
+      "glm": 301.1,
+      "lightgbm": 319.2
+    },
+    {
+      "date": "2025-11-07",
+      "actual": 315.7,
+      "seasonal_naive": 280.8,
+      "glm": 282.8,
+      "lightgbm": 281.9
+    },
+    {
+      "date": "2025-11-08",
+      "actual": 282.0,
+      "seasonal_naive": 270.5,
+      "glm": 281.9,
+      "lightgbm": 276.3
+    },
+    {
+      "date": "2025-11-09",
+      "actual": 331.0,
+      "seasonal_naive": 275.0,
+      "glm": 250.8,
+      "lightgbm": 289.0
+    },
+    {
+      "date": "2025-11-10",
+      "actual": 317.6,
+      "seasonal_naive": 332.4,
+      "glm": 284.8,
+      "lightgbm": 339.9
+    },
+    {
+      "date": "2025-11-11",
+      "actual": 347.7,
+      "seasonal_naive": 354.5,
+      "glm": 313.1,
+      "lightgbm": 359.0
+    },
+    {
+      "date": "2025-11-12",
+      "actual": 354.4,
+      "seasonal_naive": 444.2,
+      "glm": 346.6,
+      "lightgbm": 332.0
+    },
+    {
+      "date": "2025-11-13",
+      "actual": 338.1,
+      "seasonal_naive": 299.7,
+      "glm": 344.7,
+      "lightgbm": 314.8
+    },
+    {
+      "date": "2025-11-14",
+      "actual": 297.3,
+      "seasonal_naive": 297.3,
+      "glm": 299.9,
+      "lightgbm": 292.0
+    },
+    {
+      "date": "2025-11-15",
+      "actual": 261.7,
+      "seasonal_naive": 282.9,
+      "glm": 268.3,
+      "lightgbm": 281.9
+    },
+    {
+      "date": "2025-11-16",
+      "actual": 280.5,
+      "seasonal_naive": 211.3,
+      "glm": 285.5,
+      "lightgbm": 311.3
+    },
+    {
+      "date": "2025-11-17",
+      "actual": 325.1,
+      "seasonal_naive": 354.6,
+      "glm": 327.8,
+      "lightgbm": 309.5
+    },
+    {
+      "date": "2025-11-18",
+      "actual": 314.2,
+      "seasonal_naive": 401.3,
+      "glm": 374.8,
+      "lightgbm": 360.9
+    },
+    {
+      "date": "2025-11-19",
+      "actual": 368.1,
+      "seasonal_naive": 386.1,
+      "glm": 355.9,
+      "lightgbm": 362.6
+    },
+    {
+      "date": "2025-11-20",
+      "actual": 335.0,
+      "seasonal_naive": 359.2,
+      "glm": 314.3,
+      "lightgbm": 323.3
+    },
+    {
+      "date": "2025-11-21",
+      "actual": 313.8,
+      "seasonal_naive": 292.6,
+      "glm": 255.2,
+      "lightgbm": 303.1
+    },
+    {
+      "date": "2025-11-22",
+      "actual": 233.7,
+      "seasonal_naive": 376.4,
+      "glm": 293.0,
+      "lightgbm": 290.5
+    },
+    {
+      "date": "2025-11-23",
+      "actual": 272.2,
+      "seasonal_naive": 249.1,
+      "glm": 282.7,
+      "lightgbm": 287.4
+    },
+    {
+      "date": "2025-11-24",
+      "actual": 299.3,
+      "seasonal_naive": 332.6,
+      "glm": 333.0,
+      "lightgbm": 329.4
+    },
+    {
+      "date": "2025-11-25",
+      "actual": 321.8,
+      "seasonal_naive": 261.2,
+      "glm": 349.1,
+      "lightgbm": 336.3
+    },
+    {
+      "date": "2025-11-26",
+      "actual": 368.8,
+      "seasonal_naive": 462.2,
+      "glm": 398.3,
+      "lightgbm": 363.0
+    },
+    {
+      "date": "2025-11-27",
+      "actual": 364.7,
+      "seasonal_naive": 434.5,
+      "glm": 336.3,
+      "lightgbm": 340.8
+    },
+    {
+      "date": "2025-11-28",
+      "actual": 320.8,
+      "seasonal_naive": 306.2,
+      "glm": 290.9,
+      "lightgbm": 288.3
+    },
+    {
+      "date": "2025-11-29",
+      "actual": 279.2,
+      "seasonal_naive": 261.4,
+      "glm": 294.7,
+      "lightgbm": 274.3
+    },
+    {
+      "date": "2025-11-30",
+      "actual": 320.8,
+      "seasonal_naive": 349.6,
+      "glm": 264.2,
+      "lightgbm": 305.7
+    },
+    {
+      "date": "2025-12-01",
+      "actual": 308.3,
+      "seasonal_naive": 396.5,
+      "glm": 329.3,
+      "lightgbm": 317.6
+    },
+    {
+      "date": "2025-12-02",
+      "actual": 367.5,
+      "seasonal_naive": 330.3,
+      "glm": 357.1,
+      "lightgbm": 357.4
+    },
+    {
+      "date": "2025-12-03",
+      "actual": 352.8,
+      "seasonal_naive": 386.6,
+      "glm": 334.0,
+      "lightgbm": 369.0
+    },
+    {
+      "date": "2025-12-04",
+      "actual": 305.7,
+      "seasonal_naive": 375.9,
+      "glm": 346.4,
+      "lightgbm": 349.8
+    },
+    {
+      "date": "2025-12-05",
+      "actual": 288.4,
+      "seasonal_naive": 476.2,
+      "glm": 296.7,
+      "lightgbm": 304.0
+    },
+    {
+      "date": "2025-12-06",
+      "actual": 263.9,
+      "seasonal_naive": 351.7,
+      "glm": 271.1,
+      "lightgbm": 296.3
+    },
+    {
+      "date": "2025-12-07",
+      "actual": 267.3,
+      "seasonal_naive": 308.1,
+      "glm": 280.5,
+      "lightgbm": 303.4
+    },
+    {
+      "date": "2025-12-08",
+      "actual": 311.5,
+      "seasonal_naive": 289.0,
+      "glm": 328.4,
+      "lightgbm": 297.9
+    },
+    {
+      "date": "2025-12-09",
+      "actual": 325.1,
+      "seasonal_naive": 400.4,
+      "glm": 309.0,
+      "lightgbm": 365.6
+    },
+    {
+      "date": "2025-12-10",
+      "actual": 346.7,
+      "seasonal_naive": 322.1,
+      "glm": 363.5,
+      "lightgbm": 371.0
+    },
+    {
+      "date": "2025-12-11",
+      "actual": 321.4,
+      "seasonal_naive": 336.5,
+      "glm": 354.5,
+      "lightgbm": 351.1
+    },
+    {
+      "date": "2025-12-12",
+      "actual": 300.3,
+      "seasonal_naive": 277.6,
+      "glm": 283.3,
+      "lightgbm": 291.8
+    },
+    {
+      "date": "2025-12-13",
+      "actual": 294.8,
+      "seasonal_naive": 312.3,
+      "glm": 285.9,
+      "lightgbm": 303.3
+    },
+    {
+      "date": "2025-12-14",
+      "actual": 281.3,
+      "seasonal_naive": 280.2,
+      "glm": 280.7,
+      "lightgbm": 321.0
+    },
+    {
+      "date": "2025-12-15",
+      "actual": 426.7,
+      "seasonal_naive": 533.9,
+      "glm": 513.7,
+      "lightgbm": 500.7
+    },
+    {
+      "date": "2025-12-16",
+      "actual": 632.1,
+      "seasonal_naive": 643.0,
+      "glm": 557.8,
+      "lightgbm": 504.0
+    },
+    {
+      "date": "2025-12-17",
+      "actual": 558.3,
+      "seasonal_naive": 524.6,
+      "glm": 539.5,
+      "lightgbm": 544.2
+    },
+    {
+      "date": "2025-12-18",
+      "actual": 497.8,
+      "seasonal_naive": 580.7,
+      "glm": 575.1,
+      "lightgbm": 547.8
+    },
+    {
+      "date": "2025-12-19",
+      "actual": 489.6,
+      "seasonal_naive": 377.1,
+      "glm": 517.7,
+      "lightgbm": 512.3
+    },
+    {
+      "date": "2025-12-20",
+      "actual": 453.6,
+      "seasonal_naive": 442.7,
+      "glm": 480.8,
+      "lightgbm": 439.9
+    },
+    {
+      "date": "2025-12-21",
+      "actual": 497.0,
+      "seasonal_naive": 413.6,
+      "glm": 440.6,
+      "lightgbm": 468.7
+    },
+    {
+      "date": "2025-12-22",
+      "actual": 447.5,
+      "seasonal_naive": 514.2,
+      "glm": 517.3,
+      "lightgbm": 463.8
+    },
+    {
+      "date": "2025-12-23",
+      "actual": 569.0,
+      "seasonal_naive": 504.8,
+      "glm": 550.3,
+      "lightgbm": 537.3
+    },
+    {
+      "date": "2025-12-24",
+      "actual": 520.3,
+      "seasonal_naive": 515.1,
+      "glm": 481.4,
+      "lightgbm": 517.9
+    },
+    {
+      "date": "2025-12-25",
+      "actual": 487.8,
+      "seasonal_naive": 671.0,
+      "glm": 552.8,
+      "lightgbm": 478.7
+    },
+    {
+      "date": "2025-12-26",
+      "actual": 512.2,
+      "seasonal_naive": 512.5,
+      "glm": 470.5,
+      "lightgbm": 495.1
+    },
+    {
+      "date": "2025-12-27",
+      "actual": 488.9,
+      "seasonal_naive": 438.0,
+      "glm": 452.5,
+      "lightgbm": 465.1
+    },
+    {
+      "date": "2025-12-28",
+      "actual": 435.1,
+      "seasonal_naive": 495.3,
+      "glm": 466.1,
+      "lightgbm": 451.0
+    },
+    {
+      "date": "2025-12-29",
+      "actual": 469.2,
+      "seasonal_naive": 537.4,
+      "glm": 529.4,
+      "lightgbm": 509.2
+    },
+    {
+      "date": "2025-12-30",
+      "actual": 498.1,
+      "seasonal_naive": 607.8,
+      "glm": 537.1,
+      "lightgbm": 549.1
+    }
+  ],
+  "feature_importance": [
+    {
+      "feature": "product (base demand)",
+      "importance": 0.31
+    },
+    {
+      "feature": "log relative price",
+      "importance": 0.18
+    },
+    {
+      "feature": "event: pre New Year",
+      "importance": 0.11
+    },
+    {
+      "feature": "cheapest competitor gap",
+      "importance": 0.09
+    },
+    {
+      "feature": "day of week",
+      "importance": 0.08
+    },
+    {
+      "feature": "discount depth",
+      "importance": 0.07
+    },
+    {
+      "feature": "event: Black Friday",
+      "importance": 0.06
+    },
+    {
+      "feature": "competitors out of stock",
+      "importance": 0.04
+    },
+    {
+      "feature": "own stock low",
+      "importance": 0.03
+    },
+    {
+      "feature": "week of year",
+      "importance": 0.03
+    }
+  ],
+  "notes": [
+    "LightGBM forecasts slightly better (WAPE 30.1% vs. 31.8%), but its 95% intervals cover only 90% of outcomes; the GLM's cover 94%.",
+    "The GLM explains: each coefficient is an elasticity or a lift with an interval. LightGBM's importances say what it uses, not by how much a price change moves sales."
+  ],
+  "notices": []
+}

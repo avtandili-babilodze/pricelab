@@ -1,0 +1,340 @@
+{
+  "model_id": "M4",
+  "start_date": "2025-12-31",
+  "days": 7,
+  "guardrails": {
+    "max_change_pct": 20.0,
+    "min_margin_pct": 0.0
+  },
+  "rows": [
+    {
+      "product_id": "P001",
+      "name": "55\" 4K TV",
+      "category": "TVs",
+      "current_price": 1139.05,
+      "unit_cost": 883.23,
+      "recommended_price": 1148.94,
+      "range_lo": 1091.49,
+      "range_hi": 1206.38,
+      "change_pct": 0.87,
+      "profit_change_pct": 0.52,
+      "warning_codes": []
+    },
+    {
+      "product_id": "P002",
+      "name": "65\" QLED TV",
+      "category": "TVs",
+      "current_price": 1851.55,
+      "unit_cost": 1209.71,
+      "recommended_price": 1610.7,
+      "range_lo": 1530.16,
+      "range_hi": 1691.23,
+      "change_pct": -13.01,
+      "profit_change_pct": 7.8,
+      "warning_codes": [
+        "extrapolation"
+      ]
+    },
+    {
+      "product_id": "P003",
+      "name": "43\" Full HD TV",
+      "category": "TVs",
+      "current_price": 607.05,
+      "unit_cost": 419.31,
+      "recommended_price": 653.25,
+      "range_lo": 620.59,
+      "range_hi": 685.91,
+      "change_pct": 7.61,
+      "profit_change_pct": 4.57,
+      "warning_codes": []
+    },
+    {
+      "product_id": "P004",
+      "name": "75\" Mini-LED TV",
+      "category": "TVs",
+      "current_price": 987.05,
+      "unit_cost": 778.64,
+      "recommended_price": 1008.56,
+      "range_lo": 958.13,
+      "range_hi": 1058.98,
+      "change_pct": 2.18,
+      "profit_change_pct": 1.31,
+      "warning_codes": []
+    },
+    {
+      "product_id": "P005",
+      "name": "Fridge-freezer 340 L",
+      "category": "Fridges",
+      "current_price": 806.55,
+      "unit_cost": 544.06,
+      "recommended_price": 822.22,
+      "range_lo": 781.11,
+      "range_hi": 863.33,
+      "change_pct": 1.94,
+      "profit_change_pct": 1.17,
+      "warning_codes": []
+    },
+    {
+      "product_id": "P006",
+      "name": "Side-by-side fridge 600 L",
+      "category": "Fridges",
+      "current_price": 1300.55,
+      "unit_cost": 931.75,
+      "recommended_price": 1348.85,
+      "range_lo": 1281.41,
+      "range_hi": 1416.29,
+      "change_pct": 3.71,
+      "profit_change_pct": 2.23,
+      "warning_codes": []
+    },
+    {
+      "product_id": "P007",
+      "name": "Mini fridge 90 L",
+      "category": "Fridges",
+      "current_price": 1262.55,
+      "unit_cost": 866.74,
+      "recommended_price": 1213.12,
+      "range_lo": 1152.46,
+      "range_hi": 1273.78,
+      "change_pct": -3.92,
+      "profit_change_pct": 2.35,
+      "warning_codes": []
+    },
+    {
+      "product_id": "P008",
+      "name": "Fridge 250 L",
+      "category": "Fridges",
+      "current_price": 787.55,
+      "unit_cost": 553.8,
+      "recommended_price": 800.99,
+      "range_lo": 760.94,
+      "range_hi": 841.04,
+      "change_pct": 1.71,
+      "profit_change_pct": 1.02,
+      "warning_codes": []
+    },
+    {
+      "product_id": "P009",
+      "name": "Washer 8 kg",
+      "category": "Washing machines",
+      "current_price": 664.05,
+      "unit_cost": 513.38,
+      "recommended_price": 717.19,
+      "range_lo": 681.33,
+      "range_hi": 753.05,
+      "change_pct": 8.0,
+      "profit_change_pct": 4.8,
+      "warning_codes": [
+        "extrapolation"
+      ]
+    },
+    {
+      "product_id": "P010",
+      "name": "Washer-dryer 9 kg",
+      "category": "Washing machines",
+      "current_price": 1224.55,
+      "unit_cost": 814.51,
+      "recommended_price": 1325.34,
+      "range_lo": 1259.07,
+      "range_hi": 1391.61,
+      "change_pct": 8.23,
+      "profit_change_pct": 4.94,
+      "warning_codes": [
+        "extrapolation"
+      ]
+    },
+    {
+      "product_id": "P011",
+      "name": "Slim washer 6 kg",
+      "category": "Washing machines",
+      "current_price": 749.55,
+      "unit_cost": 550.54,
+      "recommended_price": 784.58,
+      "range_lo": 745.35,
+      "range_hi": 823.81,
+      "change_pct": 4.67,
+      "profit_change_pct": 2.8,
+      "warning_codes": []
+    },
+    {
+      "product_id": "P012",
+      "name": "Washer 10 kg",
+      "category": "Washing machines",
+      "current_price": 578.55,
+      "unit_cost": 442.21,
+      "recommended_price": 580.77,
+      "range_lo": 551.73,
+      "range_hi": 609.8,
+      "change_pct": 0.38,
+      "profit_change_pct": 0.23,
+      "warning_codes": []
+    },
+    {
+      "product_id": "P013",
+      "name": "Split AC 12000 BTU",
+      "category": "Air conditioners",
+      "current_price": 1433.55,
+      "unit_cost": 1060.74,
+      "recommended_price": 1393.98,
+      "range_lo": 1324.28,
+      "range_hi": 1463.68,
+      "change_pct": -2.76,
+      "profit_change_pct": 1.66,
+      "warning_codes": []
+    },
+    {
+      "product_id": "P014",
+      "name": "Split AC 18000 BTU",
+      "category": "Air conditioners",
+      "current_price": 901.55,
+      "unit_cost": 638.04,
+      "recommended_price": 988.58,
+      "range_lo": 939.15,
+      "range_hi": 1038.01,
+      "change_pct": 9.65,
+      "profit_change_pct": 5.79,
+      "warning_codes": [
+        "extrapolation"
+      ]
+    },
+    {
+      "product_id": "P015",
+      "name": "Inverter AC 9000 BTU",
+      "category": "Air conditioners",
+      "current_price": 1566.55,
+      "unit_cost": 1086.78,
+      "recommended_price": 1645.53,
+      "range_lo": 1563.26,
+      "range_hi": 1727.81,
+      "change_pct": 5.04,
+      "profit_change_pct": 3.03,
+      "warning_codes": []
+    },
+    {
+      "product_id": "P016",
+      "name": "Portable AC",
+      "category": "Air conditioners",
+      "current_price": 1946.55,
+      "unit_cost": 1522.09,
+      "recommended_price": 1937.68,
+      "range_lo": 1840.79,
+      "range_hi": 2034.56,
+      "change_pct": -0.46,
+      "profit_change_pct": 0.27,
+      "warning_codes": []
+    },
+    {
+      "product_id": "P017",
+      "name": "Blender 1.5 L",
+      "category": "Small kitchen",
+      "current_price": 58.8,
+      "unit_cost": 45.84,
+      "recommended_price": 52.56,
+      "range_lo": 49.93,
+      "range_hi": 55.19,
+      "change_pct": -10.61,
+      "profit_change_pct": 6.37,
+      "warning_codes": [
+        "extrapolation"
+      ]
+    },
+    {
+      "product_id": "P018",
+      "name": "Air fryer 5 L",
+      "category": "Small kitchen",
+      "current_price": 170.05,
+      "unit_cost": 124.24,
+      "recommended_price": 164.85,
+      "range_lo": 156.61,
+      "range_hi": 173.09,
+      "change_pct": -3.06,
+      "profit_change_pct": 1.83,
+      "warning_codes": []
+    },
+    {
+      "product_id": "P019",
+      "name": "Electric kettle",
+      "category": "Small kitchen",
+      "current_price": 41.7,
+      "unit_cost": 32.22,
+      "recommended_price": 37.85,
+      "range_lo": 35.96,
+      "range_hi": 39.75,
+      "change_pct": -9.22,
+      "profit_change_pct": 5.53,
+      "warning_codes": [
+        "extrapolation"
+      ]
+    },
+    {
+      "product_id": "P020",
+      "name": "Coffee machine",
+      "category": "Small kitchen",
+      "current_price": 217.55,
+      "unit_cost": 142.73,
+      "recommended_price": 237.68,
+      "range_lo": 225.8,
+      "range_hi": 249.56,
+      "change_pct": 9.25,
+      "profit_change_pct": 5.55,
+      "warning_codes": [
+        "extrapolation"
+      ]
+    },
+    {
+      "product_id": "P021",
+      "name": "Phone X 128 GB",
+      "category": "Phones",
+      "current_price": 2621.05,
+      "unit_cost": 1946.5,
+      "recommended_price": 2702.21,
+      "range_lo": 2567.1,
+      "range_hi": 2837.32,
+      "change_pct": 3.1,
+      "profit_change_pct": 1.86,
+      "warning_codes": []
+    },
+    {
+      "product_id": "P022",
+      "name": "Phone X 256 GB",
+      "category": "Phones",
+      "current_price": 559.55,
+      "unit_cost": 410.38,
+      "recommended_price": 546.45,
+      "range_lo": 519.13,
+      "range_hi": 573.77,
+      "change_pct": -2.34,
+      "profit_change_pct": 1.4,
+      "warning_codes": []
+    },
+    {
+      "product_id": "P023",
+      "name": "Phone Lite 64 GB",
+      "category": "Phones",
+      "current_price": 1585.55,
+      "unit_cost": 1232.04,
+      "recommended_price": 1591.67,
+      "range_lo": 1512.08,
+      "range_hi": 1671.25,
+      "change_pct": 0.39,
+      "profit_change_pct": 0.23,
+      "warning_codes": []
+    },
+    {
+      "product_id": "P024",
+      "name": "Phone Pro 512 GB",
+      "category": "Phones",
+      "current_price": 1538.05,
+      "unit_cost": 1174.37,
+      "recommended_price": 1801.9,
+      "range_lo": 1711.8,
+      "range_hi": 1891.99,
+      "change_pct": 17.15,
+      "profit_change_pct": 10.29,
+      "warning_codes": [
+        "extrapolation"
+      ]
+    }
+  ],
+  "notices": []
+}

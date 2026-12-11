@@ -1,0 +1,15 @@
+[
+  {
+    "id": "freshretailnet",
+    "name": "FreshRetailNet-50K (sample)",
+    "description": "Real daily sales of fresh groceries with discounts, holidays, promotions and stockout hours.",
+    "source_url": "https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-50K",
+    "licence": "(example value: the real licence is read from the dataset card)",
+    "redistributable": false,
+    "local": false,
+    "download_mb": null,
+    "notes": [
+      "No competitor data: the app runs in its no-competitor mode."
+    ]
+  }
+]

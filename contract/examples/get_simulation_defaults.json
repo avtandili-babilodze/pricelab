@@ -1,0 +1,90 @@
+{
+  "seed": 42,
+  "start_date": "2024-01-01",
+  "n_days": 730,
+  "n_products": 200,
+  "categories": [
+    {
+      "name": "TVs",
+      "elasticity": -2.2,
+      "cross_elasticity": 0.9,
+      "price_low": 350.0,
+      "price_high": 2500.0,
+      "weight": 1.0
+    },
+    {
+      "name": "Fridges",
+      "elasticity": -1.6,
+      "cross_elasticity": 0.6,
+      "price_low": 600.0,
+      "price_high": 3000.0,
+      "weight": 1.0
+    },
+    {
+      "name": "Washing machines",
+      "elasticity": -1.8,
+      "cross_elasticity": 0.7,
+      "price_low": 500.0,
+      "price_high": 1800.0,
+      "weight": 1.0
+    },
+    {
+      "name": "Air conditioners",
+      "elasticity": -1.5,
+      "cross_elasticity": 0.5,
+      "price_low": 700.0,
+      "price_high": 2500.0,
+      "weight": 1.0
+    },
+    {
+      "name": "Small kitchen",
+      "elasticity": -2.8,
+      "cross_elasticity": 1.1,
+      "price_low": 40.0,
+      "price_high": 400.0,
+      "weight": 1.5
+    },
+    {
+      "name": "Phones",
+      "elasticity": -2.4,
+      "cross_elasticity": 1.0,
+      "price_low": 250.0,
+      "price_high": 3000.0,
+      "weight": 1.2
+    }
+  ],
+  "competitors": [
+    {
+      "name": "Rival A",
+      "personality": "leader",
+      "price_index": 0.98,
+      "stockout_rate": 0.06
+    },
+    {
+      "name": "Rival B",
+      "personality": "follower",
+      "price_index": 1.0,
+      "stockout_rate": 0.1
+    },
+    {
+      "name": "Rival C",
+      "personality": "follower",
+      "price_index": 1.03,
+      "stockout_rate": 0.08
+    },
+    {
+      "name": "Rival D",
+      "personality": "leader",
+      "price_index": 0.96,
+      "stockout_rate": 0.12
+    }
+  ],
+  "holiday_strength": 1.0,
+  "stockout_level": "medium",
+  "price_endogeneity": 0.5,
+  "cost_shock_sd": 0.06,
+  "competitor_stockout_effect": 0.4,
+  "demand_shock_ar": 0.6,
+  "demand_shock_sd": 0.15,
+  "dispersion": 4.0
+}

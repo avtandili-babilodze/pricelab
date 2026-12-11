@@ -1,0 +1,130 @@
+{
+  "product": {
+    "product_id": "P001",
+    "name": "55\" 4K TV",
+    "category": "TVs",
+    "brand": "Norvik",
+    "unit_cost": 883.23,
+    "n_periods": 730,
+    "mean_price": 1139.05,
+    "mean_units": 0.944,
+    "discount_frequency": 0.1605,
+    "stockout_rate": 0.05
+  },
+  "model_id": "M4",
+  "inputs": {
+    "product_id": "P001",
+    "start_date": "2025-12-31",
+    "days": 7,
+    "price": 1025.14,
+    "original_price": 1139.05,
+    "discount_depth": 0.1,
+    "competitor_price": 1116.27,
+    "competitor_out_of_stock_share": 0.25,
+    "stock_on_hand": 30.0,
+    "events": [
+      "new_year"
+    ],
+    "unit_cost": 883.23
+  },
+  "baseline_inputs": {
+    "product_id": "P001",
+    "start_date": "2025-12-31",
+    "days": 7,
+    "price": 1139.05,
+    "original_price": 1139.05,
+    "discount_depth": 0.0,
+    "competitor_price": 1116.27,
+    "competitor_out_of_stock_share": 0.25,
+    "stock_on_hand": 30.0,
+    "events": [
+      "new_year"
+    ],
+    "unit_cost": 883.23
+  },
+  "scenario": {
+    "demand": {
+      "mean": 16.89,
+      "lo": 13.51,
+      "hi": 20.27,
+      "level": 0.95
+    },
+    "expected_sales": {
+      "mean": 16.4,
+      "lo": 13.45,
+      "hi": 19.35,
+      "level": 0.95
+    },
+    "revenue": {
+      "mean": 16812.3,
+      "lo": 13786.08,
+      "hi": 19838.51,
+      "level": 0.95
+    },
+    "profit": {
+      "mean": 2327.32,
+      "lo": 1745.49,
+      "hi": 2909.16,
+      "level": 0.95
+    },
+    "stockout_probability": 0.11
+  },
+  "baseline": {
+    "demand": {
+      "mean": 13.49,
+      "lo": 10.79,
+      "hi": 16.19,
+      "level": 0.95
+    },
+    "expected_sales": {
+      "mean": 13.1,
+      "lo": 10.74,
+      "hi": 15.46,
+      "level": 0.95
+    },
+    "revenue": {
+      "mean": 14921.55,
+      "lo": 12235.68,
+      "hi": 17607.43,
+      "level": 0.95
+    },
+    "profit": {
+      "mean": 3351.24,
+      "lo": 2513.43,
+      "hi": 4189.05,
+      "level": 0.95
+    },
+    "stockout_probability": 0.04
+  },
+  "change": {
+    "sales_pct": {
+      "mean": 25.2,
+      "lo": 17.9,
+      "hi": 33.0,
+      "level": 0.95
+    },
+    "revenue_pct": {
+      "mean": 12.7,
+      "lo": 6.1,
+      "hi": 19.7,
+      "level": 0.95
+    },
+    "profit_pct": {
+      "mean": -4.8,
+      "lo": -12.6,
+      "hi": 3.4,
+      "level": 0.95
+    }
+  },
+  "observed_price_range": {
+    "min": 934.02,
+    "max": 1161.83
+  },
+  "notices": [
+    {
+      "level": "info",
+      "code": "event_in_scenario",
+      "message": "The scenario week includes New Year (calendar)."
+    }
+  ]
+}

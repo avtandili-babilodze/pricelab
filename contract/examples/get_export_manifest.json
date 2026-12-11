@@ -1,0 +1,41 @@
+{
+  "dataset_id": "a1b2c3d4e5f6",
+  "filename": "pricelab-simulated-market-seed-42.xlsx",
+  "sheets": [
+    {
+      "name": "Summary",
+      "available": true,
+      "reason": null
+    },
+    {
+      "name": "Drivers",
+      "available": true,
+      "reason": null
+    },
+    {
+      "name": "What-if",
+      "available": true,
+      "reason": null
+    },
+    {
+      "name": "Best prices",
+      "available": true,
+      "reason": null
+    },
+    {
+      "name": "Competitor forecast",
+      "available": true,
+      "reason": null
+    },
+    {
+      "name": "Accuracy",
+      "available": true,
+      "reason": null
+    },
+    {
+      "name": "Validation",
+      "available": false,
+      "reason": "Run Validation on the Validation page first."
+    }
+  ]
+}
