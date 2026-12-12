@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PriceLab: technical report</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  Source of docs/PriceLab-report.pdf. Rebuild with (from the repository root):
+      .venv/Scripts/python.exe scripts/build_report.py
+  Every page is a fixed A4 box, so the screen layout is the print layout. A small script at the
+  end marks any page whose content overflows; build_report.py reads that mark and warns.
+  Numbers come from docs/METHODS.md and docs/results/*.json.
+-->
+<style>
+  @page { size: A4; margin: 0; }
+
+  :root {
+    --ink: #142033;
+    --ink-2: #364253;
+    --muted: #5b6676;
+    --faint: #8a94a3;
+    --rule: #dfe4ea;
+    --rule-soft: #edf0f3;
+    --paper: #f3f5f7;
+    --signal: #1b64be;
+    --signal-wash: #eaf2fc;
+    --good: #006c10;
+    --good-wash: #e7f5ea;
+    --bad: #b3261e;
+    --warn-wash: #fff6e0;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: #d9dee4;
+    color: var(--ink);
+    font-family: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 8.4pt;
+    line-height: 1.37;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* ---------------------------------------------------------------- pages */
+  .page {
+    width: 210mm;
+    height: 297mm;
+    margin: 8mm auto;
+    padding: 13mm 16mm 14mm;
+    background: #fff;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 1px 4px rgba(20, 32, 51, 0.18);
+  }
+  .page-body { height: 100%; }
+  .page-foot {
+    position: absolute;
+    left: 16mm; right: 16mm; bottom: 7mm;
+    display: flex; justify-content: space-between;
+    border-top: 0.5pt solid var(--rule);
+    padding-top: 1.6mm;
+    font-size: 7pt; color: var(--faint);
+  }
+  @media print {
+    body { background: #fff; }
+    .page { margin: 0; box-shadow: none; break-after: page; page-break-after: always; }
+    .page:last-of-type { break-after: auto; page-break-after: auto; }
+  }
+  /* ?page=N shows one page edge to edge (used for PNG previews). */
+  body.single { background: #fff; }
+  body.single .page { display: none; margin: 0; box-shadow: none; }
+  body.single .page.shown { display: block; }
+
+  /* ---------------------------------------------------------------- type */
+  h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.01em; }
+  h1 { font-size: 25pt; line-height: 1.05; letter-spacing: -0.025em; }
+  h2 {
+    font-size: 11.5pt; margin: 4.2mm 0 1.6mm;
+    display: flex; align-items: baseline; gap: 2.2mm;
+  }
+  h2 .num { color: var(--signal); font-variant-numeric: tabular-nums; font-size: 10pt; }
+  h3 { font-size: 9pt; margin: 2.6mm 0 1mm; }
+  p { margin: 0 0 1.6mm; }
+  ul { margin: 0 0 1.6mm; padding-left: 4.2mm; }
+  li { margin: 0 0 0.8mm; }
+  li::marker { color: var(--faint); }
+  b, strong { font-weight: 600; }
+  em { font-style: italic; }
+  .muted { color: var(--muted); }
+  .small { font-size: 7.6pt; line-height: 1.35; }
+  .math { font-family: "Cambria Math", "Cambria", "Times New Roman", serif; font-size: 9.4pt; white-space: nowrap; }
+  code { font-family: Consolas, "SFMono-Regular", Menlo, monospace; font-size: 7.8pt; background: var(--rule-soft); padding: 0 0.6mm; border-radius: 0.6mm; }
+  a { color: var(--signal); text-decoration: none; }
+
+  /* ---------------------------------------------------------------- header */
+  .masthead { display: flex; justify-content: space-between; align-items: flex-end; gap: 6mm; }
+  .kicker { font-size: 7.4pt; letter-spacing: 0.08em; text-transform: uppercase; color: var(--signal); font-weight: 600; margin-bottom: 1.6mm; }
+  .logo { display: inline-flex; align-items: center; gap: 2.2mm; }
+  .subtitle { font-size: 10.6pt; color: var(--ink-2); margin-top: 2mm; max-width: 132mm; line-height: 1.32; }
+  .meta { text-align: right; font-size: 7.4pt; color: var(--muted); line-height: 1.5; white-space: nowrap; }
+  .rule { border: 0; border-top: 1.2pt solid var(--ink); margin: 4mm 0 3.2mm; }
+
+  /* ---------------------------------------------------------------- key results */
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border: 0.6pt solid var(--rule); border-radius: 1.2mm; overflow: hidden; margin: 0 0 1mm; }
+  .tile { padding: 2.4mm 3mm 2.6mm; border-left: 0.6pt solid var(--rule); background: #fbfcfd; }
+  .tile:first-child { border-left: 0; }
+  .tile .v { font-size: 14pt; font-weight: 600; letter-spacing: -0.02em; color: var(--signal); font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .tile .v small { font-size: 8.5pt; color: var(--ink-2); font-weight: 500; letter-spacing: 0; }
+  .tile .l { font-size: 7.3pt; color: var(--ink-2); line-height: 1.3; margin-top: 0.8mm; }
+
+  /* ---------------------------------------------------------------- layout helpers */
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+  .cols-3-2 { display: grid; grid-template-columns: 1.45fr 1fr; gap: 6mm; }
+  .note {
+    background: var(--signal-wash); border-left: 1.2mm solid var(--signal);
+    padding: 1.8mm 3mm; margin: 2mm 0; font-size: 8pt;
+  }
+  .note.warn { background: var(--warn-wash); border-left-color: #c98a00; }
+  .eq {
+    margin: 1.6mm 0 2mm; padding: 2mm 3mm; background: #f7f9fb; border: 0.6pt solid var(--rule-soft);
+    border-radius: 1mm; text-align: center;
+  }
+
+  /* ---------------------------------------------------------------- tables */
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin: 1mm 0 1.4mm; }
+  th, td { padding: 0.9mm 1.6mm; text-align: left; vertical-align: top; border-bottom: 0.5pt solid var(--rule); }
+  th { font-size: 7.2pt; font-weight: 600; color: var(--muted); border-bottom: 0.9pt solid var(--ink); text-transform: none; }
+  td { font-size: 7.9pt; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0.9pt solid var(--ink); }
+  td.ok { background: var(--good-wash); color: var(--good); font-weight: 600; }
+  td.mid { color: var(--ink-2); }
+  .model { font-weight: 600; white-space: nowrap; }
+  .caption { font-size: 7.2pt; color: var(--muted); margin: 0 0 1.6mm; line-height: 1.35; }
+
+  /* ---------------------------------------------------------------- figures */
+  figure { margin: 0; }
+  .shot {
+    border: 0.6pt solid var(--rule); border-radius: 1mm; overflow: hidden; background: var(--paper);
+  }
+  .shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top left; }
+  .shot.app img { width: 119.6%; max-width: none; height: auto; margin-left: -19.6%; object-fit: fill; }
+  .lim { columns: 2; column-gap: 6mm; }
+  .lim li { break-inside: avoid; }
+  figcaption { font-size: 7.2pt; color: var(--muted); margin-top: 1.2mm; line-height: 1.35; }
+  figcaption b { color: var(--ink); }
+  .feature { display: grid; grid-template-columns: 1.75fr 1fr; gap: 5mm; align-items: start; }
+  .real-el td.n { white-space: nowrap; font-size: 7.6pt; }
+  .ci { color: var(--muted); font-size: 6.9pt; }
+  .shots-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin-top: 3mm; }
+
+  .tag { display: inline-block; font-size: 6.6pt; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+         padding: 0.2mm 1.4mm; border-radius: 0.8mm; vertical-align: 0.3mm; }
+  .tag.sim { background: repeating-linear-gradient(135deg, #eef1f4 0 1.2mm, #e1e6ec 1.2mm 2.4mm); color: var(--ink-2); }
+  .tag.real { background: var(--good-wash); color: var(--good); }
+
+  .links { font-size: 7.6pt; color: var(--ink-2); }
+  .overflow-flag { outline: 1mm solid var(--bad); }
+</style>
+</head>
+<body>
+
+<!-- ================================================================ PAGE 1 -->
+<section class="page" id="page-1">
+<div class="page-body">
+
+  <div class="masthead">
+    <div>
+      <div class="kicker">Technical report</div>
+      <h1 class="logo">
+        <svg width="34" height="20" viewBox="0 0 34 20" aria-hidden="true">
+          <rect x="0.5" y="0.5" width="33" height="19" rx="4" fill="#142033"/>
+          <line x1="7" y1="10" x2="27" y2="10" stroke="#fff" stroke-width="1.6"/>
+          <line x1="7" y1="6" x2="7" y2="14" stroke="#fff" stroke-width="1.6"/>
+          <line x1="27" y1="6" x2="27" y2="14" stroke="#fff" stroke-width="1.6"/>
+          <circle cx="17" cy="10" r="3.2" fill="#fff"/>
+        </svg>
+        PriceLab
+      </h1>
+      <div class="subtitle">Pricing analytics that proves its own maths: demand models with honest
+        intervals, a market simulator with known truth, and a local app that runs on real retail data.</div>
+    </div>
+    <div class="meta">
+      December 2026<br>
+      github.com/avtandili-babilodze/pricelab<br>
+      Code MIT · sample data CC BY 4.0
+    </div>
+  </div>
+  <hr class="rule">
+
+  <div class="tiles">
+    <div class="tile"><div class="v">1.2% <small>/ 92%</small></div><div class="l">bias / 95% coverage of the stockout-corrected model when stockouts hide demand <span class="muted">(naive: 79% / 0%)</span></div></div>
+    <div class="tile"><div class="v">0.9% <small>/ 94.5%</small></div><div class="l">bias / coverage of the instrumented model when prices react to demand <span class="muted">(others: about 20% / 50%)</span></div></div>
+    <div class="tile"><div class="v">58.2% <small>vs 86.7%</small></div><div class="l">forecast error (WAPE) of the regression against a seasonal-naive baseline, 8 held-out weeks</div></div>
+    <div class="tile"><div class="v">0.964</div><div class="l">AUC of the competitor-discount forecast, against 0.870 for "same week last year"</div></div>
+  </div>
+  <p class="caption">All four numbers are from <b>simulated</b> markets, where the true values are known. Real-data results are in section 5.</p>
+
+  <h2><span class="num">1</span>The problem</h2>
+  <p>A retailer wants to know how its own price, its discounts, competitors' prices and stockouts,
+  holidays and its own stock drive its sales, and which price earns the most. Price-monitoring data
+  (competitor price, list price, in-stock status) shows what competitors do; the retailer's own
+  sales and stock show how customers respond. Put together, they can explain and predict. A naive
+  regression of sales on price gets the answer wrong for three reasons:</p>
+  <ul>
+    <li><b>Omitted variables.</b> Shops discount before Black Friday and New Year, when demand is high
+      anyway. A model without holidays gives the discount the holiday's credit.</li>
+    <li><b>Censoring.</b> On a sold-out day, sales equal stock, not demand. Sell-outs cluster on
+      promotion and event days, so exactly the biggest effects look smaller than they are.</li>
+    <li><b>Endogeneity.</b> If a shop raises prices when demand is unexpectedly strong and cuts them
+      when sales are slow, price is correlated with demand nobody records. No amount of controls fixes that.</li>
+  </ul>
+  <p>PriceLab corrects each problem with a specific model, reports every estimate with a 95% interval,
+  and proves on simulated markets that the corrections work and the intervals are honest.</p>
+
+  <h2><span class="num">2</span>Data</h2>
+  <div class="cols">
+    <div>
+      <p><span class="tag sim">Simulated</span> <b>A market with known truth.</b> One shop and four
+      competitors (two leaders that discount ahead of events, two followers that copy them 2-5 days
+      later), 200 products in 6 electronics categories, 730 days. Negative-binomial demand with
+      persistent (AR(1)) shocks, an (s, S) stock policy that causes stockouts, seasonal discounts,
+      prices that react to demand shocks, and supplier-cost shocks. Every true parameter is stored
+      with the data.</p>
+    </div>
+    <div>
+      <p><span class="tag real">Real</span> <b>FreshRetailNet-50K extract</b> (Dingdong-Inc,
+      CC BY 4.0): 300 store-product series × 90 days of <b>fresh-grocery sales from China</b>, with
+      hourly stockout flags. It has no competitor prices and no costs, and it is not electronics: it
+      shows the methods run on real data, not facts about electronics.</p>
+      <p><b>Upload:</b> CSV or Excel, with an automatic column mapping and a validation report.
+      Missing tables degrade gracefully, and the app says so.</p>
+    </div>
+  </div>
+
+  <h2><span class="num">3</span>Method</h2>
+  <p>For product <i>i</i> in category <i>c</i> on day <i>t</i>, expected demand has a log link, so
+  coefficients are elasticities and percentage lifts:</p>
+  <div class="eq"><span class="math">log E[D<sub>it</sub>] = α<sub>i</sub> + ε<sub>c</sub> log(p<sub>it</sub>/p̄<sub>i</sub>) + κ<sub>c</sub> log(q<sub>it</sub>/p̄<sub>i</sub>) + ρ·oos<sub>it</sub> + Σ<sub>e</sub> h<sub>e</sub>E<sub>e</sub>(t) + season + weekday</span><br>
+  <span class="small muted">α<sub>i</sub> product effect · p̄<sub>i</sub> typical price · q cheapest in-stock competitor price · oos share of competitors out of stock · E<sub>e</sub> event exposure with build-up · D ~ negative binomial, Var = μ + μ²/θ</span></div>
+  <table>
+    <thead><tr><th style="width:9%">Model</th><th style="width:38%">Method</th><th style="width:22%">Corrects</th><th>Assumes</th></tr></thead>
+    <tbody>
+      <tr><td class="model">M0</td><td>OLS of log(1 + sales) on log price, pooled</td><td>nothing: the trap</td><td>price is the only thing that varies</td></tr>
+      <tr><td class="model">M1</td><td>Negative-binomial GLM, product effects, all controls</td><td>omitted variables</td><td>sales = demand; price exogenous</td></tr>
+      <tr><td class="model">M2</td><td>M1 with a censored likelihood: P(D ≥ sales) on sold-out days</td><td>stockouts</td><td>price exogenous; NB tail shape</td></tr>
+      <tr><td class="model">M3</td><td>Category elasticities shrunk to their mean (DerSimonian-Laird, Morris variance)</td><td>noisy small categories</td><td>categories drawn from one normal</td></tr>
+      <tr><td class="model">M4</td><td>Control function: first stage log price on log supplier cost; its residual enters M2</td><td>prices that react to demand</td><td>cost shocks unrelated to demand shocks</td></tr>
+    </tbody>
+  </table>
+
+</div>
+<div class="page-foot"><span>PriceLab · technical report</span><span>1 / 3</span></div>
+</section>
+
+<!-- ================================================================ PAGE 2 -->
+<section class="page" id="page-2">
+<div class="page-body">
+
+  <p style="margin-top:0"><b>Estimation.</b> Newton's method with the product effects eliminated through a Schur complement (146,000 rows in about 6 s). Standard errors are clustered by product, with t critical values on (products − 1) degrees of freedom, plus each product effect's own Newey-West variance; M4's are corrected for the estimated first stage (Murphy-Topel) and its predictions average over the demand shocks. The primary model is the most complete one that fits: M4, else M2.</p>
+  <p><b>Decision tools.</b> The <b>what-if</b> engine adds a week's daily demand into one
+  moment-matched negative binomial, caps it by stock with a closed form for E[min(D, s)], and gets
+  intervals from a parametric bootstrap of the coefficients; changes against the baseline use
+  <i>paired</i> draws, so shared uncertainty cancels. <b>Best price</b> maximises
+  (p − c)·E[sales(p)] within guardrails (never below cost, at most ±20% from today's price).
+  For constant elasticity, setting the derivative of (p − c)·A·p<sup>ε</sup> to zero gives</p>
+  <div class="eq"><span class="math">p* = c · ε / (1 + ε),&nbsp;&nbsp; a maximum only when ε &lt; −1</span><span class="small muted">&nbsp;&nbsp;&nbsp;equivalently (p* − c)/p* = −1/ε</span><br><span class="small muted">The numerical search (81-point grid, Brent refinement, per-draw parabolas for the range) matches it to a relative error of 2.1 × 10<sup>−8</sup> in 15 test cases.</span></div>
+
+  <h2><span class="num">4</span>Validation: the Monte Carlo proof <span class="tag sim">Simulated</span></h2>
+  <p>Three scenarios are each built to fool specific models. For each, 100 markets of 60 products ×
+  365 days are simulated and every model is refitted. <b>Bias</b> checks the aim; <b>coverage</b>
+  (the share of markets whose 95% interval contains the truth) checks the error bars. Pass rule:
+  a model theory expects to be unbiased needs mean |relative bias| ≤ 5% and coverage in 90-98%; the
+  others must be visibly biased (≥ 10% or coverage ≤ 80%). <b>All 15 checks passed.</b></p>
+  <table>
+    <thead><tr><th>Model</th><th class="n">Stockouts hide demand</th><th class="n">Price reacts to demand</th><th class="n">Both at once</th></tr></thead>
+    <tbody>
+      <tr><td class="model">M0 naive</td><td class="n">79.4% / 0.0%</td><td class="n">73.7% / 0.0%</td><td class="n">79.5% / 0.0%</td></tr>
+      <tr><td class="model">M1 GLM</td><td class="n">13.6% / 69.7%</td><td class="n">20.3% / 49.8%</td><td class="n">31.6% / 33.5%</td></tr>
+      <tr><td class="model">M2 censored</td><td class="n ok">1.2% / 92.3%</td><td class="n">20.3% / 49.8%</td><td class="n">21.2% / 52.2%</td></tr>
+      <tr><td class="model">M3 shrunk</td><td class="n ok">3.7% / 93.2%</td><td class="n">19.0% / 51.8%</td><td class="n">19.6% / 52.0%</td></tr>
+      <tr><td class="model">M4 instrument</td><td class="n ok">1.4% / 96.0%</td><td class="n ok">0.9% / 94.5%</td><td class="n ok">1.5% / 95.8%</td></tr>
+    </tbody>
+  </table>
+  <p class="caption">Mean |relative bias| / mean 95% coverage over the six category elasticities (true values −1.5 to −2.8).
+  Green: theory expects the model to be unbiased in that scenario. With 100 markets, the coverage of a correct
+  95% interval has a standard error of about 2.2 points.</p>
+  <div class="cols">
+    <p class="small">The same study checks more than elasticities. Under censoring, M1 estimates the Black
+    Friday lift at 0.39 (truth 0.70, coverage 0%) and "finds" that low stock cuts sales by 17%
+    (truth: no effect); M2 gets 0.69 (94%) and +0.004 (96%).</p>
+    <p class="small">Against the simulator's true optimum, M4's best price is within 0.9-3.1% for the four
+    more price-sensitive categories, but 9% and 17% low for Fridges and Air conditioners, whose
+    elasticities are near −1, where p* reacts strongly to ε. M2, biased by endogeneity, misses by up to 25%.</p>
+  </div>
+
+  <h2><span class="num">5</span>Accuracy and forecasting</h2>
+  <p>A time-split backtest (never a random split, which leaks the future) compares a seasonal-naive
+  baseline, the regression (M2) and LightGBM with a Poisson objective on the same inputs. Models
+  forecast expected <i>sales</i>, E[min(D, S)], rather than dropping sold-out days, which would select on
+  the outcome. Because sales are integers, interval coverage is PIT-weighted (exactly nominal for a
+  correct count model); LightGBM's intervals are split-conformal.</p>
+  <div class="cols-3-2">
+    <div>
+      <table>
+        <thead><tr><th>WAPE (lower is better)</th><th class="n">Naive</th><th class="n">M2</th><th class="n">LightGBM</th></tr></thead>
+        <tbody>
+          <tr><td><span class="tag sim">Sim</span> 200 products, 8 test weeks</td><td class="n">86.7%</td><td class="n">58.2%</td><td class="n">58.9%</td></tr>
+          <tr><td><span class="tag real">Real</span> 300 series, 4 test weeks</td><td class="n">48.2%</td><td class="n">53.0%</td><td class="n">40.4%</td></tr>
+        </tbody>
+      </table>
+      <p class="small">On the simulated market the regression is within 2 points of an oracle that knows the
+      true demand (56.3%), and its 80% / 95% intervals cover 80.1% / 95.1%. On the real sample LightGBM
+      wins and every interval under-covers (regression 70.1% / 86.3%, LightGBM 72.0% / 90.9%). The
+      regression over-forecasts by 32% there: 47% of the sample's days are flagged as sold out, and with
+      no stock level the model forecasts demand, not sales. The trees forecast better; the regression
+      explains, with elasticities and intervals, which a pricing decision needs.</p>
+    </div>
+    <div>
+      <table>
+        <thead><tr><th>Competitor forecast <span class="tag sim">Sim</span></th><th class="n">AUC</th><th class="n">Brier</th></tr></thead>
+        <tbody>
+          <tr><td>Base rate</td><td class="n">0.458</td><td class="n">0.342</td></tr>
+          <tr><td>Same week last year</td><td class="n">0.870</td><td class="n">0.135</td></tr>
+          <tr><td>Logistic regression</td><td class="n">0.964</td><td class="n">0.075</td></tr>
+          <tr><td>LightGBM (chosen)</td><td class="n">0.964</td><td class="n">0.068</td></tr>
+        </tbody>
+      </table>
+      <p class="small">P(competitor discounts a category ≥ 20% in a week), 576 test cells over 12 weeks.
+      The model is chosen by Brier score, a proper scoring rule. A fixed-effects regression with two-way
+      clustered errors separates leaders (pre-event slopes +5.3 and +3.8 points) from followers
+      (reaction to rivals 0.36 and 0.27).</p>
+    </div>
+  </div>
+  <h3><span class="tag real">Real</span> Drivers on the real sample: own-price elasticity by category (95% CI)</h3>
+  <table class="real-el">
+    <thead><tr><th>Model</th><th class="n">Category 4</th><th class="n">Category 8</th><th class="n">Category 10</th><th class="n">Category 16</th><th class="n">Category 20</th><th class="n">Category 29</th></tr></thead>
+    <tbody>
+      <tr><td class="model">M1</td><td class="n">−1.06</td><td class="n">−0.75</td><td class="n">−0.77</td><td class="n">−2.22</td><td class="n">−1.23</td><td class="n">−2.79</td></tr>
+      <tr><td class="model">M2</td><td class="n"><b>−1.21</b> <span class="ci">[−1.53, −0.90]</span></td><td class="n"><b>−1.01</b> <span class="ci">[−1.39, −0.64]</span></td><td class="n"><b>−1.00</b> <span class="ci">[−1.52, −0.48]</span></td><td class="n"><b>−2.56</b> <span class="ci">[−2.89, −2.23]</span></td><td class="n"><b>−1.18</b> <span class="ci">[−1.45, −0.91]</span></td><td class="n"><b>−3.49</b> <span class="ci">[−4.09, −2.89]</span></td></tr>
+    </tbody>
+  </table>
+  <p class="small">Correcting for the 47% of sold-out days makes demand look more price-sensitive in five of six
+  categories, as censoring theory predicts. The Labour Day lift is +9.2% (95% CI +4.3% to +14.4%). M4 is
+  skipped: there is no cost column to instrument with. The source's promotion flag has no place in the
+  schema, so these price effects probably include some promotion lift. There is no truth to compare with here.</p>
+
+
+</div>
+<div class="page-foot"><span>PriceLab · technical report</span><span>2 / 3</span></div>
+</section>
+
+<!-- ================================================================ PAGE 3 -->
+<section class="page" id="page-3">
+<div class="page-body">
+
+  <h2 style="margin-top:0"><span class="num">6</span>The product</h2>
+  <div class="feature">
+    <figure>
+      <div class="shot app" style="height:84mm"><img src="../screenshots/07-best-price.png" alt="Best price screen"></div>
+    </figure>
+    <div>
+      <p>A local web app (FastAPI and React) with nine screens, each titled by the question it answers:
+      data sources, overview, drivers, what-if, best price, competitor forecast, accuracy, validation and
+      an Excel export. Every estimate carries its interval, simulated data is labelled on every screen,
+      and slow fits run as background jobs with progress and cancel.</p>
+      <p>An optional button asks Claude for a 150-250 word reading of a page, in English or Georgian,
+      from a numbers-only summary of the results, never the raw data. One call costs about $0.04;
+      repeats are cached and free; without credentials the rest of the app works the same.</p>
+      <p class="caption"><b style="color:var(--ink)">Left: Best price.</b> The recommended price with its range,
+      and expected profit at each price with a 95% band from the parametric bootstrap. Greyed-out prices
+      were never seen in the data.</p>
+    </div>
+  </div>
+  <div class="shots-2">
+    <figure>
+      <div class="shot app" style="height:44mm"><img src="../screenshots/05-drivers.png" alt="Drivers screen"></div>
+      <figcaption><b>Drivers.</b> Elasticities by category with 95% intervals, naive against corrected models.</figcaption>
+    </figure>
+    <figure>
+      <div class="shot app" style="height:44mm"><img src="../screenshots/10-validation.png" alt="Validation screen"></div>
+      <figcaption><b>Validation.</b> Truth against estimate, and Monte Carlo bias and coverage per model.</figcaption>
+    </figure>
+  </div>
+
+  <h2><span class="num">7</span>Limitations</h2>
+  <ul class="small lim">
+    <li><b>Simulation proves the method, not the market.</b> Real markets will fit the models' assumptions
+      less well than the simulator does, and the real sample is grocery data, not electronics.</li>
+    <li><b>Level intervals cover 90%, not 95%.</b> Intervals on expected demand, sales and profit contain
+      the simulator's truth for 90% of products; the dispersion θ is held fixed in the draws.
+      Elasticities, changes and best-price ranges are unaffected.</li>
+    <li><b>The low-stock flag</b> shows a small false effect (+0.013, coverage 84%) on full-size simulated
+      markets, because stock runs low after strong demand and shocks persist.</li>
+    <li><b>M4 needs a cost column</b> that varies within products. Without it the primary model is M2,
+      which cannot correct prices that react to demand.</li>
+    <li><b>Count models need count-like data.</b> The negative-binomial fits do not converge when sales vary
+      less than counts can (for example in kg); the importer warns, and the real sample is scaled ×10.</li>
+    <li><b>Best price</b> refuses when today's price equals the unit cost, and is very sensitive when ε is
+      near −1. It holds competitor prices fixed and ignores cannibalisation between products.</li>
+    <li><b>The competitor forecast needed a 20% threshold.</b> At 5%, small everyday markdowns made almost
+      every week a "discount week" and the forecast was degenerate.</li>
+    <li><b>The backtest is conditional</b> on the true test-period prices; a blind forecast would do worse.</li>
+  </ul>
+
+  <h2><span class="num">8</span>Using it with a retailer's data</h2>
+  <div class="cols">
+    <div>
+      <p>The only required table is the retailer's own sales: <code>date</code>, <code>product_id</code>,
+      <code>units_sold</code>, <code>price</code>, ideally with <code>original_price</code>,
+      <code>stock_on_hand</code> (or a <code>stockout</code> flag) and <code>cost</code>. Competitor
+      prices (<code>competitor</code>, <code>price</code>, <code>original_price</code>,
+      <code>in_stock</code>) unlock the competitor terms and the discount forecast; a varying cost
+      unlocks M4. Products and a holiday calendar are optional (a Georgian retail calendar is built in).</p>
+    </div>
+    <div>
+      <p><b>Run it:</b> <code>start.bat</code> (Windows) or <code>./start.sh</code> creates a Python 3.12
+      environment, installs pinned packages, builds the frontend (Node.js 20.19+) and opens
+      <code>http://localhost:8000</code>. Everything runs locally; only the optional AI explanation uses
+      the network.</p>
+      <p><b>Tests:</b> 647 fast and 15 slow backend tests, including the statistical checks above, and 74
+      frontend tests.</p>
+    </div>
+  </div>
+  <p class="links">More: <b>docs/METHODS.md</b> (formulas, assumptions, full results) ·
+  <b>docs/LEARNING.md</b> (plain-language notebook) · <b>docs/results/</b> (Monte Carlo output) ·
+  <b>data/sample/README.md</b> (sample attribution).</p>
+
+</div>
+<div class="page-foot"><span>PriceLab · technical report</span><span>3 / 3</span></div>
+</section>
+
+<script>
+  // ?page=N shows only that page (for PNG previews).
+  (function () {
+    var m = /[?&]page=(\d+)/.exec(window.location.search);
+    if (m) {
+      document.body.classList.add('single');
+      var p = document.getElementById('page-' + m[1]);
+      if (p) p.classList.add('shown');
+    }
+  })();
+  // Mark pages whose content does not fit, and record the free space per page (in mm) so that
+  // scripts/build_report.py can report it after --dump-dom.
+  (function () {
+    var pxPerMm = 96 / 25.4;
+    var pages = document.querySelectorAll('.page');
+    var bad = [];
+    pages.forEach(function (page, k) {
+      var body = page.querySelector('.page-body');
+      var foot = page.querySelector('.page-foot');
+      var last = body.lastElementChild;
+      var limit = foot.getBoundingClientRect().top - 1.5 * pxPerMm;
+      var bottom = last ? last.getBoundingClientRect().bottom : body.getBoundingClientRect().top;
+      var free = (limit - bottom) / pxPerMm;
+      page.setAttribute('data-free-mm', free.toFixed(1));
+      if (free < 0 || body.scrollHeight > body.clientHeight + 1) {
+        bad.push(k + 1);
+        page.classList.add('overflow-flag');
+      }
+    });
+    document.documentElement.setAttribute('data-pages', String(pages.length));
+    document.documentElement.setAttribute('data-overflow', bad.join(','));
+  })();
+</script>
+</body>
+</html>
