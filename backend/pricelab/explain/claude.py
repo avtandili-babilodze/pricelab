@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
@@ -164,6 +165,22 @@ def call_claude(client: Any, model: str, message: str) -> ClaudeReply:
     return parse_reply(response, model)
 
 
+_EMPHASIS = re.compile(r"(\*\*|__)(?=\S)(.+?)(?<=\S)\1", re.DOTALL)
+_HEADING = re.compile(r"^#{1,6}[ \t]+", re.MULTILINE)
+
+
+def plain_prose(text: str) -> str:
+    """The reply without stray Markdown emphasis or heading marks.
+
+    The prompt asks for plain prose with no Markdown, and the panel shows the text as typed, so a
+    bolded word would appear with its asterisks. Models still bold a word now and then (a live
+    Georgian reply did), so `**word**` / `__word__` keep the word and lose the marks, and a
+    leading "# " on a line is dropped. Single `*` and `_` are left alone: they can be real
+    characters (a product name, a formula).
+    """
+    return _HEADING.sub("", _EMPHASIS.sub(r"\2", text))
+
+
 def parse_reply(response: Any, requested_model: str) -> ClaudeReply:
     """Read the text blocks, stop reason and usage by field (responses may grow new fields)."""
     blocks = getattr(response, "content", None) or []
@@ -175,7 +192,7 @@ def parse_reply(response: Any, requested_model: str) -> ClaudeReply:
     served = getattr(response, "model", None) or requested_model
     stop_details = getattr(response, "stop_details", None)
     return ClaudeReply(
-        text=text,
+        text=plain_prose(text),
         model=served,
         stop_reason=getattr(response, "stop_reason", None),
         refusal_category=getattr(stop_details, "category", None) if stop_details else None,

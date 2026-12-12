@@ -109,8 +109,9 @@ It returns about 180 to 200 words (at most 230; Georgian replies are shorter in 
 | `PRICELAB_AI_MODEL` | `claude-opus-5-5` | Claude model, for example `claude-haiku-5-5` for a cheaper one |
 | `PRICELAB_AI_CAP_USD` | `1.0` | Hard spending cap per server session, in US dollars |
 
-**Cost.** One measured explanation with `claude-opus-5-5` cost **$0.041** (3,688 input and
-1,250 output tokens; output includes billed thinking). The estimate the panel shows before you
+**Cost.** Measured with `claude-opus-5-5` on the Drivers page: **$0.039** for an English
+explanation (3,962 input and 1,071 output tokens, 216 words) and **$0.034** for a Georgian one
+(158 words); output includes billed thinking. The estimate the panel shows before you
 click is a conservative upper bound (about $0.10), which is what lets the session cap be a hard
 guarantee. Repeat clicks on unchanged results are served from a cache (also after a restart)
 for **$0**.

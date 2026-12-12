@@ -26,6 +26,7 @@ from pricelab.explain.claude import (
     call_claude,
     check_credentials,
     map_api_error,
+    plain_prose,
 )
 from pricelab.explain.prompt import (
     SYSTEM_PROMPT,
@@ -361,3 +362,16 @@ def test_api_key_never_appears_in_any_output(
     assert any("rejected the credentials" in o for o in outputs)
     for output in outputs:
         assert SENTINEL_KEY not in output
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("ეს შედეგები **სიმულირებულ** მონაცემებს", "ეს შედეგები სიმულირებულ მონაცემებს"),
+        ("A __very__ clear **two-word phrase** here.", "A very clear two-word phrase here."),
+        ("# Summary\nPrices matter.", "Summary\nPrices matter."),
+        ("2*3 and a_b stay; ** alone stays **.", "2*3 and a_b stay; ** alone stays **."),
+    ],
+)
+def test_plain_prose_drops_markdown_emphasis(raw: str, expected: str) -> None:
+    assert plain_prose(raw) == expected
