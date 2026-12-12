@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PriceLab, explained: what it does, what it shows, and the maths behind it</title>
+<style>
+  :root {
+    --paper: #f3f5f7; --surface: #ffffff; --ink: #142033; --ink-2: #364253; --muted: #5b6676;
+    --faint: #8a94a3; --rule: #dfe4ea; --rule-soft: #edf0f3; --signal: #1b64be; --wash: #eaf2fc;
+    --s1: #257de0; --s2: #f47230; --s3: #00b894; --good-ink: #006c10; --warn: #fbb315;
+    --warn-ink: #8a5300; --warn-wash: #fff6e0; --good-wash: #e7f7ea; --near: #d9f4ea;
+    --sans: "Instrument Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --math: "Cambria Math", Cambria, "STIX Two Math", "Latin Modern Math", Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.62 var(--sans); }
+  a { color: var(--signal); text-underline-offset: 2px; }
+  .layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); max-width: 1320px; margin: 0 auto; }
+  nav.toc { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 28px 18px 40px 24px; font-size: 13.5px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 17px; margin-bottom: 22px; }
+  .brand .mark { width: 26px; height: 18px; border-radius: 4px; background: var(--ink); display: grid; place-items: center; }
+  .brand .mark span { width: 12px; height: 2px; background: #fff; box-shadow: 0 -4px 0 #fff, 0 4px 0 #fff; }
+  nav.toc .group { color: var(--faint); font-size: 12px; font-weight: 600; margin: 18px 0 6px 10px; letter-spacing: .02em; }
+  nav.toc a { display: block; color: var(--ink-2); text-decoration: none; padding: 4px 10px; border-radius: 6px; }
+  nav.toc a:hover { background: rgba(20, 32, 51, .045); color: var(--ink); }
+  nav.toc a.active { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--rule); font-weight: 600; }
+  main { padding: 28px 28px 80px 8px; min-width: 0; }
+  .card { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 36px 44px; margin-bottom: 22px; }
+  header.hero { padding: 48px 44px 40px; }
+  .eyebrow { color: var(--signal); font-weight: 600; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
+  h1 { font-size: 40px; line-height: 1.1; letter-spacing: -.02em; margin: 10px 0 14px; }
+  h2 { font-size: 28px; line-height: 1.2; letter-spacing: -.015em; margin: 0 0 6px; }
+  h3 { font-size: 20px; margin: 34px 0 8px; letter-spacing: -.01em; }
+  h4 { font-size: 15.5px; margin: 22px 0 6px; }
+  .lede { font-size: 19px; color: var(--ink-2); max-width: 64ch; }
+  .sub { color: var(--muted); max-width: 70ch; margin-top: 0; }
+  p, li { max-width: 74ch; }
+  .num { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--wash); color: var(--signal); font-size: 15px; font-weight: 700; margin-right: 10px; vertical-align: 3px; }
+  .questions { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 26px 0 6px; }
+  .q { border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; background: #fbfcfd; }
+  .q b { display: block; font-size: 15px; margin-bottom: 2px; }
+  .q span { color: var(--muted); font-size: 14px; }
+  .callout { border-radius: 10px; padding: 14px 18px; margin: 18px 0; max-width: 78ch; }
+  .callout.idea { background: var(--wash); border: 1px solid #cfe0f7; }
+  .callout.game { background: #f4f1fd; border: 1px solid #e0d9fb; }
+  .callout.warn { background: var(--warn-wash); border: 1px solid #f7e0a8; }
+  .callout .tag { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; display: block; margin-bottom: 4px; }
+  .callout.idea .tag { color: var(--signal); } .callout.game .tag { color: #5a3fc4; } .callout.warn .tag { color: var(--warn-ink); }
+  .callout p { margin: 6px 0; }
+  .shot { margin: 18px 0 8px; border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; background: var(--paper); }
+  .shot a { display: block; }
+  .shot img { display: block; width: 100%; height: auto; max-height: 560px; object-fit: cover; object-position: top left; cursor: zoom-in; }
+  .shot img.expanded { max-height: none; cursor: zoom-out; }
+  .shot figcaption::after { content: " · Click the picture to see all of it."; color: var(--faint); }
+  .shot figcaption { font-size: 13px; color: var(--muted); padding: 8px 14px; background: var(--surface); border-top: 1px solid var(--rule); }
+  .screen-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 28px; }
+  .screen-grid > div > h4:first-child { margin-top: 6px; }
+  .pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--rule-soft); color: var(--ink-2); margin-right: 4px; }
+  .pill.model { background: var(--wash); color: var(--signal); }
+  .formula { font-family: var(--math); font-size: 19px; background: #f7f9fb; border: 1px solid var(--rule-soft); border-radius: 8px; padding: 14px 18px; margin: 14px 0; overflow-x: auto; white-space: nowrap; }
+  .formula .note { font-family: var(--sans); font-size: 13px; color: var(--muted); display: block; white-space: normal; margin-top: 6px; }
+  i.v { font-family: var(--math); font-size: 1.06em; }
+  .why { border: 1px solid var(--rule); border-radius: 10px; margin: 18px 0; overflow: hidden; }
+  .why > .head { background: #fbfcfd; padding: 10px 16px; font-weight: 650; border-bottom: 1px solid var(--rule); font-size: 15px; }
+  .why table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  .why td { padding: 10px 16px; border-top: 1px solid var(--rule-soft); vertical-align: top; }
+  .why tr:first-child td { border-top: 0; }
+  .why td:first-child { width: 30%; font-weight: 600; color: var(--ink-2); }
+  .why tr.chosen td { background: var(--good-wash); }
+  .why tr.chosen td:first-child { color: var(--good-ink); }
+  .why tr.chosen td:first-child::before { content: "✓ "; }
+  table.data { border-collapse: collapse; font-size: 14.5px; margin: 14px 0; min-width: 60%; }
+  table.data th { text-align: left; font-size: 12.5px; color: var(--muted); font-weight: 600; padding: 6px 12px; border-bottom: 1px solid var(--ink); }
+  table.data td { padding: 7px 12px; border-bottom: 1px solid var(--rule-soft); font-variant-numeric: tabular-nums; }
+  table.data td.r, table.data th.r { text-align: right; }
+  table.data tr.hi td { background: var(--good-wash); font-weight: 600; }
+  details { border: 1px solid var(--rule); border-radius: 10px; margin: 14px 0; background: #fcfdfe; }
+  details > summary { cursor: pointer; padding: 10px 16px; font-weight: 600; color: var(--signal); font-size: 14.5px; }
+  details > div { padding: 0 18px 12px; }
+  .figure { margin: 18px 0; }
+  .figure svg { width: 100%; height: auto; display: block; }
+  .figure .cap { font-size: 13px; color: var(--muted); margin-top: 6px; max-width: 80ch; }
+  .figure .cap b { color: var(--ink-2); }
+  .tag-illus { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--rule); border-radius: 4px; padding: 0 5px; margin-right: 6px; }
+  .chart-text { font: 12px var(--sans); fill: var(--muted); }
+  .chart-label { font: 600 12.5px var(--sans); fill: var(--ink-2); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  dl.gloss { display: grid; grid-template-columns: 190px 1fr; gap: 10px 22px; margin: 18px 0; }
+  dl.gloss dt { font-weight: 650; }
+  dl.gloss dd { margin: 0; color: var(--ink-2); max-width: 70ch; }
+  code { font: 13.5px ui-monospace, "Cascadia Code", Consolas, monospace; background: var(--rule-soft); padding: 1px 5px; border-radius: 4px; }
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps li { counter-increment: s; position: relative; padding-left: 38px; margin: 10px 0; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: 1px; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 13px; font-weight: 700; display: grid; place-items: center; }
+  .k { font-variant-numeric: tabular-nums; font-weight: 650; }
+  footer { color: var(--faint); font-size: 13px; padding: 10px 44px; }
+  @media (max-width: 980px) {
+    .layout { grid-template-columns: 1fr; } nav.toc { display: none; } main { padding: 12px; }
+    .card { padding: 24px 20px; } .screen-grid, .two { grid-template-columns: 1fr; } dl.gloss { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav class="toc" aria-label="Contents">
+  <div class="brand"><span class="mark"><span></span></span>PriceLab, explained</div>
+  <a href="#what">What PriceLab is</a>
+  <a href="#map">How the pieces fit</a>
+  <div class="group">The screens</div>
+  <a href="#s-data">Data sources</a>
+  <a href="#s-overview">Overview</a>
+  <a href="#s-drivers">Drivers of sales</a>
+  <a href="#s-whatif">What-if</a>
+  <a href="#s-best">Best price</a>
+  <a href="#s-comp">Competitor forecast</a>
+  <a href="#s-acc">Accuracy</a>
+  <a href="#s-val">Validation</a>
+  <a href="#s-share">Export, AI, jobs</a>
+  <div class="group">The maths, and why</div>
+  <a href="#m-elasticity">Elasticity: the key number</a>
+  <a href="#m-glm">The demand model</a>
+  <a href="#m-fe">Comparing a product to itself</a>
+  <a href="#m-controls">Holidays, seasons, competitors</a>
+  <a href="#m-censor">Sold-out days</a>
+  <a href="#m-shrink">Borrowing strength</a>
+  <a href="#m-iv">Prices that react to demand</a>
+  <a href="#m-se">How sure are we?</a>
+  <a href="#m-mc">Proving it works</a>
+  <a href="#m-whatif">The what-if engine</a>
+  <a href="#m-best">Finding the best price</a>
+  <a href="#m-acc">Testing forecasts</a>
+  <a href="#m-comp">Forecasting competitors</a>
+  <a href="#m-ai">The AI explanation</a>
+  <div class="group">Wrapping up</div>
+  <a href="#results">What the tests showed</a>
+  <a href="#limits">Honest limits</a>
+  <a href="#glossary">Glossary</a>
+  <a href="#run">Running it</a>
+</nav>
+
+<main>
+
+<!-- ================================================================== HERO -->
+<header class="card hero" id="what">
+  <div class="eyebrow">A plain-language guide</div>
+  <h1>PriceLab: a pricing lab for a shop</h1>
+  <p class="lede">PriceLab reads a shop's sales history and answers the questions a pricing
+  manager asks every week. Every answer comes with an honest range of uncertainty, and the
+  app proves its own maths on simulated markets where the right answers are known.</p>
+
+  <div class="questions">
+    <div class="q"><b>What moves our sales?</b><span>How much does a 1% price cut add? What do Black Friday, competitors and empty shelves do?</span></div>
+    <div class="q"><b>What if we change something?</b><span>New price, competitor move, low stock, a holiday: predicted sales, revenue and profit.</span></div>
+    <div class="q"><b>Which price earns the most?</b><span>The profit-maximising price per product, within safe limits, for a whole category at once.</span></div>
+    <div class="q"><b>When will rivals discount?</b><span>The chance each competitor runs a sale in each category over the coming weeks.</span></div>
+    <div class="q"><b>Can we trust it?</b><span>Forecasts tested on weeks the models never saw; estimates checked against known truth.</span></div>
+  </div>
+
+  <div class="callout game">
+    <span class="tag">If you make games</span>
+    <p>Think of a slot game's maths. You don't trust a payout formula because it looks right. You
+    simulate millions of spins with a known RTP and check the code recovers it. PriceLab does
+    the same for pricing. A built-in <b>market simulator</b> generates years of sales where the
+    true effects are known: how strongly each category reacts to price, how big Black Friday is.
+    The app then has to recover those numbers from the sales alone, as it would on real data.</p>
+  </div>
+
+  <p>The example shop is a Georgian electronics retailer (TVs, fridges, washing machines, air
+  conditioners, small kitchen appliances and phones) with four competitors. Money is in lari
+  (₾). You can work on three kinds of data:</p>
+  <ul>
+    <li><b>A simulated market:</b> made up, but every true effect is known, so every estimate
+    can be checked. Labelled "Simulated data" on every screen.</li>
+    <li><b>Your own files:</b> CSV or Excel sales, optionally with competitor prices, products and costs.</li>
+    <li><b>A real sample:</b> 300 products from a real online grocery retailer in China
+    (FreshRetailNet-50K, public licence), 90 days. It is real, but it is not electronics, and
+    it has no competitor prices and no costs.</li>
+  </ul>
+  <p>It runs on your own computer as a small website (a Python server plus a web page).
+  Nothing leaves your machine except the optional AI explanation.</p>
+</header>
+
+<!-- ================================================================== MAP -->
+<section class="card" id="map">
+  <h2>How the pieces fit together</h2>
+  <p class="sub">One model of demand sits in the middle; the decision screens are built on it.</p>
+  <div class="figure">
+    <svg viewBox="0 0 980 360" role="img" aria-labelledby="mapTitle">
+      <title id="mapTitle">Flow of the app: data feeds the demand model, which feeds What-if and Best price; separate tracks for competitor forecasts, accuracy and validation.</title>
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8a94a3"/></marker>
+      </defs>
+      <g font-family="Segoe UI, system-ui, sans-serif">
+        <!-- column 1: data -->
+        <rect x="10" y="20" width="200" height="320" rx="12" fill="#f3f5f7" stroke="#dfe4ea"/>
+        <text x="110" y="46" text-anchor="middle" font-size="13" font-weight="700" fill="#364253">DATA SOURCES</text>
+        <g font-size="13" fill="#142033">
+          <rect x="28" y="62" width="164" height="54" rx="8" fill="#fff" stroke="#dfe4ea"/><text x="110" y="85" text-anchor="middle" font-weight="600">Simulated market</text><text x="110" y="103" text-anchor="middle" font-size="11.5" fill="#5b6676">true effects known</text>
+          <rect x="28" y="126" width="164" height="54" rx="8" fill="#fff" stroke="#dfe4ea"/><text x="110" y="149" text-anchor="middle" font-weight="600">Your upload</text><text x="110" y="167" text-anchor="middle" font-size="11.5" fill="#5b6676">CSV / Excel</text>
+          <rect x="28" y="190" width="164" height="54" rx="8" fill="#fff" stroke="#dfe4ea"/><text x="110" y="213" text-anchor="middle" font-weight="600">Real sample</text><text x="110" y="231" text-anchor="middle" font-size="11.5" fill="#5b6676">300 grocery products</text>
+          <rect x="28" y="262" width="164" height="60" rx="8" fill="#fff" stroke="#dfe4ea"/><text x="110" y="286" text-anchor="middle" font-weight="600">Overview</text><text x="110" y="304" text-anchor="middle" font-size="11.5" fill="#5b6676">look before you model</text>
+        </g>
+        <!-- column 2: demand model -->
+        <rect x="290" y="96" width="220" height="150" rx="12" fill="#eaf2fc" stroke="#1b64be" stroke-width="1.5"/>
+        <text x="400" y="128" text-anchor="middle" font-size="16" font-weight="700" fill="#142033">Drivers of sales</text>
+        <text x="400" y="150" text-anchor="middle" font-size="12.5" fill="#364253">the demand model, M0 to M4</text>
+        <text x="400" y="178" text-anchor="middle" font-size="12" fill="#5b6676">price effects (elasticities), holidays,</text>
+        <text x="400" y="195" text-anchor="middle" font-size="12" fill="#5b6676">competitors, stock: each with a</text>
+        <text x="400" y="212" text-anchor="middle" font-size="12" fill="#5b6676">95% interval</text>
+        <!-- column 3: decisions -->
+        <g font-size="13">
+          <rect x="600" y="62" width="170" height="66" rx="10" fill="#fff" stroke="#dfe4ea"/><text x="685" y="90" text-anchor="middle" font-weight="700" fill="#142033">What-if</text><text x="685" y="110" text-anchor="middle" font-size="11.5" fill="#5b6676">scenario vs no change</text>
+          <rect x="600" y="214" width="170" height="66" rx="10" fill="#fff" stroke="#dfe4ea"/><text x="685" y="242" text-anchor="middle" font-weight="700" fill="#142033">Best price</text><text x="685" y="262" text-anchor="middle" font-size="11.5" fill="#5b6676">max profit, guardrails</text>
+          <rect x="810" y="138" width="160" height="66" rx="10" fill="#fff" stroke="#dfe4ea"/><text x="890" y="166" text-anchor="middle" font-weight="700" fill="#142033">Excel + AI</text><text x="890" y="186" text-anchor="middle" font-size="11.5" fill="#5b6676">share and explain</text>
+        </g>
+        <!-- side tracks -->
+        <g font-size="12.5">
+          <rect x="290" y="20" width="220" height="52" rx="10" fill="#fff" stroke="#dfe4ea"/><text x="400" y="43" text-anchor="middle" font-weight="700" fill="#142033">Competitor forecast</text><text x="400" y="61" text-anchor="middle" font-size="11.5" fill="#5b6676">when will rivals discount?</text>
+          <rect x="290" y="270" width="104" height="70" rx="10" fill="#fff" stroke="#dfe4ea"/><text x="342" y="298" text-anchor="middle" font-weight="700" fill="#142033">Accuracy</text><text x="342" y="316" text-anchor="middle" font-size="11" fill="#5b6676">unseen weeks</text>
+          <rect x="406" y="270" width="104" height="70" rx="10" fill="#fff" stroke="#dfe4ea"/><text x="458" y="298" text-anchor="middle" font-weight="700" fill="#142033">Validation</text><text x="458" y="316" text-anchor="middle" font-size="11" fill="#5b6676">vs known truth</text>
+        </g>
+        <g stroke="#8a94a3" stroke-width="1.6" fill="none" marker-end="url(#arr)">
+          <path d="M210 170 L286 170"/>
+          <path d="M210 120 C250 110, 250 50, 286 46"/>
+          <path d="M210 230 C250 240, 300 250, 330 266"/>
+          <path d="M210 250 C260 262, 400 250, 446 266"/>
+          <path d="M510 150 C550 140, 560 100, 596 96"/>
+          <path d="M510 195 C550 205, 560 245, 596 247"/>
+          <path d="M770 96 C800 100, 800 150, 806 160"/>
+          <path d="M770 247 C800 243, 800 190, 806 184"/>
+          <path d="M510 46 C700 30, 870 60, 888 134"/>
+        </g>
+      </g>
+    </svg>
+    <div class="cap"><b>Read it left to right.</b> Data feeds the demand model (Drivers). What-if and
+    Best price are questions asked <i>of that model</i>, which is why you run Drivers first. The
+    competitor forecast, accuracy test and validation are separate analyses on the same data.</div>
+  </div>
+  <p>Slow steps (fitting models, the competitor forecast, the accuracy backtest, the validation
+  study) run as <b>background jobs</b> with a progress bar and a cancel button. Fast steps
+  (what-if, best price) answer instantly from the already-fitted model.</p>
+</section>
+
+<!-- ================================================================== SCREENS -->
+<section class="card" id="s-data">
+  <h2><span class="num">1</span>Data sources</h2>
+  <p class="sub">Where the numbers come from. Everything else works on the dataset you pick here.</p>
+  <figure class="shot"><img src="screenshots/01-data-simulate.png" alt="Data sources page, simulate tab" loading="lazy" title="Click to see the whole page"><figcaption>Simulate a market: you set the true behaviour, the app generates the history.</figcaption></figure>
+  <div class="screen-grid">
+    <div>
+      <h4>Simulate a market</h4>
+      <p>You choose the market's hidden truth: how many products and days, each category's true
+      price sensitivity (ε) and competitor sensitivity (κ), the price range, how many competitors
+      and whether they are <i>leaders</i> (discount ahead of holidays) or <i>followers</i> (copy
+      discounts days later), how often shelves run empty, and how much the shop sets prices in
+      reaction to demand. The default is 200 products over 730 days (2 years), about 146,000
+      rows, generated in under a second. The same seed always gives the same market.</p>
+      <h4>Upload your data</h4>
+      <p>CSV, TSV, TXT, XLSX or XLS. The only required table is your sales:
+      <code>date, product, units sold, price</code>. List price, stock, cost, competitor prices,
+      product names and categories each unlock more of the app. PriceLab guesses which column is
+      which, lets you correct it, asks for the currency, and shows a <b>validation report</b>
+      before anything is imported: missing values, negative sales, duplicates, gaps in dates, and
+      prices above the list price.</p>
+    </div>
+    <div>
+      <h4>Load the real sample</h4>
+      <p>300 product-store series of real daily grocery sales, 90 days long, with hourly sold-out
+      flags. Prices are published as a share of the list price (0.80 means 20% off), so the app
+      shows them that way rather than as lari.</p>
+      <h4>Graceful degradation</h4>
+      <p>Missing data switches features off instead of breaking. No competitor table: no
+      competitor effects and no competitor forecast. No stock: no sold-out correction. No cost:
+      no instrument (model M4), and Best price asks you to type a cost. Each gap is listed in a
+      note at the top of every page.</p>
+      <figure class="shot"><img src="screenshots/02-data-upload.png" alt="Upload flow with column mapping" loading="lazy" title="Click to see the whole page"><figcaption>Upload: column mapping, currency and validation report.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="card" id="s-overview">
+  <h2><span class="num">2</span>Overview</h2>
+  <p class="sub">Look at the data before trusting any model.</p>
+  <figure class="shot"><img src="screenshots/04-overview.png" alt="Overview page" loading="lazy" title="Click to see the whole page"><figcaption>Totals, histories and data quality for one dataset.</figcaption></figure>
+  <ul>
+    <li><b>Headline numbers:</b> total units and revenue, how often products are discounted and
+    how deep, how often they sold out, how often competitors were out of stock, and how far our
+    price usually sits from the cheapest competitor.</li>
+    <li><b>Price and sales history</b> for any product: our price, list price, competitor prices,
+    sold-out days and holidays on one time axis. On simulated data the hidden true demand is
+    drawn too, so you can <i>see</i> sales falling short of demand on sold-out days.</li>
+    <li><b>Category table</b> and the <b>data quality report</b>, plus plain-English notes such as
+    "no competitor data" or "history shorter than a year, so no yearly season".</li>
+  </ul>
+</section>
+
+<section class="card" id="s-drivers">
+  <h2><span class="num">3</span>Drivers of sales</h2>
+  <p class="sub">The heart of the app: <b>what moves sales, and by how much</b>. Click Run; it fits five models in a few seconds.</p>
+  <figure class="shot"><img src="screenshots/05-drivers.png" alt="Drivers page with forest plots" loading="lazy" title="Click to see the whole page"><figcaption>Each dot is an estimate, each whisker its 95% interval; diamonds are the simulator's true values.</figcaption></figure>
+  <h4>What you see</h4>
+  <ul>
+    <li><b>Own-price elasticity by category</b>, the most important chart. "−2.2 for TVs" means
+    <i>a 1% price cut raises TV sales by about 2.2%</i>. The dashed line at −1 matters: left of it,
+    cutting the price raises revenue. Explained in <a href="#m-elasticity">the maths section</a>.</li>
+    <li><b>Holiday and event lifts</b>: "+101% for Black Friday week" means twice the normal
+    sales <i>at the same price</i>. The model separates the holiday from the discounts that
+    happen during it.</li>
+    <li><b>Competitor price effect (κ)</b>: how much our sales rise when the cheapest competitor
+    raises their price by 1%.</li>
+    <li><b>Competitor stockouts and own stock</b>: the extra sales when every competitor is out
+    of stock, and a check that "our stock was low" has no false effect.</li>
+    <li><b>Models table</b>: five models, from naive to corrected, explained below. The toggle
+    switches between the <span class="pill">Corrected (M2 to M4)</span> and
+    <span class="pill">Naive (M0, M1)</span> views, so you can watch the naive ones go wrong.
+    What-if and Best price use the most complete model that fitted, marked
+    <span class="pill model">used for decisions</span>.</li>
+    <li><b>Every estimate</b> as a table: value, interval, standard error, p-value and, on
+    simulated data, the true value next to it.</li>
+  </ul>
+  <h4>The five models, a ladder of corrections</h4>
+  <table class="data">
+    <tr><th>Model</th><th>What it adds</th><th>The trap it fixes</th></tr>
+    <tr><td><span class="pill model">M0</span> Naive</td><td>Straight line through log sales vs log price, all products pooled</td><td>None: it exists to show the trap</td></tr>
+    <tr><td><span class="pill model">M1</span> Controlled</td><td>Count model, each product compared with itself, holidays, seasons, competitors</td><td>Products differ; discounts coincide with holidays</td></tr>
+    <tr><td><span class="pill model">M2</span> Stockout-corrected</td><td>Treats sold-out days as "demand was at least this"</td><td>Empty shelves hide demand</td></tr>
+    <tr><td><span class="pill model">M3</span> Shrunk</td><td>Pulls noisy category estimates toward the average</td><td>Small categories give jumpy estimates</td></tr>
+    <tr><td><span class="pill model">M4</span> Instrumented</td><td>Uses supplier-cost changes to isolate the price effect</td><td>The shop raises prices when demand is strong</td></tr>
+  </table>
+</section>
+
+<section class="card" id="s-whatif">
+  <h2><span class="num">4</span>What-if</h2>
+  <p class="sub">"What happens if I change the price?" Move a slider, get sales, revenue and profit against doing nothing.</p>
+  <figure class="shot"><img src="screenshots/06-what-if.png" alt="What-if page" loading="lazy" title="Click to see the whole page"><figcaption>A TV at ₾1,450 instead of ₾1,583, a competitor at ₾2,000, 9 units in stock, Valentine's Day added.</figcaption></figure>
+  <div class="screen-grid">
+    <div>
+      <h4>Inputs</h4>
+      <p>Our price (or discount), the cheapest competitor's price, the share of competitors out
+      of stock, our stock at the start, the length of the scenario (1 to 28 days), which holidays
+      fall in it, and the unit cost. Anything you don't touch keeps its latest value from the
+      data: that is the <b>baseline</b>, "no change".</p>
+    </div>
+    <div>
+      <h4>Outputs</h4>
+      <p>Expected sales, revenue and profit for both the baseline and your scenario, each with a
+      95% interval, and the <b>change</b> in percent, with its own interval. Also: demand
+      before the stock limit, and the chance of selling out. Warnings appear when you leave the
+      prices seen in the data, because the model is then extrapolating.</p>
+    </div>
+  </div>
+  <div class="callout idea"><span class="tag">How to read the change</span>
+  <p>"+15.9% sales (+11.8% to +20.7%)" means: our best estimate is +15.9%, and given what the data
+  can tell us, the true change is very likely between +11.8% and +20.7%. The range of the
+  <i>change</i> is much narrower than the ranges of the two levels. That's deliberate, and
+  <a href="#m-whatif">explained below</a>.</p></div>
+</section>
+
+<section class="card" id="s-best">
+  <h2><span class="num">5</span>Best price</h2>
+  <p class="sub">"Which price earns the most profit?" For one product, or a whole category at once.</p>
+  <figure class="shot"><img src="screenshots/07-best-price.png" alt="Best price page with profit curve" loading="lazy" title="Click to see the whole page"><figcaption>The profit curve with its 95% band, the green near-optimal zone, and the closed-form check on the right.</figcaption></figure>
+  <ul>
+    <li><b>Recommended price</b> with its range, today's price, expected profit at both, and the
+    <b>profit gain</b>.</li>
+    <li><b>Guardrails</b> you control: never move the price more than ±20% (default) from today's,
+    never price below cost plus a minimum margin, and a horizon of 1 to 28 days.</li>
+    <li><b>The profit curve:</b> expected profit at every allowed price, with a 95% band. Grey zones
+    are prices the data never showed, so treat those parts with care.</li>
+    <li><b>The green near-optimal zone:</b> every price that earns within 1% of the best. A wide
+    green zone says <i>the exact price hardly matters</i>, which is common and is
+    <a href="#m-best">explained below</a>.</li>
+    <li><b>Closed-form check:</b> the textbook formula <i class="v">p* = c·ε/(1+ε)</i> computed next to
+    the numerical answer, so you can see they agree when the textbook assumptions hold.</li>
+    <li><b>Category table:</b> a recommendation for every product in a category in about 3
+    seconds, with warnings condensed. Data without costs (like the real sample) can assume a cost
+    as a share of the list price.</li>
+  </ul>
+</section>
+
+<section class="card" id="s-comp">
+  <h2><span class="num">6</span>Competitor forecast</h2>
+  <p class="sub">"When will competitors discount?" Needs competitor prices in the data.</p>
+  <figure class="shot"><img src="screenshots/08-competitor-forecast.png" alt="Competitor forecast page" loading="lazy" title="Click to see the whole page"><figcaption>The heatmap: chance that each rival discounts each category in each coming week.</figcaption></figure>
+  <ul>
+    <li><b>Discount outlook:</b> for each competitor × category × coming week, the chance they
+    sell at least one product of the category at least 20% below list price. A switch shows the
+    expected depth of the discount instead.</li>
+    <li><b>What drives their discounts:</b> a regression of discount depth on holiday timing,
+    rivals' discounts last week, their own last discount, our discount and their stock. This is
+    how the app tells <i>leaders</i> (discount 2 weeks before holidays) from <i>followers</i>
+    (copy rivals a week later).</li>
+    <li><b>Backtest:</b> the forecast made on the last 12 weeks, as if live, against two simple
+    baselines, scored by AUC and Brier score, with a calibration chart ("when it says 30%, does it
+    happen 30% of the time?").</li>
+  </ul>
+</section>
+
+<section class="card" id="s-acc">
+  <h2><span class="num">7</span>Accuracy</h2>
+  <p class="sub">"How good are the forecasts?" Measured on the last weeks of data, which the models never saw.</p>
+  <figure class="shot"><img src="screenshots/09-accuracy.png" alt="Accuracy page" loading="lazy" title="Click to see the whole page"><figcaption>Three forecasters on the held-out weeks: a simple baseline, the demand model and LightGBM.</figcaption></figure>
+  <p>The app hides the last 8 weeks (shortened automatically for short histories), refits every
+  model on the earlier data, forecasts each product-day of the hidden weeks, and compares with
+  what really sold. It shows the error (WAPE, see <a href="#m-acc">the maths</a>), the bias, how
+  often the 80% and 95% ranges contained the truth, actual vs forecast totals per day, and which
+  inputs mattered most to LightGBM.</p>
+  <div class="callout warn"><span class="tag">Don't misread the headline number</span>
+  <p>The page scores <b>one product on one day</b>, which is mostly luck: a product averaging 2.5
+  sales a day sells 0 one day and 5 the next. Even a forecast that knows the true demand scores
+  56% there. Added up to the totals you plan with, the same forecasts are far tighter: on the
+  simulated market the demand model is off by <b>5%</b> for a category's week and <b>3.5%</b> for
+  the whole shop's week. See <a href="#results">the results</a>.</p></div>
+</section>
+
+<section class="card" id="s-val">
+  <h2><span class="num">8</span>Validation <span class="pill">simulated data only</span></h2>
+  <p class="sub">"Does the maths actually work?" Only possible where the truth is known.</p>
+  <figure class="shot"><img src="screenshots/10-validation.png" alt="Validation page" loading="lazy" title="Click to see the whole page"><figcaption>Every estimate against its true value, then the Monte Carlo study.</figcaption></figure>
+  <p>Two parts. <b>Truth vs estimate</b> puts every model's estimate next to the simulator's true
+  value for this one market. The <b>Monte Carlo study</b> then generates many fresh markets
+  (100 per scenario), refits every model on each, and measures two things per model:
+  <b>bias</b> (is it aimed at the truth on average?) and <b>coverage</b> (do its 95% intervals
+  contain the truth 95% of the time?). The scenarios are built to fool specific models, and the
+  page checks that the right models pass and the naive ones visibly fail.
+  <a href="#m-mc">Details below</a>.</p>
+</section>
+
+<section class="card" id="s-share">
+  <h2><span class="num">9</span>Excel export, Explain with AI, and jobs</h2>
+  <div class="two">
+    <div>
+      <h4>Excel export</h4>
+      <p>One workbook with a sheet per result (summary, drivers, best prices, forecasts,
+      accuracy and more). Numbers are real numbers, money is formatted in the data's currency,
+      dates are real dates, so you can keep calculating in Excel.</p>
+      <h4>Jobs menu</h4>
+      <p>Top right. Running and finished analyses with progress, run time and a cancel button. If
+      a run fails or is cancelled, the page keeps showing the last good result and says so.</p>
+    </div>
+    <div>
+      <h4>Explain with AI <span class="pill">optional</span></h4>
+      <p>On Drivers, Best price, Competitor forecast and Accuracy. Claude reads a compact,
+      numbers-only summary of the page (never your raw data) and writes a 180-200 word reading in
+      English or Georgian: what matters, how sure we are, what to be careful about. It never
+      computes a number itself. About $0.04 per explanation, shown before you click, with a hard
+      spending cap per session; repeats are free from a cache.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================== MATHS -->
+<section class="card" id="m-elasticity">
+  <div class="eyebrow">The maths, and why this method</div>
+  <h2>Elasticity: the one number to understand</h2>
+  <p>Almost everything in PriceLab revolves around the <b>price elasticity</b> ε (epsilon):</p>
+  <div class="formula">ε = (% change in sales) ÷ (% change in price)
+    <span class="note">Example: ε = −2 for TVs. Cut the price 1% and TV sales rise about 2%. Raise it 10% and sales fall about 19% (0.9<sup>−2</sup> ≈ 1.23 the other way round: compounding, not exactly 20%).</span></div>
+  <ul>
+    <li><b>ε below −1</b> (say −2): sales react more than the price moves. A cut raises revenue.</li>
+    <li><b>ε between −1 and 0</b> (say −0.5): sales barely react. A cut <i>loses</i> revenue.</li>
+    <li>The <b>competitor elasticity κ</b> (kappa) is the same idea for the competitor's price,
+    and is positive: when they get more expensive, we sell more.</li>
+  </ul>
+  <div class="callout idea"><span class="tag">Why a percentage and not "units per lari"?</span>
+  <p>A ₾10 cut means a lot on a ₾40 kettle and nothing on a ₾2,500 TV. Percentages make
+  products of any price comparable, so one number can describe a whole category. It also falls
+  straight out of the model: in a model of <i>log</i> sales on <i>log</i> price, the coefficient
+  <i>is</i> the elasticity.</p></div>
+</section>
+
+<section class="card" id="m-glm">
+  <h2>The demand model: a negative-binomial regression</h2>
+  <p><b>The problem.</b> Daily sales of one product are small whole numbers (0, 1, 3, 0, 2…), often
+  zero, and they bounce around a lot. We need a model that predicts the <i>average</i> sales on a
+  day from the price and everything else, and says how sure it is.</p>
+  <p><b>The method.</b> The expected sales μ (mu) of product <i>i</i> on day <i>t</i> are</p>
+  <div class="formula">log μ<sub>it</sub> = α<sub>i</sub> + ε<sub>c</sub>·log(price<sub>it</sub>) + κ<sub>c</sub>·log(competitor price<sub>it</sub>) + Σ<sub>e</sub> h<sub>e</sub>·event<sub>e</sub>(t) + season + weekday + stock terms
+    <span class="note">α<sub>i</sub>: the product's own base level · ε<sub>c</sub>, κ<sub>c</sub>: one elasticity per category · h<sub>e</sub>: holiday lifts. Actual sales then scatter around μ by a negative binomial distribution, whose variance is μ + μ²/θ.</span></div>
+  <p>Because everything sits inside a logarithm, every effect is <b>multiplicative</b>: Black
+  Friday multiplies sales by e<sup>h</sup> (h = 0.70 gives ×2.0, "+101%"), whatever the price. That
+  is how shops behave: a holiday doubles sales of cheap and expensive items alike. The model is
+  fitted by <b>maximum likelihood</b>: find the parameters under which the observed sales are
+  most probable. That's done with Newton's method, about 6 seconds for 146,000 rows.</p>
+  <div class="why"><div class="head">Why this and not something else?</div><table>
+    <tr><td>Ordinary least squares on log(sales)</td><td>The classic first attempt (it is model M0). It breaks on zeros, because log(0) is undefined and the usual patch log(1+sales) bends the answer. It assumes every day is equally noisy, but busy days are noisier. And it predicts the average of the <i>log</i>, which converts back into a biased forecast in units (e<sup>average log</sup> ≠ average).</td></tr>
+    <tr><td>Poisson regression</td><td>Handles counts and zeros properly, but forces variance = mean. Real sales are burstier than that (a busload of customers, a viral post), so Poisson's intervals come out too narrow: it would claim certainty it doesn't have.</td></tr>
+    <tr class="chosen"><td>Negative binomial (chosen)</td><td>A Poisson whose rate itself wobbles. One extra parameter θ lets the data decide how bursty sales are. Same easy interpretation, honest intervals. In the simulator it is also the true shape, which the tests use.</td></tr>
+    <tr><td>Machine learning (gradient-boosted trees)</td><td>Often forecasts well, and PriceLab uses LightGBM as a benchmark on the Accuracy page. But trees give no single price-effect number with an interval, can't tell cause from coincidence, and behave badly at prices outside the data. A pricing decision needs "what if <i>I</i> change the price", so the main model must be one whose price coefficient means something.</td></tr>
+  </table></div>
+</section>
+
+<section class="card" id="m-fe">
+  <h2>Comparing each product with itself (fixed effects)</h2>
+  <p><b>The problem.</b> Cheap kettles sell many units; expensive TVs sell few. A model pooling all
+  products (M0) sees "high price, low sales" across products and calls it a price effect. But
+  it's just that TVs and kettles are different products.</p>
+  <p><b>The method.</b> Every product gets its own base level α<sub>i</sub> (200 products means
+  200 extra parameters). The price effect is then learned only from <i>changes in a product's own
+  price over time</i>: did this TV sell more in the weeks it was cheaper?</p>
+  <div class="why"><div class="head">Why this and not something else?</div><table>
+    <tr><td>Pool everything (no product effects)</td><td>Confuses "expensive products sell less" with "raising a price sells less". In the validation study M0 is off by about 80%.</td></tr>
+    <tr><td>Random effects (product levels drawn from a bell curve)</td><td>Cheaper to fit, but assumes a product's popularity is unrelated to its price. That is false here: cheap items sell more, and that's exactly the confusion to remove.</td></tr>
+    <tr class="chosen"><td>Fixed effects (chosen)</td><td>No assumption about how popularity relates to price. The cost is 200 extra parameters, which the fitting code handles in milliseconds by exploiting the structure (each row touches exactly one product: a Schur-complement trick).</td></tr>
+  </table></div>
+</section>
+
+<section class="card" id="m-controls">
+  <h2>Holidays, seasons and competitors (controls)</h2>
+  <p><b>The problem: omitted-variable bias.</b> Shops discount <i>during</i> Black Friday. If the
+  model doesn't know about Black Friday, it sees "discount → huge sales" and credits the
+  discount with the holiday's effect, making customers look far more price-sensitive than they
+  are. The same goes for seasons (air conditioners in July) and competitors (rivals' sales).</p>
+  <p><b>The method.</b> The model gets the other causes as inputs, so the price effect is measured
+  <i>holding them fixed</i>:</p>
+  <ul>
+    <li><b>Events with a build-up ramp.</b> Shoppers start buying before Black Friday, so the
+    event input is 1 on the day, rises linearly over the 7 days before it (3 for Valentine's
+    Day), and is 0 otherwise. One lift per event covers the whole profile. A Georgian retail
+    calendar is built in (New Year, Orthodox Christmas, Easter, Giorgoba and others).</li>
+    <li><b>Yearly season</b>, per category, as two smooth waves:
+    sin(2πt/365), cos(2πt/365), sin(4πt/365), cos(4πt/365). Only with at least a year of data.</li>
+    <li><b>Day of week</b>, the <b>cheapest competitor's price</b>, the <b>share of competitors out
+    of stock</b>, and a <b>low-own-stock flag</b>.</li>
+  </ul>
+  <div class="why"><div class="head">Why this and not something else?</div><table>
+    <tr><td>Month dummies for season</td><td>11 parameters per category, jumpy at month boundaries. Two sine/cosine pairs (4 parameters) give a smooth yearly cycle that can peak any time of year.</td></tr>
+    <tr><td>A 0/1 flag per holiday</td><td>Misses the pre-holiday rush and wrongly credits it to the discounts that start early.</td></tr>
+    <tr class="chosen"><td>Controls with build-up (chosen)</td><td>Few parameters, matches how demand ramps up. In the simulator the true Black Friday lift is 0.70; the corrected models recover 0.69 (coverage 94%).</td></tr>
+  </table></div>
+</section>
+
+<section class="card" id="m-censor">
+  <h2>Sold-out days: the censored likelihood (model M2)</h2>
+  <p><b>The problem.</b> On a day the shelf ran empty, sales equal the stock, not the demand. Ten
+  customers wanted the TV, six were in stock, the data says "6". Recorded sales <i>hide</i> demand,
+  exactly on the busiest days.</p>
+  <div class="figure">
+    <svg id="censorChart" viewBox="0 0 900 300" role="img" aria-labelledby="cenTitle"><title id="cenTitle">Illustration: demand versus recorded sales when stock caps sales at 9 units.</title></svg>
+    <div class="cap"><span class="tag-illus">Illustration</span><b>Demand vs what the data records.</b> Bars are recorded sales; the line is
+    true demand; the dashed line is the stock. On sold-out days (marked) the bar stops at the
+    stock however high demand was. Made-up numbers, for explanation only.</div>
+  </div>
+  <p><b>The method.</b> For a normal day, the likelihood uses "the probability of selling exactly
+  <i>y</i>". For a sold-out day it uses what we actually know: "the probability that demand was
+  <i>at least</i> <i>y</i>".</p>
+  <div class="formula">normal day: P(D = y) &nbsp;&nbsp;&nbsp; sold-out day: P(D ≥ y) = I<sub>x</sub>(y, θ), &nbsp; x = μ/(θ+μ)
+    <span class="note">I is the regularised incomplete beta function, a standard way to compute the negative binomial's upper tail. Its derivatives have closed forms, so fitting stays fast and exact.</span></div>
+  <div class="why"><div class="head">Why this and not something else?</div><table>
+    <tr><td>Ignore it (treat sales as demand), model M1</td><td>Busy days look quieter than they were, so holidays and discounts look weaker. In the validation study M1 finds a Black Friday lift of 0.39 instead of 0.70 (0% coverage), and "finds" that low stock cuts sales by 17%, an effect that doesn't exist.</td></tr>
+    <tr><td>Drop the sold-out days</td><td>Throws away precisely the high-demand days, which biases the model the same way (selection bias).</td></tr>
+    <tr><td>Guess the missing demand (imputation)</td><td>Needs a model of demand to fill the gaps, which is the thing we are estimating, and then treats the guesses as real data, so intervals come out too narrow.</td></tr>
+    <tr class="chosen"><td>Censored likelihood (chosen)</td><td>Uses exactly the information we have ("at least 6") and nothing more. This is the count-data version of the Tobit model economists use for censored data. Validation: elasticity bias 1.2%, coverage 92.3%, against 13.6% and 69.7% for M1.</td></tr>
+  </table></div>
+</section>
+
+<section class="card" id="m-shrink">
+  <h2>Borrowing strength across categories (model M3)</h2>
+  <p><b>The problem.</b> Each category gets its own elasticity. A category with few products or
+  few price changes gives a noisy estimate: it might say −3.4 when the truth is −2.5, just by
+  luck.</p>
+  <div class="figure">
+    <svg id="shrinkChart" viewBox="0 0 900 312" role="img" aria-labelledby="shTitle"><title id="shTitle">Illustration: noisy category estimates are pulled toward the average more than precise ones.</title></svg>
+    <div class="cap"><span class="tag-illus">Illustration</span><b>Shrinkage.</b> Hollow dots are each category's own estimate, with
+    whiskers for its uncertainty. Filled dots are after shrinkage. Wide whiskers (noisy) move a
+    lot toward the dashed average; narrow ones barely move.</div>
+  </div>
+  <p><b>The method: empirical Bayes.</b> Assume the categories' true elasticities are themselves
+  spread around a common average. The data tells us how big that spread τ is
+  (DerSimonian-Laird estimator). Each category's estimate y<sub>c</sub>, with uncertainty
+  s<sub>c</sub>, is then pulled toward the average μ by a share B<sub>c</sub>:</p>
+  <div class="formula">ε̃<sub>c</sub> = (1 − B<sub>c</sub>)·y<sub>c</sub> + B<sub>c</sub>·μ, &nbsp;&nbsp; B<sub>c</sub> = s<sub>c</sub>² / (s<sub>c</sub>² + τ²)
+    <span class="note">Noisy estimate (big s) or categories that are truly alike (small τ): a big pull. Precise estimate or very different categories: almost none. Morris's correction widens the intervals for having estimated μ and τ from the same data.</span></div>
+  <div class="why"><div class="head">Why this and not something else?</div><table>
+    <tr><td>Separate estimates per category</td><td>Unbiased but noisy. A small category can produce an absurd number that drives a bad price.</td></tr>
+    <tr><td>One elasticity for everything</td><td>Stable but wrong: phones and fridges really do differ.</td></tr>
+    <tr><td>A full Bayesian hierarchical model (MCMC sampling)</td><td>The gold standard in theory, but it takes minutes instead of milliseconds, needs priors that must be defended, and brings heavy dependencies. With six categories, empirical Bayes plus Morris's correction gives nearly the same answer.</td></tr>
+    <tr class="chosen"><td>Empirical-Bayes shrinkage (chosen)</td><td>The data picks the amount of pooling. A small bias for extreme categories buys a smaller average error. On 60-product test markets the pull is 5-50%; on the default 200-product market only 1-3%, because there is plenty of data.</td></tr>
+  </table></div>
+</section>
+
+<section class="card" id="m-iv">
+  <h2>Prices that react to demand: the instrument (model M4)</h2>
+  <p><b>The problem: endogeneity.</b> A shop that sees strong demand raises prices; weak demand, it
+  cuts. So high prices tend to occur on strong days. The data then shows "high price, still good
+  sales", and the model concludes customers barely care about price. That isn't a lack of
+  data: the "strength of demand" that drives both is <b>never recorded</b>, so no control can fix
+  it.</p>
+  <div class="figure">
+    <svg viewBox="0 0 900 250" role="img" aria-labelledby="ivTitle">
+      <title id="ivTitle">Causal diagram: supplier cost affects our price, which affects sales; a hidden demand shock affects both price and sales.</title>
+      <defs><marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#364253"/></marker>
+      <marker id="arr3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f47230"/></marker></defs>
+      <g font-family="Segoe UI, system-ui, sans-serif" font-size="15">
+        <rect x="40" y="150" width="170" height="56" rx="10" fill="#e7f7ea" stroke="#00b894"/><text x="125" y="176" text-anchor="middle" font-weight="700" fill="#142033">Supplier cost</text><text x="125" y="195" text-anchor="middle" font-size="12" fill="#364253">the instrument</text>
+        <rect x="340" y="150" width="170" height="56" rx="10" fill="#fff" stroke="#364253"/><text x="425" y="183" text-anchor="middle" font-weight="700" fill="#142033">Our price</text>
+        <rect x="660" y="150" width="170" height="56" rx="10" fill="#fff" stroke="#364253"/><text x="745" y="183" text-anchor="middle" font-weight="700" fill="#142033">Sales</text>
+        <rect x="500" y="22" width="200" height="56" rx="10" fill="#fff6ee" stroke="#f47230" stroke-dasharray="5 4"/><text x="600" y="47" text-anchor="middle" font-weight="700" fill="#142033">Hidden demand shock</text><text x="600" y="66" text-anchor="middle" font-size="12" fill="#364253">never in the data</text>
+        <g stroke="#364253" stroke-width="2" fill="none"><path d="M210 178 L334 178" marker-end="url(#arr2)"/><path d="M510 178 L654 178" marker-end="url(#arr2)"/></g>
+        <g stroke="#f47230" stroke-width="2" fill="none" stroke-dasharray="6 4"><path d="M540 78 L455 146" marker-end="url(#arr3)"/><path d="M660 78 L725 146" marker-end="url(#arr3)"/></g>
+        <text x="272" y="168" text-anchor="middle" font-size="12" fill="#5b6676">moves price</text>
+        <text x="582" y="168" text-anchor="middle" font-size="12" fill="#5b6676">the effect we want (ε)</text>
+        <text x="455" y="108" text-anchor="end" font-size="12" fill="#b35418">shop reacts</text>
+        <text x="712" y="108" font-size="12" fill="#b35418">customers buy more</text>
+        <text x="125" y="232" text-anchor="middle" font-size="12" fill="#5b6676">no arrow to sales or to the shock</text>
+      </g>
+    </svg>
+    <div class="cap"><b>The trick.</b> Supplier cost changes move our price but have no other route to
+    sales: customers don't know or care what we paid. Price movements <i>caused by cost</i> are
+    therefore "clean", like a randomised experiment the supplier runs for us.</div>
+  </div>
+  <p><b>The method: a control function in two stages.</b></p>
+  <ol class="steps">
+    <li><b>First stage.</b> Explain our price by cost and all the other inputs:
+    log price = π·log cost + … + v. The leftover <i>v</i> is the part of today's price that cost
+    can't explain: it contains the shop's reaction to the hidden shock.</li>
+    <li><b>Second stage.</b> Fit the demand model (with the sold-out correction) with <i>v</i> added as
+    an extra input. Holding <i>v</i> fixed, the remaining price variation comes only from cost,
+    so the price coefficient is clean. A positive weight on <i>v</i> is itself evidence that the
+    shop priced up into strong demand.</li>
+  </ol>
+  <p>The app checks the instrument is strong (an F statistic above 10). On the default simulated
+  market F ≈ 7,100, and a 10% cost rise moves our price by 8.1%. The intervals are corrected
+  for the first stage being estimated too (Murphy-Topel), otherwise they'd be too narrow.</p>
+  <div class="why"><div class="head">Why this and not something else?</div><table>
+    <tr><td>Add more controls</td><td>Can't work: the demand shock that drives prices is unobserved by definition.</td></tr>
+    <tr><td>Price experiments (A/B tests)</td><td>The best evidence in principle, but they cost real money, take weeks, and don't exist in historical data. The instrument extracts the "natural experiments" already in the history.</td></tr>
+    <tr><td>Two-stage least squares (the textbook IV)</td><td>Built for straight-line models. Ours is a count model with a censored likelihood; plugging predicted prices into a non-linear model gives biased answers.</td></tr>
+    <tr class="chosen"><td>Control function (chosen)</td><td>The standard approach for non-linear models (Rivers-Vuong; Petrin-Train). It combines with the sold-out correction in one likelihood. Validation: when prices react to demand, M4 has 0.9% bias and 94.5% coverage; M2 without the instrument has 20.3% and 49.8%.</td></tr>
+    <tr><td>Bootstrap for the intervals</td><td>Would need hundreds of refits for every analysis (and thousands inside the validation study). Murphy-Topel's correction is exact to first order and takes milliseconds.</td></tr>
+  </table></div>
+  <div class="callout warn"><span class="tag">The assumption, stated plainly</span>
+  <p>Cost changes must be unrelated to demand shocks. True in the simulator by construction; on real
+  data it has to be argued (a supplier raising prices <i>because</i> the product is in demand
+  would break it). M4 needs a cost column that varies; without one the app uses M2.</p></div>
+</section>
+
+<section class="card" id="m-se">
+  <h2>How sure are we? Standard errors and 95% intervals</h2>
+  <p>Every number comes with a <b>95% interval</b>: a range built so that, across many datasets,
+  it contains the true value 95% of the time. Getting that "95%" honest is harder than it looks.</p>
+  <ul>
+    <li><b>Clustered by product.</b> Days of the same product aren't independent: a good week is
+    followed by another good week. Treating 146,000 rows as 146,000 independent facts would make
+    the model wildly overconfident. The "sandwich" estimator groups the evidence by product,
+    and uses t critical values with (products − 1) degrees of freedom, because a category may
+    have only about 10 products.</li>
+    <li><b>Each product's own level.</b> Its uncertainty is estimated from its own daily history,
+    with a Newey-West (HAC) estimator that allows for good days to cluster, plus a
+    <b>fixed-b correction</b> (Kiefer-Vogelsang), because that estimate is itself slightly too small
+    and noisy. Measured over 20 simulated markets, the 95% intervals on predicted sales levels
+    contain the truth <b>94.4%</b> of the time.</li>
+  </ul>
+  <div class="why"><div class="head">Why this and not something else?</div><table>
+    <tr><td>Textbook standard errors (rows independent)</td><td>Far too narrow when days are related; the intervals would contain the truth much less than 95% of the time.</td></tr>
+    <tr><td>Bootstrap by refitting</td><td>Valid, but means refitting the model hundreds of times per analysis. The sandwich gives the same protection from one fit.</td></tr>
+    <tr class="chosen"><td>Cluster-robust sandwich, t values, HAC with fixed-b (chosen)</td><td>Fast, honest, and checked by simulation: the elasticity intervals cover 92-96% across the validation scenarios.</td></tr>
+  </table></div>
+</section>
+
+<section class="card" id="m-mc">
+  <h2>Proving it works: the Monte Carlo study</h2>
+  <p><b>The problem.</b> On real data nobody knows the true elasticity, so a method can be wrong
+  and look fine. One simulated market isn't enough either: it could be right by luck.</p>
+  <p><b>The method.</b> Three scenarios, each built to fool specific models: <b>stockouts hide
+  demand</b>, <b>prices react to demand</b>, and <b>both at once</b>. Each one generates 100 fresh
+  markets of 60 products × 365 days and refits every model on every market. Then, per model:</p>
+  <div class="formula">bias = average(estimate − truth) / |truth| &nbsp;&nbsp;&nbsp; coverage = share of markets whose 95% interval contains the truth
+    <span class="note">Pass rule: a model theory says should work must have bias ≤ 5% and coverage between 90% and 98%. A model built to fail must be visibly biased (bias ≥ 10% or coverage ≤ 80%), which proves the test can catch failure.</span></div>
+  <table class="data">
+    <tr><th>Scenario</th><th>Model</th><th class="r">Bias</th><th class="r">Coverage of 95% intervals</th></tr>
+    <tr><td>Stockouts hide demand</td><td>M1 (reads sales as demand)</td><td class="r">13.6%</td><td class="r">69.7%</td></tr>
+    <tr class="hi"><td>Stockouts hide demand</td><td>M2 (sold-out correction)</td><td class="r">1.2%</td><td class="r">92.3%</td></tr>
+    <tr><td>Prices react to demand</td><td>M2</td><td class="r">20.3%</td><td class="r">49.8%</td></tr>
+    <tr class="hi"><td>Prices react to demand</td><td>M4 (instrument)</td><td class="r">0.9%</td><td class="r">94.5%</td></tr>
+    <tr><td>Both at once</td><td>M0 (naive)</td><td class="r">79.5%</td><td class="r">0.0%</td></tr>
+    <tr class="hi"><td>Both at once</td><td>M4</td><td class="r">1.5%</td><td class="r">95.8%</td></tr>
+  </table>
+  <p><b>All 15 checks passed.</b> Each correction fixes exactly the trap it was built for, and the
+  naive models fail exactly where theory says they should.</p>
+  <div class="callout game"><span class="tag">Same idea as testing RTP</span>
+  <p>Bias is "is the payout right on average?"; coverage is "are the confidence bands the right
+  width?". A method can be unbiased with bands far too narrow, and then it is confidently wrong
+  a lot of the time. That's why both are checked.</p></div>
+</section>
+
+<section class="card" id="m-whatif">
+  <h2>The what-if engine</h2>
+  <p><b>The problem.</b> Turn the fitted model into "expected sales, revenue and profit over the
+  next 7 days at this price, with this stock", plus an honest range and a fair comparison with
+  doing nothing.</p>
+  <ol class="steps">
+    <li><b>Add up the days.</b> The model gives expected demand per day; the week's total demand is
+    approximated by one negative binomial with the same mean and variance ("moment matching").</li>
+    <li><b>Apply the stock limit.</b> You can't sell more than you have: expected sales =
+    E[min(demand, stock)], computed exactly from the distribution. Also the chance of selling out,
+    P(demand &gt; stock).</li>
+    <li><b>Revenue and profit</b> = price × sales and (price − cost) × sales.</li>
+    <li><b>Uncertainty by parametric bootstrap.</b> Draw 500 plausible parameter sets from the
+    model's estimates and their uncertainty, recompute everything for each, and report the middle
+    95% of the results.</li>
+    <li><b>Paired changes.</b> Scenario and baseline are computed with the <i>same</i> 500 draws, and
+    the change is taken draw by draw.</li>
+  </ol>
+  <div class="why"><div class="head">Why this and not something else?</div><table>
+    <tr><td>Simulate sales day by day (Monte Carlo)</td><td>Noisy and slow; the closed form for E[min(D, stock)] is exact and instant.</td></tr>
+    <tr><td>Delta method for the intervals</td><td>Needs a derivative for every output and assumes symmetric ranges; profit near a stock limit is neither smooth nor symmetric.</td></tr>
+    <tr><td>Bootstrap by refitting the model</td><td>500 refits per slider move is far too slow. Drawing parameters from the fitted model gives the answer in a fraction of a second.</td></tr>
+    <tr><td>Compare two separate intervals</td><td>Both levels share the same uncertainty about the product's base demand, which says nothing about the <i>change</i>. Separate intervals make a −10% price change look about 3× more uncertain than it is.</td></tr>
+    <tr class="chosen"><td>Parametric bootstrap with paired draws (chosen)</td><td>Fast, handles anything non-linear, and the shared uncertainty cancels in the change. A "no change" scenario gives exactly 0 in every draw.</td></tr>
+  </table></div>
+</section>
+
+<section class="card" id="m-best">
+  <h2>Finding the best price</h2>
+  <p><b>The problem.</b> Find the price that maximises profit over the coming days:</p>
+  <div class="formula">profit(p) = (p − c) × E[sales at price p] &nbsp;&nbsp; within &nbsp; [ max(c·(1+margin), p₀·(1−20%)), &nbsp; p₀·(1+20%) ]
+    <span class="note">c: unit cost · p₀: today's price · the bracket is the guardrail: never below cost (plus a margin you choose), never more than ±20% from today's price.</span></div>
+  <h4>The textbook answer</h4>
+  <p>If demand has a constant elasticity, E[sales] = A·p<sup>ε</sup>. Setting the derivative of
+  profit to zero gives a famous rule:</p>
+  <div class="formula">p* = c · ε / (1 + ε) &nbsp;&nbsp;&nbsp; equivalently &nbsp; (p* − c) / p* = −1/ε
+    <span class="note">With ε = −2 the best price is twice the cost (a 50% margin); with ε = −3, 1.5× the cost. It only exists when ε &lt; −1: otherwise raising the price always adds profit, and the app stops at the guardrail and says so.</span></div>
+  <h4>What the app actually does</h4>
+  <p>Real demand has stock limits, holidays and competitors, so the textbook formula is only shown
+  as a check. The optimiser evaluates profit on a fine grid of 81 prices, refines the best point
+  with Brent's method (a robust one-dimensional search), and repeats the grid search for each
+  bootstrap draw. The 2.5% and 97.5% points of those per-draw optima give the
+  <b>recommended range</b>. Where the textbook assumptions hold, the two answers agree to within
+  0.000002%.</p>
+  <h4>Why the price can be uncertain while the profit isn't: the flat peak</h4>
+  <div class="figure">
+    <svg id="flatChart" viewBox="0 0 900 330" role="img" aria-labelledby="flTitle"><title id="flTitle">Profit as a share of the maximum, against price relative to the best price, for elasticities −1.5 and −3.</title></svg>
+    <div class="cap"><b>Profit near its peak</b>, computed from the formula below, for two elasticities.
+    The green band is "within 1% of the best profit". With ε = −1.5 any price from about 86% to
+    118% of the best earns within 1% of it; with ε = −3 only about 95% to 106% does.</div>
+  </div>
+  <p>At the top of a hill the ground is flat. Write a price as p = p*·e<sup>u</sup> (u is about the
+  percentage error). For constant elasticity the profit you give up is approximately</p>
+  <div class="formula">profit lost ≈ ½ · ε(1+ε) · u²
+    <span class="note">Quadratic in the error, so small errors cost almost nothing. And it is <i>smallest</i> exactly where the price is hardest to pin down: near ε = −1, where p* = cε/(1+ε) swings wildly with ε.</span></div>
+  <p>That is why the page shows the <b>near-optimal range</b> (every price within 1% of the best)
+  and warns when the elasticity is near −1. Measured on the simulator, the worst price miss
+  (air conditioners, 17% below the true best price) gave up only <b>1.6%</b> of profit; on average
+  0.4%.</p>
+  <div class="why"><div class="head">Why this and not something else?</div><table>
+    <tr><td>Use the textbook formula only</td><td>Breaks as soon as stock is limited, holidays fall in the window or demand isn't constant-elastic. Kept as a visible check.</td></tr>
+    <tr><td>Gradient-based optimisation</td><td>Can get stuck or jump when a stock limit puts a kink in the curve. A grid can't miss the best region, and Brent refines it precisely.</td></tr>
+    <tr><td>No guardrails</td><td>A model fitted on prices between ₾1,475 and ₾2,470 knows nothing about ₾900 or ₾4,000. Guardrails keep recommendations near the evidence, and grey zones show where the curve is extrapolating.</td></tr>
+    <tr class="chosen"><td>Grid + Brent + bootstrap ranges + near-optimal zone (chosen)</td><td>Robust, exact where the theory applies, honest about uncertainty, and it tells you when the exact price doesn't matter.</td></tr>
+  </table></div>
+</section>
+
+<section class="card" id="m-acc">
+  <h2>Testing forecasts: the accuracy backtest</h2>
+  <div class="figure">
+    <svg id="splitChart" viewBox="0 0 900 190" role="img" aria-labelledby="spTitle"><title id="spTitle">A time split keeps the test weeks after the training data; a random split mixes them.</title></svg>
+    <div class="cap"><span class="tag-illus">Illustration</span><b>Time split vs random split.</b> In a random split the model trains on days
+    <i>after</i> the ones it is tested on, so it "knows the future" and looks better than it will
+    be in real use.</div>
+  </div>
+  <ul>
+    <li><b>Time split.</b> Train on everything before the last 8 weeks, forecast those weeks, compare.</li>
+    <li><b>Three forecasters.</b> A <b>seasonal-naive baseline</b> (same weekday last year, or last
+    week when there is no year of history), the <b>demand model</b>, and <b>LightGBM</b>
+    (gradient-boosted decision trees with a Poisson objective, the usual winner of forecasting
+    competitions). A model that can't beat the naive baseline is useless.</li>
+    <li><b>WAPE</b>, weighted absolute percentage error: total absolute error ÷ total sales.</li>
+    <li><b>Interval coverage, done right for counts.</b> Sales are whole numbers, so an "80%" range
+    with whole-number edges can't hold exactly 80%. Boundary values count partially (a
+    probability-integral-transform weighting), so a correct model scores exactly 80%.
+    LightGBM's ranges come from <b>split-conformal prediction</b>: measure its errors on recent
+    held-out weeks and widen the forecast by the right quantile, with no distribution assumed.</li>
+  </ul>
+  <div class="why"><div class="head">Why this and not something else?</div><table>
+    <tr><td>Random train/test split</td><td>Leaks the future (see the figure); the score would flatter the model.</td></tr>
+    <tr><td>MAPE (average % error per day)</td><td>Divides by each day's sales, which is often 0. WAPE divides by the total, so zero days are fine and big sellers count in proportion.</td></tr>
+    <tr><td>RMSE alone</td><td>Dominated by a few big sellers and hard to read. It's shown, but WAPE is the headline.</td></tr>
+    <tr><td>Drop sold-out days from the test</td><td>Selects on the outcome. Instead every model forecasts <i>sales</i> after the stock limit, which is what was recorded.</td></tr>
+    <tr class="chosen"><td>Time split, naive baseline, WAPE, honest coverage (chosen)</td><td>Measures what you'd get in real use, against a bar that matters.</td></tr>
+  </table></div>
+</section>
+
+<section class="card" id="m-comp">
+  <h2>Forecasting competitors' discounts</h2>
+  <p><b>The question.</b> For each competitor, category and coming week: will they sell something
+  at least 20% below list price?</p>
+  <ul>
+    <li><b>Four forecasters</b> are backtested on the last 12 weeks: the historical <b>base rate</b>,
+    <b>same week last year</b>, <b>logistic regression</b> (a straight-line model for probabilities)
+    and a <b>LightGBM classifier</b>. Inputs come only from the past (last week's discount, the
+    discount share over 4 and 13 weeks, rivals' discounts, their stock) plus calendar facts known
+    in advance. A "sabotage test" scrambles all data after a date and checks no forecast made
+    before it changes, which proves the forecasts never peek at the future.</li>
+    <li><b>The forecast shown</b> is the model with the lowest <b>Brier score</b> (the average
+    squared error of the probabilities).</li>
+    <li><b>Leaders and followers</b>: a regression of discount depth with a fixed effect per
+    competitor-product pair and intervals clustered two ways (by pair and by week), because
+    weeks share holidays and pairs share habits.</li>
+  </ul>
+  <div class="why"><div class="head">Why this and not something else?</div><table>
+    <tr><td>Choose by accuracy ("right 90% of the time")</td><td>Depends on an arbitrary 50% cut-off and rewards always saying "no" when discounts are rare.</td></tr>
+    <tr><td>Choose by AUC</td><td>Shows whether the model <i>ranks</i> weeks well (0.5 is a coin flip, 1 is perfect), but not whether "30%" really means 30%. It's reported, not used to choose.</td></tr>
+    <tr class="chosen"><td>Choose by Brier score (chosen)</td><td>A <i>proper</i> scoring rule: you can only get the best score by reporting your true belief, so it rewards honest, calibrated probabilities. On the simulated market LightGBM: Brier 0.068, AUC 0.964, against 0.135 and 0.870 for "same week last year".</td></tr>
+  </table></div>
+  <p>One caution the app states itself: "followers move a week after rivals" is a <i>timing
+  pattern</i>, not proof of copying. Two leaders with different lead times can look like one
+  following the other.</p>
+</section>
+
+<section class="card" id="m-ai">
+  <h2>The AI explanation</h2>
+  <p>The backend builds a compact, numbers-only summary of one page (estimates with intervals,
+  metrics, notes, whether the data is simulated) and sends it to Claude with fixed rules: use only
+  these numbers, mention the uncertainty, never invent causes, say when the data is simulated,
+  about 180-200 words. The answer is plain text, cached on disk, and capped in cost.</p>
+  <div class="why"><div class="head">Why this and not something else?</div><table>
+    <tr><td>Let the AI analyse the data itself</td><td>Language models can produce confident, wrong numbers. Here every number comes from the tested statistics; the AI only puts them into words.</td></tr>
+    <tr><td>Send the raw sales data</td><td>Unnecessary and a privacy risk. A summary of a few kilobytes is enough, and costs about $0.04.</td></tr>
+    <tr class="chosen"><td>Numbers-only summary, strict rules, cache, cost cap (chosen)</td><td>Readable, safe, cheap, and optional: the app works fully without it.</td></tr>
+  </table></div>
+</section>
+
+<!-- ================================================================== RESULTS -->
+<section class="card" id="results">
+  <h2>What the tests showed</h2>
+  <h4>Estimates on the default simulated market (model M4)</h4>
+  <table class="data">
+    <tr><th>Category</th><th class="r">True ε</th><th class="r">Estimated ε (95% interval)</th></tr>
+    <tr><td>TVs</td><td class="r">−2.2</td><td class="r">−2.22 (−2.39 to −2.05)</td></tr>
+    <tr><td>Fridges</td><td class="r">−1.6</td><td class="r">−1.70 (−1.93 to −1.47)</td></tr>
+    <tr><td>Washing machines</td><td class="r">−1.8</td><td class="r">−1.85 (−2.05 to −1.65)</td></tr>
+    <tr><td>Air conditioners</td><td class="r">−1.5</td><td class="r">−1.68 (−1.88 to −1.47)</td></tr>
+    <tr><td>Small kitchen</td><td class="r">−2.8</td><td class="r">−2.94 (−3.06 to −2.83)</td></tr>
+    <tr><td>Phones</td><td class="r">−2.4</td><td class="r">−2.48 (−2.65 to −2.31)</td></tr>
+  </table>
+  <h4>Forecast error at the level you plan with</h4>
+  <p>Error as a share of sales (WAPE), on weeks the models never saw. Lower is better.</p>
+  <div class="two">
+    <table class="data">
+      <tr><th>Simulated market</th><th class="r">Baseline</th><th class="r">Demand model</th><th class="r">LightGBM</th></tr>
+      <tr><td>One product, one day</td><td class="r">86.7%</td><td class="r">58.2%</td><td class="r">58.9%</td></tr>
+      <tr><td>One product, one week</td><td class="r">48.7%</td><td class="r"><b>26.8%</b></td><td class="r">28.7%</td></tr>
+      <tr><td>One category, one week</td><td class="r">20.3%</td><td class="r"><b>5.1%</b></td><td class="r">10.7%</td></tr>
+      <tr><td>Whole shop, one week</td><td class="r">19.1%</td><td class="r"><b>3.5%</b></td><td class="r">7.8%</td></tr>
+    </table>
+    <table class="data">
+      <tr><th>Real sample</th><th class="r">Baseline</th><th class="r">Demand model</th><th class="r">LightGBM</th></tr>
+      <tr><td>One product, one day</td><td class="r">48.2%</td><td class="r">53.0%</td><td class="r"><b>40.4%</b></td></tr>
+      <tr><td>One product, one week</td><td class="r">31.3%</td><td class="r">44.0%</td><td class="r"><b>29.3%</b></td></tr>
+      <tr><td>One category, one week</td><td class="r"><b>9.6%</b></td><td class="r">31.9%</td><td class="r">10.5%</td></tr>
+      <tr><td>Whole shop, one week</td><td class="r"><b>6.7%</b></td><td class="r">31.9%</td><td class="r"><b>6.7%</b></td></tr>
+    </table>
+  </div>
+  <p>On the simulated market a forecaster that knows the true demand still scores 56.3% per product
+  per day: that part is luck nobody can predict. On the real sample the demand model over-forecasts
+  by about 32%. Almost half its days are marked sold out but have no stock numbers, so the model
+  forecasts what customers wanted rather than what the empty shelf allowed. Trees learn that
+  pattern directly.</p>
+  <h4>Best price against the true optimum (simulated)</h4>
+  <table class="data">
+    <tr><th>Category</th><th class="r">True ε</th><th class="r">Price vs true best</th><th class="r">Profit given up</th></tr>
+    <tr><td>Air conditioners</td><td class="r">−1.5</td><td class="r">−17.4%</td><td class="r">1.56%</td></tr>
+    <tr><td>Fridges</td><td class="r">−1.6</td><td class="r">−9.2%</td><td class="r">0.48%</td></tr>
+    <tr><td>Washing machines</td><td class="r">−1.8</td><td class="r">−3.1%</td><td class="r">0.08%</td></tr>
+    <tr><td>TVs</td><td class="r">−2.2</td><td class="r">−0.9%</td><td class="r">0.01%</td></tr>
+    <tr><td>Phones</td><td class="r">−2.4</td><td class="r">−2.3%</td><td class="r">0.09%</td></tr>
+    <tr><td>Small kitchen</td><td class="r">−2.8</td><td class="r">−2.6%</td><td class="r">0.19%</td></tr>
+  </table>
+  <p>With every product's own cost and the default ±20% guardrails, across all 200 products, the
+  recommendations give up 0.03% of the achievable profit on average.</p>
+  <p><b>Tests in the code:</b> 748 backend tests (including the slow statistical checks) and 103
+  frontend tests, all passing; the backend suite also passes on Linux.</p>
+</section>
+
+<section class="card" id="limits">
+  <h2>Honest limits</h2>
+  <ul>
+    <li><b>Simulation proves the method, not a market.</b> Real markets fit the models' assumptions
+    less well than the simulator does. The real sample is grocery data from China, not electronics.</li>
+    <li><b>The instrument needs varying costs.</b> Without a cost column the app can't correct for
+    prices that react to demand, and uses M2.</li>
+    <li><b>Level ranges cover about 94%, not exactly 95%.</b> Intervals on predicted sales levels
+    contain the truth 94.4% of the time across 20 simulated markets (92% on the default one).
+    Changes and best-price ranges are not affected.</li>
+    <li><b>Near ε = −1 the best price is uncertain</b> (the profit given up stays small, and the page says so).</li>
+    <li><b>Not modelled:</b> competitors reacting to <i>our</i> price, customers switching between
+    our own products (cannibalisation), deliveries arriving inside a scenario.</li>
+    <li><b>The low-stock flag shows a tiny false effect</b> (+1.3%) in simulations, because stock runs
+    low after strong demand and strong demand persists.</li>
+    <li><b>Count models need count-like data.</b> Sales recorded in kilograms vary less than counts
+    can, and the models may not converge (the importer warns; the real sample is scaled ×10).</li>
+    <li><b>The backtest is conditional</b>: models get the real test-period prices. A blind forecast
+    would also have to guess competitors' prices, and would do worse.</li>
+  </ul>
+</section>
+
+<section class="card" id="glossary">
+  <h2>Glossary</h2>
+  <dl class="gloss">
+    <dt>Elasticity (ε)</dt><dd>% change in sales for a 1% change in our price. −2 means a 1% cut gives +2% sales.</dd>
+    <dt>Cross-elasticity (κ)</dt><dd>% change in our sales for a 1% change in the competitor's price. Positive.</dd>
+    <dt>Lift</dt><dd>How much an event multiplies sales at the same price. +101% means ×2.01.</dd>
+    <dt>95% interval</dt><dd>A range built to contain the true value in 95% of datasets. Narrow = precise.</dd>
+    <dt>Bias</dt><dd>Average distance between an estimate and the truth, across many datasets.</dd>
+    <dt>Coverage</dt><dd>How often the 95% intervals actually contain the truth. Should be about 95%.</dd>
+    <dt>Baseline</dt><dd>The "no change" scenario: everything as in the latest data.</dd>
+    <dt>Censoring</dt><dd>When the data records only a limit ("at least 6"), as on sold-out days.</dd>
+    <dt>Endogeneity</dt><dd>When an input (price) is itself driven by the thing you're measuring (demand), which biases a naive estimate.</dd>
+    <dt>Instrument</dt><dd>Something that moves the input (cost moves price) but has no other route to the outcome.</dd>
+    <dt>Fixed effect</dt><dd>A separate base level per product, so each product is compared with itself.</dd>
+    <dt>Shrinkage</dt><dd>Pulling noisy estimates toward a common average, by an amount the data decides.</dd>
+    <dt>Bootstrap</dt><dd>Repeating a calculation with many plausible parameter sets to see how much the answer varies.</dd>
+    <dt>Monte Carlo</dt><dd>Running many random simulations to measure how a method behaves.</dd>
+    <dt>WAPE</dt><dd>Total absolute forecast error ÷ total sales. 10% = off by a tenth of sales.</dd>
+    <dt>AUC</dt><dd>How well a forecast ranks yes-weeks above no-weeks. 0.5 = coin flip, 1 = perfect.</dd>
+    <dt>Brier score</dt><dd>Average squared error of probability forecasts. Lower is better; rewards honest probabilities.</dd>
+    <dt>Guardrails</dt><dd>Limits on the recommended price: not below cost plus margin, not too far from today's.</dd>
+    <dt>Near-optimal range</dt><dd>All prices earning within 1% of the best profit.</dd>
+  </dl>
+</section>
+
+<section class="card" id="run">
+  <h2>Running it</h2>
+  <ol class="steps">
+    <li>Windows: double-click <code>start.bat</code>. macOS / Linux: run <code>./start.sh</code>. The first run installs everything (about 10 minutes), then opens <code>http://localhost:8000</code>.</li>
+    <li>On <b>Data sources</b>, simulate a market (defaults are fine), load the real sample, or upload your own file.</li>
+    <li>Open <b>Drivers of sales</b> and click <b>Run</b>. Every decision page builds on it.</li>
+    <li>Explore <b>What-if</b> and <b>Best price</b>; run <b>Accuracy</b>, the <b>Competitor forecast</b> and, on simulated data, <b>Validation</b>.</li>
+  </ol>
+  <p>More depth: <code>docs/METHODS.md</code> (every formula), <code>docs/LEARNING.md</code>
+  (a plain-language notebook), <code>docs/PriceLab-report.pdf</code> (a 3-page summary).</p>
+</section>
+
+<footer>PriceLab guide · simulated results prove the method, not facts about any real market.</footer>
+</main>
+</div>
+
+<script>
+// ---------------------------------------------------------------- shared chart helpers
+const NS = "http://www.w3.org/2000/svg";
+function el(parent, tag, attrs, text) {
+  const node = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) node.setAttribute(k, v);
+  if (text !== undefined) node.textContent = text;
+  parent.appendChild(node);
+  return node;
+}
+function tip(node, text) { el(node, "title", {}, text); return node; }
+const C = { s1: "#257de0", s2: "#f47230", s3: "#00b894", grid: "#e8ebef", axis: "#c3cad2", ink2: "#364253", muted: "#5b6676", near: "#d9f4ea" };
+
+// ---------------------------------------------------------------- censoring
+(function censor() {
+  const svg = document.getElementById("censorChart");
+  const demand = [5, 6, 4, 7, 9, 12, 14, 8, 6, 5, 10, 13, 7, 6];
+  const stock = 9, L = 60, R = 840, T = 24, B = 250, ymax = 16;
+  const x = (i) => L + (i + 0.5) * (R - L) / demand.length, y = (v) => B - v * (B - T) / ymax;
+  for (const v of [0, 4, 8, 12, 16]) {
+    el(svg, "line", { x1: L, x2: R, y1: y(v), y2: y(v), stroke: C.grid });
+    el(svg, "text", { x: L - 10, y: y(v) + 4, "text-anchor": "end", class: "chart-text" }, v);
+  }
+  el(svg, "text", { x: L - 10, y: 10, "text-anchor": "end", class: "chart-text" }, "units");
+  const bw = (R - L) / demand.length - 10;
+  demand.forEach((d, i) => {
+    const s = Math.min(d, stock), out = d > stock;
+    const r = el(svg, "rect", { x: x(i) - bw / 2, y: y(s), width: bw, height: B - y(s), rx: 4, fill: out ? "#fbd2bd" : "#fde3d4", stroke: C.s2, "stroke-width": out ? 1.5 : 0 });
+    tip(r, `Day ${i + 1}: demand ${d}, recorded sales ${s}${out ? " (sold out)" : ""}`);
+    el(svg, "text", { x: x(i), y: B + 18, "text-anchor": "middle", class: "chart-text" }, i + 1);
+    if (out) el(svg, "text", { x: x(i), y: y(s) + 18, "text-anchor": "middle", class: "chart-text", "font-weight": 700, fill: "#b35418" }, "sold out");
+  });
+  el(svg, "line", { x1: L, x2: R, y1: y(stock), y2: y(stock), stroke: "#8a94a3", "stroke-dasharray": "6 5", "stroke-width": 1.5 });
+  el(svg, "text", { x: R + 6, y: y(stock) + 4, class: "chart-label" }, "stock");
+  el(svg, "path", { d: demand.map((d, i) => `${i ? "L" : "M"}${x(i)},${y(d)}`).join(" "), fill: "none", stroke: C.s1, "stroke-width": 2.5 });
+  demand.forEach((d, i) => tip(el(svg, "circle", { cx: x(i), cy: y(d), r: 4.5, fill: C.s1, stroke: "#fff", "stroke-width": 2 }), `Day ${i + 1}: true demand ${d}`));
+  el(svg, "text", { x: x(6) + 12, y: y(14) + 4, class: "chart-label", fill: C.s1 }, "true demand");
+  el(svg, "text", { x: x(1), y: y(6) + 30, "text-anchor": "middle", class: "chart-label" }, "recorded sales");
+  el(svg, "text", { x: (L + R) / 2, y: B + 40, "text-anchor": "middle", class: "chart-text" }, "day");
+})();
+
+// ---------------------------------------------------------------- shrinkage
+(function shrink() {
+  const svg = document.getElementById("shrinkChart");
+  const cats = [["A", -1.2, 0.45], ["B", -2.05, 0.10], ["C", -3.0, 0.50], ["D", -1.75, 0.12], ["E", -2.55, 0.25], ["F", -1.4, 0.40]];
+  const tau2 = 0.12, w = cats.map(([, , s]) => 1 / (s * s + tau2));
+  const mu = cats.reduce((a, [, y], i) => a + w[i] * y, 0) / w.reduce((a, b) => a + b, 0);
+  const L = 130, R = 790, T = 30, rowH = 38, lo = -4.0, hi = 0.0;
+  const x = (v) => L + (v - lo) * (R - L) / (hi - lo);
+  for (const v of [-4, -3, -2, -1, 0]) {
+    el(svg, "line", { x1: x(v), x2: x(v), y1: T - 10, y2: T + rowH * cats.length, stroke: C.grid });
+    el(svg, "text", { x: x(v), y: T + rowH * cats.length + 18, "text-anchor": "middle", class: "chart-text" }, v.toFixed(1));
+  }
+  el(svg, "text", { x: (L + R) / 2, y: T + rowH * cats.length + 38, "text-anchor": "middle", class: "chart-text" }, "elasticity ε");
+  el(svg, "line", { x1: x(mu), x2: x(mu), y1: T - 14, y2: T + rowH * cats.length, stroke: "#8a94a3", "stroke-dasharray": "5 4", "stroke-width": 1.5 });
+  el(svg, "text", { x: x(mu), y: T - 18, "text-anchor": "middle", class: "chart-label" }, `average ${mu.toFixed(2)}`);
+  cats.forEach(([name, yv, s], i) => {
+    const cy = T + 14 + i * rowH, B = (s * s) / (s * s + tau2), shrunk = (1 - B) * yv + B * mu;
+    el(svg, "text", { x: L - 14, y: cy + 4, "text-anchor": "end", class: "chart-label" }, `Category ${name}`);
+    el(svg, "line", { x1: x(yv - 1.96 * s), x2: x(yv + 1.96 * s), y1: cy, y2: cy, stroke: "#c3cad2", "stroke-width": 2 });
+    el(svg, "line", { x1: x(yv), x2: x(shrunk), y1: cy, y2: cy, stroke: C.s1, "stroke-width": 2.5 });
+    tip(el(svg, "circle", { cx: x(yv), cy, r: 6, fill: "#fff", stroke: C.ink2, "stroke-width": 2 }), `Category ${name}: own estimate ${yv.toFixed(2)} ± ${(1.96 * s).toFixed(2)}`);
+    tip(el(svg, "circle", { cx: x(shrunk), cy, r: 6, fill: C.s1, stroke: "#fff", "stroke-width": 2 }), `Category ${name}: after shrinkage ${shrunk.toFixed(2)} (pulled ${(100 * B).toFixed(0)}% of the way)`);
+    el(svg, "text", { x: R + 14, y: cy + 4, class: "chart-text" }, `pulled ${(100 * B).toFixed(0)}%`);
+  });
+})();
+
+// ---------------------------------------------------------------- flat profit peak
+(function flat() {
+  const svg = document.getElementById("flatChart");
+  const L = 70, R = 800, T = 20, B = 270, xlo = 0.7, xhi = 1.3, ylo = 90, yhi = 100.4;
+  const x = (v) => L + (v - xlo) * (R - L) / (xhi - xlo), y = (v) => B - (v - ylo) * (B - T) / (yhi - ylo);
+  const ratio = (eps, r) => { const u = Math.log(r); return 100 * (1 + eps - eps * Math.exp(u)) * Math.exp(eps * u); };
+  el(svg, "rect", { x: L, y: y(100), width: R - L, height: y(99) - y(100), fill: C.near });
+  el(svg, "text", { x: L + 8, y: y(99) - 5, class: "chart-text", fill: "#006c10", "font-weight": 600 }, "within 1% of the best profit");
+  for (const v of [90, 92, 94, 96, 98, 100]) {
+    el(svg, "line", { x1: L, x2: R, y1: y(v), y2: y(v), stroke: C.grid });
+    el(svg, "text", { x: L - 10, y: y(v) + 4, "text-anchor": "end", class: "chart-text" }, v + "%");
+  }
+  for (const v of [0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3]) {
+    el(svg, "text", { x: x(v), y: B + 18, "text-anchor": "middle", class: "chart-text" }, Math.round(v * 100) + "%");
+  }
+  el(svg, "line", { x1: x(1), x2: x(1), y1: T, y2: B, stroke: "#8a94a3", "stroke-dasharray": "4 4" });
+  el(svg, "text", { x: (L + R) / 2, y: B + 42, "text-anchor": "middle", class: "chart-text" }, "price as a share of the best price");
+  el(svg, "text", { x: L - 10, y: 10, "text-anchor": "end", class: "chart-text" }, "profit");
+  const series = [[-1.5, C.s1, "ε = −1.5 (flat)"], [-3, C.s2, "ε = −3 (sharper)"]];
+  series.forEach(([eps, color, label], k) => {
+    const pts = [];
+    for (let r = xlo; r <= xhi + 1e-9; r += 0.005) pts.push([r, Math.max(ratio(eps, r), ylo - 2)]);
+    const clip = pts.filter(([, v]) => v >= ylo);
+    el(svg, "path", { d: clip.map(([r, v], i) => `${i ? "L" : "M"}${x(r)},${y(v)}`).join(" "), fill: "none", stroke: color, "stroke-width": 2.5 });
+    // where the curve leaves the 1% band
+    const inside = pts.filter(([, v]) => v >= 99);
+    const a = inside[0][0], b = inside[inside.length - 1][0];
+    for (const r of [a, b]) tip(el(svg, "circle", { cx: x(r), cy: y(99), r: 4.5, fill: color, stroke: "#fff", "stroke-width": 2 }), `${label}: ${Math.round(r * 100)}% of the best price earns 99% of the best profit`);
+    const lr = k === 0 ? 1.24 : 0.88, lv = ratio(eps, lr);
+    el(svg, "text", { x: x(lr) + (k === 0 ? 8 : -12), y: y(lv) + (k === 0 ? -6 : 4), "text-anchor": k === 0 ? "start" : "end", class: "chart-label", fill: color }, label);
+  });
+  // hover readout along the curves
+  const guide = el(svg, "line", { y1: T, y2: B, stroke: "#364253", "stroke-width": 1, opacity: 0 });
+  const box = el(svg, "text", { y: T + 14, class: "chart-label", opacity: 0 });
+  el(svg, "rect", { x: L, y: T, width: R - L, height: B - T, fill: "transparent" }).addEventListener("mousemove", (ev) => {
+    const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    const r = xlo + (p.x - L) / (R - L) * (xhi - xlo);
+    guide.setAttribute("x1", p.x); guide.setAttribute("x2", p.x); guide.setAttribute("opacity", 0.4);
+    box.setAttribute("x", Math.min(p.x + 8, R - 250)); box.setAttribute("opacity", 1);
+    box.textContent = `price ${Math.round(r * 100)}% → profit ${ratio(-1.5, r).toFixed(1)}% (ε −1.5), ${ratio(-3, r).toFixed(1)}% (ε −3)`;
+  });
+  svg.addEventListener("mouseleave", () => { guide.setAttribute("opacity", 0); box.setAttribute("opacity", 0); });
+})();
+
+// ---------------------------------------------------------------- time split
+(function split() {
+  const svg = document.getElementById("splitChart");
+  const L = 170, R = 860, n = 40, w = (R - L) / n;
+  const rows = [["Time split (used)", (i) => i >= 32], ["Random split (leaks)", (i) => [3, 7, 12, 15, 19, 24, 28, 35].includes(i)]];
+  rows.forEach(([label, isTest], k) => {
+    const yy = 30 + k * 70;
+    el(svg, "text", { x: L - 14, y: yy + 22, "text-anchor": "end", class: "chart-label" }, label);
+    for (let i = 0; i < n; i++) {
+      const t = isTest(i);
+      tip(el(svg, "rect", { x: L + i * w + 1, y: yy, width: w - 2, height: 34, rx: 3, fill: t ? C.s2 : "#cfe1f7" }), `Week ${i + 1}: ${t ? "test" : "training"}`);
+    }
+  });
+  el(svg, "text", { x: L, y: 168, class: "chart-text" }, "← older weeks");
+  el(svg, "text", { x: R, y: 168, "text-anchor": "end", class: "chart-text" }, "newer weeks →");
+  el(svg, "rect", { x: L + 120, y: 156, width: 12, height: 12, rx: 2, fill: "#cfe1f7" });
+  el(svg, "text", { x: L + 138, y: 167, class: "chart-text" }, "training");
+  el(svg, "rect", { x: L + 210, y: 156, width: 12, height: 12, rx: 2, fill: C.s2 });
+  el(svg, "text", { x: L + 228, y: 167, class: "chart-text" }, "test (hidden from the model)");
+})();
+
+// ---------------------------------------------------------------- screenshots expand on click
+document.querySelectorAll(".shot img").forEach((img) => img.addEventListener("click", () => img.classList.toggle("expanded")));
+
+// ---------------------------------------------------------------- contents highlight
+(function spy() {
+  const links = [...document.querySelectorAll("nav.toc a")];
+  const byId = new Map(links.map((a) => [a.getAttribute("href").slice(1), a]));
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) {
+      links.forEach((a) => a.classList.remove("active"));
+      byId.get(e.target.id)?.classList.add("active");
+    }
+  }, { rootMargin: "-20% 0px -70% 0px" });
+  document.querySelectorAll("main [id]").forEach((s) => byId.has(s.id) && io.observe(s));
+})();
+</script>
+</body>
+</html>

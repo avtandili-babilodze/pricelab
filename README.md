@@ -282,6 +282,8 @@ checks the same. To rerun the Monte Carlo study:
 
 ## Documentation
 
+- [Guide](docs/guide.html): start here. Every screen, every method and why it was chosen over
+  the alternatives, with diagrams. Open the file in a browser (GitHub shows HTML as source).
 - [Methods](docs/METHODS.md): the statistics, with formulas, assumptions and results.
 - [Learning notebook](docs/LEARNING.md): every part explained in plain language.
 - [Technical report (PDF)](docs/PriceLab-report.pdf): the project in three pages.
