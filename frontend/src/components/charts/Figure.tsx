@@ -17,6 +17,9 @@ export interface Column<Row> {
   className?: string
 }
 
+/** About the height of one table row, to tell whether a height cap hides some rows. */
+const ROW_HEIGHT_PX = 35
+
 export function DataTable<Row>({
   columns,
   rows,
@@ -29,14 +32,16 @@ export function DataTable<Row>({
   rows: readonly Row[]
   rowKey: (row: Row, index: number) => string
   className?: string
+  /** Cap the height; the table scrolls under a sticky header and says how many rows it holds. */
   maxHeight?: number
   caption?: string
 }) {
-  return (
-    <div className={cn(maxHeight && 'overflow-y-auto', className)} style={maxHeight ? { maxHeight } : undefined}>
+  const scrolls = maxHeight !== undefined && (rows.length + 1) * ROW_HEIGHT_PX > maxHeight
+  const table = (
+    <div className={cn(maxHeight && 'overflow-y-auto', !scrolls && className)} style={maxHeight ? { maxHeight } : undefined}>
       <Table>
         {caption && <caption className="sr-only">{caption}</caption>}
-        <TableHeader className={cn(maxHeight && 'sticky top-0 bg-surface')}>
+        <TableHeader className={cn(maxHeight && 'sticky top-0 z-10 bg-surface')}>
           <TableRow className="hover:bg-transparent">
             {columns.map((column) => (
               <TableHead key={column.header} numeric={column.numeric} className={column.className}>
@@ -57,6 +62,17 @@ export function DataTable<Row>({
           ))}
         </TableBody>
       </Table>
+    </div>
+  )
+  if (!scrolls) return table
+  // A capped table hides rows below the fold: a fade and a count say there is more to scroll to.
+  return (
+    <div className={cn('flex flex-col gap-2', className)}>
+      <div className="relative">
+        {table}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-surface to-transparent" aria-hidden />
+      </div>
+      <p className="text-xs text-muted-ink">{rows.length.toLocaleString('en-GB')} rows; scroll the table to see them all.</p>
     </div>
   )
 }

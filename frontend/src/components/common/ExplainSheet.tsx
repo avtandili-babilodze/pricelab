@@ -8,7 +8,7 @@
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Languages, Sparkles } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { isApiError, type ApiError } from '@/api/client'
 import { explainErrorMessage } from '@/lib/errors'
@@ -168,19 +168,15 @@ export function ExplainPanel({ datasetId, page }: { datasetId: string; page: Exp
           </p>
         )}
 
-        {explanation.isPending && (
-          <div className="flex flex-col gap-2" aria-busy="true">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} className={cn('h-3.5', i === 4 ? 'w-2/3' : 'w-full')} />
-            ))}
-          </div>
-        )}
+        {explanation.isPending && <WritingProgress />}
 
         {result && (
           <article className="flex flex-col gap-3">
-            <p lang={result.language} className="max-w-[68ch] text-[15px] leading-relaxed text-ink">
-              {result.text}
-            </p>
+            {paragraphs(result.text).map((paragraph, i) => (
+              <p key={`${i}-${paragraph.slice(0, 24)}`} lang={result.language} className="max-w-[68ch] text-[15px] leading-relaxed text-ink">
+                {paragraph}
+              </p>
+            ))}
             <p className="text-xs text-muted-ink">
               Written by {result.model}
               {result.cached ? ' (from the cache, free)' : `, cost ${formatUsd(result.cost_usd)}`}. AI text can be wrong:
@@ -188,6 +184,37 @@ export function ExplainPanel({ datasetId, page }: { datasetId: string; page: Exp
             </p>
           </article>
         )}
+      </div>
+    </div>
+  )
+}
+
+/** The answer's paragraphs: Claude separates them with blank lines. */
+function paragraphs(text: string): string[] {
+  return text
+    .split(/\n\s*\n/)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean)
+}
+
+/** While Claude writes: elapsed seconds (a long answer can take minutes) over a text skeleton. */
+function WritingProgress() {
+  const [started] = useState(() => Date.now())
+  const [now, setNow] = useState(started)
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+  const seconds = Math.round((now - started) / 1000)
+  return (
+    <div className="flex flex-col gap-3" aria-busy="true">
+      <p className="text-[13px] text-muted-ink" aria-live="polite">
+        Claude is writing ({seconds} s). A long answer can take a minute or more.
+      </p>
+      <div className="flex flex-col gap-2">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <Skeleton key={i} className={cn('h-3.5', i === 4 ? 'w-2/3' : 'w-full')} />
+        ))}
       </div>
     </div>
   )

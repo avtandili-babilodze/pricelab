@@ -7,6 +7,7 @@ import {
   BadgeCheck,
   ChartLine,
   CircleAlert,
+  CircleSlash,
   Database,
   FileSpreadsheet,
   LoaderCircle,
@@ -33,6 +34,8 @@ interface NavItem {
   /** The analysis this page shows or needs. */
   analysis?: AnalysisKind
   requiresTruth?: boolean
+  /** The page needs competitor prices (it explains itself when they are missing). */
+  requiresCompetitors?: boolean
 }
 
 const GROUPS: { title: string; items: NavItem[] }[] = [
@@ -43,7 +46,13 @@ const GROUPS: { title: string; items: NavItem[] }[] = [
     items: [
       { page: 'what-if', label: 'What-if', icon: SlidersHorizontal, analysis: 'drivers' },
       { page: 'best-price', label: 'Best price', icon: Tag, analysis: 'drivers' },
-      { page: 'competitors', label: 'Competitor forecast', icon: Telescope, analysis: 'competitor_forecast' },
+      {
+        page: 'competitors',
+        label: 'Competitor forecast',
+        icon: Telescope,
+        analysis: 'competitor_forecast',
+        requiresCompetitors: true,
+      },
     ],
   },
   {
@@ -119,7 +128,14 @@ export function Sidebar({ datasetId, dataset }: { datasetId: string | null; data
               <NavLink key={item.page} to={datasetPath(datasetId, item.page)} className={linkClass}>
                 <Icon className="size-4 shrink-0" aria-hidden />
                 <span className="truncate">{item.label}</span>
-                {item.analysis && <AnalysisMarker dataset={dataset} kind={item.analysis} />}
+                {item.requiresCompetitors && dataset && !dataset.capabilities.has_competitors ? (
+                  <span className="ml-auto flex items-center" title="This dataset has no competitor prices">
+                    <CircleSlash className="size-3.5 text-faint-ink" aria-hidden />
+                    <span className="sr-only">(no competitor data)</span>
+                  </span>
+                ) : (
+                  item.analysis && <AnalysisMarker dataset={dataset} kind={item.analysis} />
+                )}
               </NavLink>
             )
           })}

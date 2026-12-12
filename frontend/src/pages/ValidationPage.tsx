@@ -29,6 +29,7 @@ import { Legend } from '@/components/charts/Legend'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { datasetPath, useCurrentDataset } from '@/lib/dataset-context'
 import { formatInt, formatInterval, formatNumber, formatPct, formatSigned } from '@/lib/format'
 import { cn, isFiniteNumber } from '@/lib/utils'
@@ -231,21 +232,52 @@ function ValidationContent({ result }: { result: ValidationResult }) {
   )
 }
 
+type TruthGroup = 'own_price' | 'cross_price' | 'event' | 'stock' | 'other'
+
+/** Parameters are compared one kind at a time: each kind has its own scale and reference line. */
+const TRUTH_GROUPS: Record<TruthGroup, { label: string; prefix?: string; reference: { value: number; label: string }; axis: string }> = {
+  own_price: {
+    label: 'Price elasticities',
+    prefix: 'Own-price elasticity: ',
+    reference: { value: -1, label: 'unit elastic (-1)' },
+    axis: 'Own-price elasticity ε',
+  },
+  cross_price: {
+    label: 'Competitor price',
+    prefix: 'Competitor price effect: ',
+    reference: { value: 0, label: 'no effect' },
+    axis: 'Cross-elasticity κ',
+  },
+  event: { label: 'Events', reference: { value: 0, label: 'no effect' }, axis: 'Event effect (log scale)' },
+  stock: { label: 'Stock', reference: { value: 0, label: 'no effect' }, axis: 'Stock effect (log scale)' },
+  other: { label: 'Other', reference: { value: 0, label: 'zero' }, axis: 'Estimate' },
+}
+
+function truthGroup(row: TruthComparison): TruthGroup {
+  if (row.group === 'own_price' || row.group === 'cross_price' || row.group === 'event') return row.group
+  if (row.group === 'competitor_stockout' || row.group === 'own_stock') return 'stock'
+  return 'other'
+}
+
 function SingleRunSection({ rows }: { rows: TruthComparison[] }) {
+  const groups = (Object.keys(TRUTH_GROUPS) as TruthGroup[]).filter((g) => rows.some((r) => truthGroup(r) === g))
+  const [group, setGroup] = useState<TruthGroup>(groups[0] ?? 'own_price')
+  const shown = rows.filter((r) => truthGroup(r) === group)
+  const spec = TRUTH_GROUPS[group]
+
   const models = MODEL_IDS.filter((id) => rows.some((r) => r.estimates.some((e) => e.model_id === id)))
-  const points: ForestPoint[] = rows.flatMap((r) =>
+  const points: ForestPoint[] = shown.flatMap((r) =>
     r.estimates.map((e) => ({ row: r.parameter, series: e.model_id, estimate: e.estimate, lo: e.ci_low, hi: e.ci_high })),
   )
-  const truths = new Map(rows.map((r) => [r.parameter, r.true_value]))
+  const truths = new Map(shown.map((r) => [r.parameter, r.true_value]))
   const series = models.map((id) => ({ key: id, label: `${id} ${MODEL_SHORT_NAMES[id]}`, color: MODEL_COLORS[id] }))
   const flat = rows.flatMap((r) => r.estimates.map((e) => ({ r, e })))
   const covered = flat.filter(({ e }) => e.covered).length
-  const allElasticities = rows.every((r) => r.group === 'own_price')
 
   return (
     <Section
       title="This market: truth against each model"
-      description={`Diamonds are the true values; a diamond inside a whisker means that 95% interval covered the truth (${covered} of ${flat.length} here). One market is one draw, so a single miss proves little: the Monte Carlo below is the real test.`}
+      description={`Diamonds are the true values; a diamond inside a whisker means that 95% interval covered the truth (${covered} of ${flat.length} here, over all parameters). One market is one draw, so a single miss proves little: the Monte Carlo below is the real test.`}
     >
       <Figure
         label="True values and estimates on this dataset"
@@ -256,6 +288,18 @@ function SingleRunSection({ rows }: { rows: TruthComparison[] }) {
               { label: 'True value', color: REFERENCE_INK, key: 'diamond' as const },
             ]}
           />
+        }
+        controls={
+          groups.length > 1 ? (
+            <ToggleGroup type="single" value={group} onValueChange={(v) => v && setGroup(v as TruthGroup)} aria-label="Parameters shown">
+              {groups.map((g) => (
+                <ToggleGroupItem key={g} value={g}>
+                  {TRUTH_GROUPS[g].label}
+                  <span className="tabular text-muted-ink">{rows.filter((r) => truthGroup(r) === g).length}</span>
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          ) : undefined
         }
         table={{
           columns: [
@@ -273,13 +317,14 @@ function SingleRunSection({ rows }: { rows: TruthComparison[] }) {
         }}
       >
         <ForestPlot
-          rows={rows.map((r) => ({ key: r.parameter, label: r.label.replace('Own-price elasticity: ', '') }))}
+          rows={shown.map((r) => ({ key: r.parameter, label: spec.prefix ? r.label.replace(spec.prefix, '') : r.label }))}
           series={series}
           points={points}
           truths={truths}
-          reference={allElasticities ? { value: -1, label: 'unit elastic (-1)' } : null}
+          reference={spec.reference}
           format={(v) => formatNumber(v, 2)}
-          axisLabel={allElasticities ? 'Own-price elasticity ε' : 'Estimate'}
+          axisLabel={spec.axis}
+          labelWidth={group === 'stock' ? 220 : 180}
         />
       </Figure>
     </Section>

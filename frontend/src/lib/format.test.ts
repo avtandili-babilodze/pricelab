@@ -18,6 +18,9 @@ import {
   formatSignedPctValue,
   formatUsd,
   MISSING,
+  moneyTickFormatter,
+  setMoneyUnit,
+  tickDigits,
 } from './format'
 
 describe('formatInterval', () => {
@@ -74,6 +77,38 @@ describe('numbers, money and shares', () => {
     expect(formatSeconds(95)).toBe('1 min 35 s')
     expect(formatUsd(0.032)).toBe('$0.032')
     expect(formatUsd(1.5)).toBe('$1.50')
+  })
+})
+
+describe('real-data formatting', () => {
+  it('never prints a negative zero after rounding', () => {
+    expect(formatNumber(-0.0004, 3)).toBe('0.000')
+    expect(formatNumber(-0.0006, 3)).toBe('-0.001')
+  })
+
+  it('keeps cents on amounts below 100, so small prices stay distinct', () => {
+    expect(formatGel(13.38)).toBe('₾13.38')
+    expect(formatGel(0.88)).toBe('₾0.88')
+    expect(formatGel(192.4)).toBe('₾192')
+  })
+
+  it('prints list-price units without a currency sign', () => {
+    setMoneyUnit('list')
+    try {
+      expect(formatGel(0.88)).toBe('0.88')
+      expect(formatGelCompact(265_200)).toBe('265.2K')
+    } finally {
+      setMoneyUnit('gel')
+    }
+    expect(formatGel(0.88)).toBe('₾0.88')
+  })
+
+  it('gives axis ticks just the decimals they need', () => {
+    expect(tickDigits([0.7, 0.75, 0.8, 0.85, 0.9])).toBe(2)
+    expect(tickDigits([12, 12.5, 13, 13.5, 14])).toBe(1)
+    expect(tickDigits([1000, 1500, 2000])).toBe(0)
+    const format = moneyTickFormatter([12, 12.5, 13])
+    expect([12, 12.5, 13].map(format)).toEqual(['₾12.0', '₾12.5', '₾13.0'])
   })
 })
 

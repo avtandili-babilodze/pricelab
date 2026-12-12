@@ -22,12 +22,13 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import type { TooltipContentProps } from 'recharts'
+import type { TooltipContentProps, YAxisTickContentProps } from 'recharts'
 
 import { formatInterval, type ValueFormatter } from '@/lib/format'
 import { isFiniteNumber } from '@/lib/utils'
 
 import { AXIS_LINE, AXIS_TICK, GRID_STROKE, niceScale } from './axis'
+import { wrapLabel } from './rows'
 import { TooltipCard } from './ChartTooltip'
 
 export interface ForestRow {
@@ -89,8 +90,22 @@ function seriesOffset(index: number, count: number): number {
   return -ROW_SPREAD / 2 + (index * ROW_SPREAD) / (count - 1)
 }
 
-function truncate(text: string, max: number): string {
-  return text.length <= max ? text : `${text.slice(0, max - 1)}…`
+const LABEL_LINE_HEIGHT = 13.5
+
+/** A y-axis row label on up to two lines, with the full text as a hover title. */
+function RowLabelTick({ x, y, label, maxChars }: Pick<YAxisTickContentProps, 'x' | 'y'> & { label: string; maxChars: number }) {
+  const lines = wrapLabel(label, maxChars)
+  const top = Number(y) - ((lines.length - 1) * LABEL_LINE_HEIGHT) / 2
+  return (
+    <text x={Number(x)} y={top} textAnchor="end" dominantBaseline="central" fill="var(--ink-2)" fontSize={12}>
+      <title>{label}</title>
+      {lines.map((line, i) => (
+        <tspan key={line} x={Number(x)} dy={i === 0 ? 0 : LABEL_LINE_HEIGHT}>
+          {line}
+        </tspan>
+      ))}
+    </text>
+  )
 }
 
 export function ForestPlot({
@@ -194,8 +209,14 @@ export function ForestPlot({
               width={labelWidth}
               tickLine={false}
               axisLine={false}
-              tick={{ fill: 'var(--ink-2)', fontSize: 12 }}
-              tickFormatter={(v: number) => truncate(rows[v]?.label ?? '', Math.floor(labelWidth / 6.4))}
+              tick={(props: YAxisTickContentProps) => (
+                <RowLabelTick
+                  x={props.x}
+                  y={props.y}
+                  label={rows[Number(props.payload.value)]?.label ?? ''}
+                  maxChars={Math.floor((labelWidth - 8) / 6.2)}
+                />
+              )}
             />
             {reference && (
               <ReferenceLine

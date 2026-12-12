@@ -133,6 +133,11 @@ function AccuracyContent({ result }: { result: AccuracyResult }) {
 
   return (
     <>
+      {result.notices.length > 0 && (
+        <div className="border-t border-rule px-8 py-4">
+          <NoticeList notices={result.notices} />
+        </div>
+      )}
       <Section
         title="Model comparison"
         description="Scores on product-day forecasts in the test window. Bold marks the best in each error column. Bias above zero means over-forecasting."
@@ -180,13 +185,12 @@ function AccuracyContent({ result }: { result: AccuracyResult }) {
         </div>
       </Section>
 
-      {(result.notes.length > 0 || result.notices.length > 0) && (
+      {result.notes.length > 0 && (
         <Section title="Reading the comparison">
           <div className="flex max-w-[78ch] flex-col gap-3 text-[14px] leading-relaxed text-ink-2">
             {result.notes.map((note) => (
               <p key={note}>{note}</p>
             ))}
-            <NoticeList notices={result.notices} />
           </div>
         </Section>
       )}

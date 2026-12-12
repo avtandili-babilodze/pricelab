@@ -15,12 +15,15 @@ export function JobProgress({
   title,
   onCancel,
   isCancelling = false,
+  afterNote,
   className,
 }: {
   job: JobStatus
   title: string
   onCancel?: () => void
   isCancelling?: boolean
+  /** Said once the job has stopped, e.g. that older results are still shown. */
+  afterNote?: string
   className?: string
 }) {
   const active = job.state === 'queued' || job.state === 'running'
@@ -45,6 +48,7 @@ export function JobProgress({
               {job.state === 'succeeded' && 'Finished'}
               {job.state === 'failed' && `Failed: ${job.error ?? job.message}`}
               {job.state === 'cancelled' && 'Cancelled'}
+              {!active && afterNote && `. ${afterNote}`}
             </span>
           </div>
         </div>

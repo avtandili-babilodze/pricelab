@@ -94,3 +94,12 @@ export const ESTIMATE_GROUP_LABELS: Record<Estimate['group'], string> = {
 }
 
 export const SOURCE_LABELS = { simulated: 'Simulated', upload: 'Upload', sample: 'Sample' } as const
+
+/** The import tables in words (the API names them own_sales, competitor_prices, ...). */
+export const TABLE_LABELS: Record<string, string> = {
+  own_sales: 'Your sales',
+  competitor_prices: 'Competitor prices',
+  products: 'Products',
+  product: 'Products',
+  calendar: 'Calendar',
+}

@@ -126,6 +126,7 @@ export function AnalysisFrame<K extends AnalysisKind>({
             title={run.isActive ? `Running ${label.toLowerCase()}` : `${label} did not finish`}
             onCancel={run.cancel}
             isCancelling={run.isCancelling}
+            afterNote={result ? 'The results below are from the last run that finished.' : undefined}
           />
         )}
         <InlineError error={run.startError} />

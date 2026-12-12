@@ -23,7 +23,7 @@ import {
 import type { TooltipContentProps } from 'recharts'
 
 import type { BestPriceResult, ProfitCurvePoint } from '@/api/schema.gen'
-import { formatGel, formatInterval, formatNumber } from '@/lib/format'
+import { formatGel, formatInterval, formatNumber, moneyTickFormatter } from '@/lib/format'
 
 import { AXIS_LINE, AXIS_TICK, CHART_MARGIN, GRID_STROKE, niceScale } from './axis'
 import { TooltipCard } from './ChartTooltip'
@@ -71,7 +71,7 @@ export function ProfitCurveChart({ result }: { result: BestPriceResult }) {
             type="number"
             domain={[xMin, xMax]}
             ticks={xTicks}
-            tickFormatter={(v: number) => formatGel(v)}
+            tickFormatter={moneyTickFormatter(xTicks)}
             tick={AXIS_TICK}
             axisLine={AXIS_LINE}
             tickLine={false}
@@ -80,7 +80,7 @@ export function ProfitCurveChart({ result }: { result: BestPriceResult }) {
             width={70}
             domain={[yTicks[0] ?? 0, yTicks.at(-1) ?? 'auto']}
             ticks={yTicks}
-            tickFormatter={(v: number) => formatGel(v)}
+            tickFormatter={moneyTickFormatter(yTicks)}
             tick={AXIS_TICK}
             axisLine={false}
             tickLine={false}
@@ -153,7 +153,7 @@ function CurveTooltip({ active, payload }: TooltipContentProps) {
     <TooltipCard
       title={`At ${formatGel(datum.price)}`}
       rows={[
-        { label: 'expected profit', value: formatInterval(datum.profit_mean, datum.profit_lo, datum.profit_hi, (v) => formatGel(v)), color: 'var(--series-1)' },
+        { label: 'expected profit', value: formatInterval(datum.profit_mean, datum.profit_lo, datum.profit_hi, formatGel), color: 'var(--series-1)' },
         { label: 'expected units', value: formatNumber(datum.units_mean, 1), muted: true },
       ]}
     />

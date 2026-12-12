@@ -7,13 +7,13 @@
  * their estimated covariance, each pushed through the demand model; the change vs. baseline is
  * computed per draw (paired), so its interval is narrower than the two outcome intervals suggest.
  */
-import { RotateCcw, TriangleAlert } from 'lucide-react'
+import { RotateCcw, TriangleAlert, X } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 
 import { isApiError } from '@/api/client'
 import type { WhatIfRequestBody } from '@/api/endpoints'
 import { useOverview, useProducts, useWhatIf } from '@/api/queries'
-import type { CalendarEvent, Interval, ResolvedScenario, WhatIfResult } from '@/api/schema.gen'
+import type { CalendarEvent, Interval, Notice, ResolvedScenario, WhatIfResult } from '@/api/schema.gen'
 import { EstimateText } from '@/components/common/EstimateText'
 import { IntervalGlyph } from '@/components/common/IntervalGlyph'
 import { niceDomain } from '@/lib/domain'
@@ -38,10 +38,13 @@ import {
   formatInterval,
   formatNumber,
   formatPct,
+  getMoneyUnit,
   MISSING,
+  moneyUnitName,
 } from '@/lib/format'
 import { clamp, cn } from '@/lib/utils'
 import { DEEMPHASIS_INK, MODEL_SHORT_NAMES } from '@/lib/vocabulary'
+import { parseTypedNumber, priceStep, snapDown, snapUp } from '@/lib/what-if'
 
 export default function WhatIfPage() {
   const dataset = useCurrentDataset()
@@ -51,6 +54,9 @@ export default function WhatIfPage() {
   // The first call carries only the product: the answer is the baseline that seeds the controls.
   const baseline = useWhatIf(dataset.id, productId ? { product_id: productId } : null)
   const ready = baseline.data && !baseline.isPlaceholderData
+  // A unit cost typed in for data without costs; kept when switching products (on such data
+  // every product lacks a cost, and the user usually means the same cost share for all).
+  const [enteredCost, setEnteredCost] = useState<number | null>(null)
 
   return (
     <PageSheet>
@@ -64,7 +70,11 @@ export default function WhatIfPage() {
           {baseline.data && (
             <span className="text-[13px] text-muted-ink">
               Model {baseline.data.model_id}: {MODEL_SHORT_NAMES[baseline.data.model_id]}. List price{' '}
-              {formatGel(baseline.data.baseline_inputs.original_price)}, unit cost {formatGel(baseline.data.baseline_inputs.unit_cost)}
+              {formatGel(baseline.data.baseline_inputs.original_price)},{' '}
+              {baseline.data.baseline_inputs.unit_cost === null
+                ? 'no unit cost in the data'
+                : `unit cost ${formatGel(baseline.data.baseline_inputs.unit_cost)}`}
+              .
             </span>
           )}
         </div>
@@ -89,6 +99,9 @@ export default function WhatIfPage() {
           productId={productId}
           baseline={baseline.data}
           events={overview.data?.events ?? []}
+          hasStockData={dataset.capabilities.has_stock}
+          enteredCost={enteredCost}
+          onEnteredCost={setEnteredCost}
         />
       )}
     </PageSheet>
@@ -131,28 +144,32 @@ function sameControls(a: Controls, b: Controls): boolean {
   )
 }
 
-function priceStep(listPrice: number): number {
-  if (listPrice >= 1000) return 5
-  if (listPrice >= 100) return 1
-  return 0.5
-}
-
 function Workbench({
   datasetId,
   productId,
   baseline,
   events,
+  hasStockData,
+  enteredCost,
+  onEnteredCost,
 }: {
   datasetId: string
   productId: string
   baseline: WhatIfResult
   events: readonly CalendarEvent[]
+  hasStockData: boolean
+  enteredCost: number | null
+  onEnteredCost: (cost: number | null) => void
 }) {
   const base = baseline.baseline_inputs
   const initial = useMemo(() => controlsFrom(base), [base])
   const [controls, setControls] = useState<Controls>(initial)
   const debounced = useDebouncedValue(controls, 350)
-  const changed = !sameControls(debounced, initial)
+  // A typed cost only counts where the data has none for this product.
+  const needsCost = base.unit_cost === null
+  const cost = needsCost ? enteredCost : null
+  const debouncedCost = useDebouncedValue(cost, 350)
+  const changed = !sameControls(debounced, initial) || debouncedCost !== null
 
   const request: WhatIfRequestBody | null = changed
     ? {
@@ -164,13 +181,15 @@ function Workbench({
         competitor_out_of_stock_share: debounced.competitorOutShare,
         stock_on_hand: debounced.stock,
         events: debounced.events,
+        unit_cost: debouncedCost,
       }
     : null
   const scenario = useWhatIf(datasetId, request)
   const result = changed ? scenario.data : baseline
-  const pending = !sameControls(controls, debounced) || (changed && scenario.isFetching)
+  const pending = !sameControls(controls, debounced) || cost !== debouncedCost || (changed && scenario.isFetching)
 
   const set = (patch: Partial<Controls>) => setControls((current) => ({ ...current, ...patch }))
+  const eventLabels = useMemo(() => eventLabelMap(events), [events])
 
   return (
     <>
@@ -182,14 +201,96 @@ function Workbench({
           events={events}
           onReset={() => setControls(initial)}
           changed={!sameControls(controls, initial)}
+          stockNote={describeStock(baseline.notices, base.stock_on_hand, hasStockData)}
+          cost={needsCost ? { value: enteredCost, onChange: onEnteredCost } : null}
         />
         <div className="flex min-w-0 flex-col gap-6">
           {scenario.error && <ErrorState error={scenario.error} onRetry={() => void scenario.refetch()} />}
           {result ? <Outcome result={result} stale={pending} /> : <BlockSkeleton height={360} />}
         </div>
       </div>
-      {result && <InputsSection result={result} />}
+      {result && <InputsSection result={result} eventLabels={eventLabels} />}
     </>
+  )
+}
+
+/** Event key -> display name, from the calendar; unknown keys read as words. */
+function eventLabelMap(events: readonly CalendarEvent[]): Map<string, string> {
+  const labels = new Map<string, string>()
+  for (const e of events) if (!labels.has(e.event)) labels.set(e.event, e.label)
+  return labels
+}
+
+function eventLabel(key: string, labels: ReadonlyMap<string, string>): string {
+  return labels.get(key) ?? key.replaceAll('_', ' ')
+}
+
+/** Why the baseline has (or has no) stock cap, in one short sentence under the stock input. */
+function describeStock(notices: readonly Notice[], baselineStock: number | null, hasStockData: boolean): string {
+  if (baselineStock !== null) {
+    return `The data ends with ${formatNumber(baselineStock, 0)} units on hand. Clear the field for no cap.`
+  }
+  if (hasStockData && notices.some((n) => n.code === 'baseline_stock_zero')) {
+    return 'The product had sold out by the end of the data, so the baseline assumes a restock and no cap. Enter units on hand to cap sales.'
+  }
+  return 'The data has no stock levels, so sales are not capped. Enter units on hand to cap them.'
+}
+
+/** A committed value as the field shows it: 1450, 13.38, 0.60 (cents kept below 100). */
+function fieldText(value: number, digits: number): string {
+  const rounded = Number(value.toFixed(digits))
+  const decimals = String(rounded).split('.')[1]?.length ?? 0
+  return digits >= 2 && Math.abs(rounded) < 100 && decimals < 2 ? rounded.toFixed(2) : String(rounded)
+}
+
+/**
+ * A number field that keeps what the user types (so it can be cleared and retyped) and commits
+ * only valid values. Empty commits null when `allowEmpty`; on blur the committed value shows again.
+ */
+function NumberField({
+  value,
+  onCommit,
+  digits,
+  min = 0,
+  allowZero = false,
+  allowEmpty = false,
+  placeholder,
+  ariaLabel,
+  className,
+}: {
+  value: number | null
+  onCommit: (value: number | null) => void
+  digits: number
+  min?: number
+  allowZero?: boolean
+  allowEmpty?: boolean
+  placeholder?: string
+  ariaLabel: string
+  className?: string
+}) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const shown = draft ?? (value === null ? '' : fieldText(value, digits))
+  return (
+    <Input
+      type="text"
+      inputMode="decimal"
+      autoComplete="off"
+      className={cn('tabular h-8', className)}
+      value={shown}
+      placeholder={placeholder}
+      aria-label={ariaLabel}
+      onChange={(e) => {
+        const text = e.target.value
+        setDraft(text)
+        const parsed = parseTypedNumber(text)
+        if (parsed === null) {
+          if (allowEmpty) onCommit(null)
+        } else if (parsed !== undefined && parsed >= min && (allowZero || parsed > 0)) {
+          onCommit(parsed)
+        }
+      }}
+      onBlur={() => setDraft(null)}
+    />
   )
 }
 
@@ -212,6 +313,8 @@ function ScenarioControls({
   events,
   onReset,
   changed,
+  stockNote,
+  cost,
 }: {
   controls: Controls
   set: (patch: Partial<Controls>) => void
@@ -219,12 +322,18 @@ function ScenarioControls({
   events: readonly CalendarEvent[]
   onReset: () => void
   changed: boolean
+  stockNote: string
+  /** The unit cost field, shown only when the data has no cost for this product. */
+  cost: { value: number | null; onChange: (cost: number | null) => void } | null
 }) {
   const base = baseline.baseline_inputs
   const list = base.original_price
   const observed = baseline.observed_price_range
-  const lo = Math.floor(Math.min(observed.min, list * 0.6))
-  const hi = Math.ceil(Math.max(observed.max, list * 1.25))
+  const step = priceStep(list)
+  const lo = snapDown(Math.min(observed.min, list * 0.6), step)
+  const hi = snapUp(Math.max(observed.max, list * 1.25), step)
+  const unitName = moneyUnitName()
+  const listUnits = getMoneyUnit() === 'list'
   const discount = clamp(1 - controls.price / list, 0, 0.9)
   const outside = controls.price < observed.min - 1e-9 || controls.price > observed.max + 1e-9
 
@@ -273,7 +382,7 @@ function ScenarioControls({
             value={controls.price}
             min={lo}
             max={hi}
-            step={priceStep(list)}
+            step={step}
             observed={[observed.min, observed.max]}
             onChange={(price) => set({ price })}
           />
@@ -288,17 +397,12 @@ function ScenarioControls({
           />
         )}
         <div className="flex items-center gap-2">
-          <Input
-            type="number"
-            className="h-8 w-28"
-            value={Number(controls.price.toFixed(2))}
-            min={0}
-            step={priceStep(list)}
-            onChange={(e) => {
-              const v = Number(e.target.value)
-              if (Number.isFinite(v) && v > 0) set({ price: v })
-            }}
-            aria-label="Our price in lari"
+          <NumberField
+            className="w-28 shrink-0"
+            value={controls.price}
+            digits={2}
+            onCommit={(price) => price !== null && set({ price })}
+            ariaLabel={`Our price in ${unitName}`}
           />
           <span className="text-xs text-muted-ink">
             List price {formatGel(list)}. Seen in the data: {formatGel(observed.min)} to {formatGel(observed.max)}.
@@ -321,8 +425,8 @@ function ScenarioControls({
         ) : (
           <Slider
             value={[controls.competitorPrice]}
-            min={Math.floor(base.competitor_price * 0.65)}
-            max={Math.ceil(base.competitor_price * 1.35)}
+            min={snapDown(base.competitor_price * 0.65, priceStep(base.competitor_price))}
+            max={snapUp(base.competitor_price * 1.35, priceStep(base.competitor_price))}
             step={priceStep(base.competitor_price)}
             onValueChange={([v = 0]) => set({ competitorPrice: v })}
             aria-label="Cheapest in-stock competitor price"
@@ -349,23 +453,51 @@ function ScenarioControls({
       </Field>
 
       <Field label="Our stock at the start" hint={controls.stock === null ? 'not capped' : `${formatNumber(controls.stock, 0)} units`}>
-        {controls.stock === null ? (
-          <p className="text-xs text-muted-ink">No stock data: sales are not capped by stock.</p>
-        ) : (
-          <Input
-            type="number"
-            className="h-8 w-28"
-            min={0}
-            step={1}
+        <div className="flex items-center gap-2">
+          <NumberField
+            className="w-28"
             value={controls.stock}
-            onChange={(e) => {
-              const v = Math.round(Number(e.target.value))
-              if (Number.isFinite(v) && v >= 0) set({ stock: v })
-            }}
-            aria-label="Our stock in units"
+            digits={0}
+            allowZero
+            allowEmpty
+            placeholder="no cap"
+            onCommit={(stock) => set({ stock: stock === null ? null : Math.round(stock) })}
+            ariaLabel="Our stock in units (empty: not capped)"
           />
-        )}
+          <span className="text-xs text-muted-ink">units on hand</span>
+          {controls.stock !== null && (
+            <Button variant="ghost" size="xs" onClick={() => set({ stock: null })} aria-label="Remove the stock cap">
+              <X /> No cap
+            </Button>
+          )}
+        </div>
+        <p className="text-xs leading-relaxed text-muted-ink">{stockNote}</p>
       </Field>
+
+      {cost && (
+        <Field
+          label="Unit cost"
+          hint={cost.value === null ? 'not set' : formatGel(cost.value)}
+        >
+          <div className="flex items-center gap-2">
+            <NumberField
+              className="w-28"
+              value={cost.value}
+              digits={listUnits ? 3 : 2}
+              allowEmpty
+              placeholder={listUnits ? 'e.g. 0.60' : 'e.g. 12.50'}
+              onCommit={cost.onChange}
+              ariaLabel={`Unit cost in ${unitName}`}
+            />
+            <span className="text-xs text-muted-ink">{listUnits ? 'share of the list price' : 'lari per unit'}</span>
+          </div>
+          <p className="text-xs leading-relaxed text-muted-ink">
+            {listUnits
+              ? 'The data has no unit costs. Enter what one unit costs you as a share of the list price (list price = 1.00), and profit appears.'
+              : 'The data has no unit cost for this product. Enter what one unit costs you, and profit appears.'}
+          </p>
+        </Field>
+      )}
 
       <Field label="Scenario length" hint={`${controls.days} ${controls.days === 1 ? 'day' : 'days'}, from ${formatDate(base.start_date)}`}>
         <Slider
@@ -451,8 +583,16 @@ function Outcome({ result, stale }: { result: WhatIfResult; stale: boolean }) {
   const units = fmt.units1
   const pct = fmt.signedPct1
 
+  const capped = result.inputs.stock_on_hand !== null
   const rows: { label: string; sub: string; base: Interval; next: Interval; change: Interval | null; format: (v: number) => string }[] = [
-    { label: 'Expected sales', sub: `units over ${days} days, capped by stock`, base: baseline.expected_sales, next: scenario.expected_sales, change: change.sales_pct, format: units },
+    {
+      label: 'Expected sales',
+      sub: `units over ${days} ${days === 1 ? 'day' : 'days'}${capped ? ', capped by stock' : ''}`,
+      base: baseline.expected_sales,
+      next: scenario.expected_sales,
+      change: change.sales_pct,
+      format: units,
+    },
     { label: 'Revenue', sub: 'price x expected sales', base: baseline.revenue, next: scenario.revenue, change: change.revenue_pct, format: gel },
   ]
   if (scenario.profit && baseline.profit) {
@@ -503,7 +643,20 @@ function Outcome({ result, stale }: { result: WhatIfResult; stale: boolean }) {
                 {row.change ? (
                   <>
                     <EstimateText value={row.change.mean} lo={row.change.lo} hi={row.change.hi} format={pct} stacked className="[&>span:first-child]:text-[17px]" />
-                    <IntervalGlyph value={row.change.mean} lo={row.change.lo} hi={row.change.hi} domain={changeDomain} reference={0} width={130} height={14} color="var(--ink-2)" />
+                    {/* No glyph while nothing changed: a zero-width whisker would be a stray dot. */}
+                    {isChange(row.change) && (
+                      <IntervalGlyph
+                        value={row.change.mean}
+                        lo={row.change.lo}
+                        hi={row.change.hi}
+                        domain={changeDomain}
+                        reference={0}
+                        width={130}
+                        height={14}
+                        color="var(--ink-2)"
+                        bar
+                      />
+                    )}
                   </>
                 ) : (
                   <span className="text-muted-ink">{MISSING}</span>
@@ -539,7 +692,13 @@ function Outcome({ result, stale }: { result: WhatIfResult; stale: boolean }) {
   )
 }
 
-function InputsSection({ result }: { result: WhatIfResult }) {
+/** Any visible change (in percent): at least 0.05 points somewhere in the interval. */
+function isChange(change: Interval): boolean {
+  return [change.mean, change.lo, change.hi].some((v) => Math.abs(v) >= 0.05)
+}
+
+function InputsSection({ result, eventLabels }: { result: WhatIfResult; eventLabels: ReadonlyMap<string, string> }) {
+  const events = (keys: readonly string[]) => keys.map((key) => eventLabel(key, eventLabels)).join(', ') || 'none'
   const a = result.baseline_inputs
   const b = result.inputs
   const rows: { label: string; base: string; next: string }[] = [
@@ -555,7 +714,7 @@ function InputsSection({ result }: { result: WhatIfResult }) {
       next: formatPct(b.competitor_out_of_stock_share, 0),
     },
     { label: 'Our stock', base: formatNumber(a.stock_on_hand, 0), next: formatNumber(b.stock_on_hand, 0) },
-    { label: 'Events', base: a.events.join(', ') || 'none', next: b.events.join(', ') || 'none' },
+    { label: 'Events', base: events(a.events), next: events(b.events) },
     { label: 'Unit cost', base: formatGel(a.unit_cost, 2), next: formatGel(b.unit_cost, 2) },
   ]
   return (
@@ -563,9 +722,15 @@ function InputsSection({ result }: { result: WhatIfResult }) {
       <DataTable
         className="max-w-3xl"
         columns={[
-          { header: 'Input', cell: (r) => r.label },
-          { header: 'Baseline', numeric: true, cell: (r) => <span className="text-ink-2">{r.base}</span> },
-          { header: 'Scenario', numeric: true, cell: (r) => <span className={r.base !== r.next ? 'font-semibold' : undefined}>{r.next}</span> },
+          { header: 'Input', cell: (r) => r.label, className: 'whitespace-nowrap' },
+          // Long values (a list of events) wrap inside their column instead of widening the table.
+          { header: 'Baseline', numeric: true, className: 'w-[38%] whitespace-normal', cell: (r) => <span className="text-ink-2">{r.base}</span> },
+          {
+            header: 'Scenario',
+            numeric: true,
+            className: 'w-[38%] whitespace-normal',
+            cell: (r) => <span className={r.base !== r.next ? 'font-semibold' : undefined}>{r.next}</span>,
+          },
         ]}
         rows={rows}
         rowKey={(r) => r.label}

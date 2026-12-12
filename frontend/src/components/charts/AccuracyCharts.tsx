@@ -11,6 +11,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   LabelList,
   Line,
   LineChart,
@@ -19,15 +20,16 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import type { TooltipContentProps } from 'recharts'
+import type { TooltipContentProps, YAxisTickContentProps } from 'recharts'
 
 import type { FeatureImportance, ForecastMetrics, PredVsActualPoint } from '@/api/schema.gen'
 import { dateToMs, formatCompact, formatDate, formatDayMonth, formatNumber, formatPct } from '@/lib/format'
-import { FORECAST_MODEL_COLORS, FORECAST_MODEL_SHORT, REFERENCE_INK } from '@/lib/vocabulary'
+import { DEEMPHASIS_INK, FORECAST_MODEL_COLORS, FORECAST_MODEL_SHORT, REFERENCE_INK } from '@/lib/vocabulary'
 
 import { AXIS_LINE, AXIS_TICK, CHART_MARGIN, GRID_STROKE, niceScale } from './axis'
 import { TooltipCard } from './ChartTooltip'
 import { FORECAST_MODEL_KEYS as MODEL_KEYS } from './legends'
+import { importanceRows, type ImportanceRow } from './rows'
 
 
 export function PredVsActualChart({ points, labels }: { points: readonly PredVsActualPoint[]; labels: Map<string, string> }) {
@@ -165,8 +167,26 @@ export function CoverageChart({ metrics }: { metrics: readonly ForecastMetrics[]
   )
 }
 
+/** Small shares keep a decimal, so a used-but-minor feature does not read as 0%. */
+function formatShare(share: number): string {
+  return share > 0 && share < 0.01 ? formatPct(share, 1) : formatPct(share, 0)
+}
+
+const FEATURE_LABEL_WIDTH = 200
+
+function FeatureTick({ x, y, payload }: Pick<YAxisTickContentProps, 'x' | 'y' | 'payload'>) {
+  const label = String(payload.value)
+  const max = Math.floor(FEATURE_LABEL_WIDTH / 6.4)
+  return (
+    <text x={Number(x)} y={Number(y)} textAnchor="end" dominantBaseline="central" fill="var(--ink-2)" fontSize={12}>
+      <title>{label}</title>
+      {label.length > max ? `${label.slice(0, max - 1)}…` : label}
+    </text>
+  )
+}
+
 export function FeatureImportanceChart({ features }: { features: readonly FeatureImportance[] }) {
-  const data = [...features].sort((a, b) => b.importance - a.importance)
+  const data = importanceRows(features)
   const height = data.length * 30 + 24
   return (
     <div className="w-full" style={{ height }}>
@@ -176,8 +196,8 @@ export function FeatureImportanceChart({ features }: { features: readonly Featur
           <YAxis
             type="category"
             dataKey="feature"
-            width={190}
-            tick={{ fill: 'var(--ink-2)', fontSize: 12 }}
+            width={FEATURE_LABEL_WIDTH}
+            tick={(props: YAxisTickContentProps) => <FeatureTick x={props.x} y={props.y} payload={props.payload} />}
             tickLine={false}
             axisLine={false}
             interval={0}
@@ -186,17 +206,25 @@ export function FeatureImportanceChart({ features }: { features: readonly Featur
             cursor={{ fill: 'var(--ink)', fillOpacity: 0.04 }}
             isAnimationActive={false}
             content={(props: TooltipContentProps) => {
-              const f = props.payload?.[0]?.payload as FeatureImportance | undefined
-              return props.active && f ? (
-                <TooltipCard rows={[{ label: f.feature, value: formatPct(f.importance, 1), color: 'var(--series-1)' }]} />
-              ) : null
+              const f = props.payload?.[0]?.payload as ImportanceRow | undefined
+              if (!props.active || !f) return null
+              return (
+                <TooltipCard
+                  title={f.others ? 'Together' : undefined}
+                  rows={[{ label: f.feature, value: formatPct(f.importance, 1), color: f.others ? DEEMPHASIS_INK : 'var(--series-1)' }]}
+                  footer={f.others ? f.others.slice(0, 8).join(', ') + (f.others.length > 8 ? ', ...' : '') : undefined}
+                />
+              )
             }}
           />
-          <Bar dataKey="importance" fill="var(--series-1)" barSize={14} radius={[0, 4, 4, 0]} isAnimationActive={false}>
+          <Bar dataKey="importance" barSize={14} radius={[0, 4, 4, 0]} isAnimationActive={false}>
+            {data.map((row) => (
+              <Cell key={row.feature} fill={row.others ? DEEMPHASIS_INK : 'var(--series-1)'} />
+            ))}
             <LabelList
               dataKey="importance"
               position="right"
-              formatter={(v: unknown) => (typeof v === 'number' ? formatPct(v, 0) : '')}
+              formatter={(v: unknown) => (typeof v === 'number' ? formatShare(v) : '')}
               style={{ fill: 'var(--ink)', fontSize: 11.5 }}
             />
           </Bar>

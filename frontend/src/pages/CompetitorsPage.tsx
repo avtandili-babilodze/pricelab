@@ -6,16 +6,17 @@
  *   AUC   = P(score of a random positive > score of a random negative); 0.5 is guessing.
  *   Brier = mean (p - y)^2 over forecasts p and outcomes y in {0, 1}; lower is better.
  */
-import { Telescope } from 'lucide-react'
+import { Telescope, Upload } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router'
 
 import type { CompetitorForecastRequest } from '@/api/endpoints'
 import { useAnalysisRun } from '@/api/jobs'
 import { useAnalysis } from '@/api/queries'
-import type { ClassifierMetrics, CompetitorForecastResult, DiscountForecastCell } from '@/api/schema.gen'
+import type { ClassifierMetrics, CompetitorForecastResult, DatasetSummary, DiscountForecastCell } from '@/api/schema.gen'
 import { AnalysisFrame } from '@/components/common/AnalysisFrame'
 import { NoticeList } from '@/components/common/Notices'
-import { Block, Section } from '@/components/common/Page'
+import { Block, PageHeader, PageSheet, Section } from '@/components/common/Page'
 import { SliderSetting } from '@/components/common/Settings'
 import { EmptyState } from '@/components/common/States'
 import { CalibrationChart } from '@/components/charts/CalibrationChart'
@@ -24,15 +25,50 @@ import { DataTable, Figure, type Column } from '@/components/charts/Figure'
 import { ForestPlot } from '@/components/charts/ForestPlot'
 import { Legend } from '@/components/charts/Legend'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useCurrentDataset } from '@/lib/dataset-context'
-import { formatDate, formatInt, formatNumber, formatPct, MISSING } from '@/lib/format'
+import { formatDate, formatInt, formatNumber, formatPct, formatSigned, MISSING } from '@/lib/format'
 import { CLASSIFIER_COLORS } from '@/lib/vocabulary'
 
 const DEFAULTS: Required<CompetitorForecastRequest> = { horizon_weeks: 2, discount_threshold: 0.2, holdout_weeks: 12 }
 
 export default function CompetitorsPage() {
   const dataset = useCurrentDataset()
+  // Without competitor prices there is nothing to run: say so instead of offering a Run button.
+  if (!dataset.capabilities.has_competitors) return <NoCompetitorData dataset={dataset} />
+  return <CompetitorForecast dataset={dataset} />
+}
+
+function NoCompetitorData({ dataset }: { dataset: DatasetSummary }) {
+  return (
+    <PageSheet>
+      <PageHeader question="When will competitors discount?" simulated={dataset.capabilities.has_truth} />
+      <div className="border-t border-rule px-8">
+        <EmptyState
+          icon={<Telescope />}
+          title="No competitor data to forecast"
+          action={
+            <Button variant="outline" asChild>
+              <Link to="/data">
+                <Upload /> Upload competitor prices
+              </Link>
+            </Button>
+          }
+        >
+          This dataset has no competitor prices, so there is nothing to forecast here. Everything else in PriceLab still
+          works: the demand models simply leave out their competitor terms. To use this page, upload a competitor_prices
+          table (one row per competitor, product and day) together with your sales.
+        </EmptyState>
+      </div>
+    </PageSheet>
+  )
+}
+
+/** A depth effect (a share, 0.053) in percentage points: "+5.3" (the axis names the unit). */
+const formatPp = (v: number) => formatSigned(v * 100, 1)
+
+function CompetitorForecast({ dataset }: { dataset: DatasetSummary }) {
   const query = useAnalysis(dataset.id, 'competitor_forecast')
   const run = useAnalysisRun(dataset.id, 'competitor_forecast', dataset)
   const [config, setConfig] = useState(DEFAULTS)
@@ -153,17 +189,17 @@ function ForecastContent({ result }: { result: CompetitorForecastResult }) {
 
       <Section
         title="What drives their discounts"
-        description="Regression of competitor discount depth on its drivers. Positive: more of this, deeper discounts. Whiskers are 95% intervals."
+        description="Regression of competitor discount depth on its drivers, in percentage points of depth per unit of the driver (+5 pp: a 20% discount becomes 25%). Positive: more of this, deeper discounts. Whiskers are 95% intervals."
       >
         <ForestPlot
           rows={result.drivers.map((d) => ({ key: d.term, label: d.label }))}
           series={[{ key: 'Estimate', label: 'Estimate', color: 'var(--series-1)' }]}
           points={result.drivers.map((d) => ({ row: d.term, series: 'Estimate', estimate: d.estimate, lo: d.ci_low, hi: d.ci_high }))}
           reference={{ value: 0, label: 'no effect' }}
-          format={(v) => formatNumber(v, 3)}
+          format={formatPp}
           labelSeries="Estimate"
-          labelWidth={260}
-          axisLabel="Effect on discount depth"
+          labelWidth={270}
+          axisLabel="Effect on discount depth, percentage points"
         />
       </Section>
 
@@ -171,7 +207,7 @@ function ForecastContent({ result }: { result: CompetitorForecastResult }) {
         title="Backtest"
         description={`Forecasts made on the last ${result.config.holdout_weeks} weeks of history, scored against what happened, next to two naive baselines.`}
       >
-        <div className="grid grid-cols-1 gap-x-12 gap-y-10 xl:grid-cols-[minmax(0,1fr)_420px]">
+        <div className="grid grid-cols-1 gap-x-12 gap-y-10 min-[1400px]:grid-cols-[minmax(0,1fr)_400px]">
           <Block title="Scores" description="AUC: how well the forecast ranks discount weeks above quiet ones (0.5 = guessing, 1 = perfect). Brier: mean squared error of the probabilities (lower is better).">
             <MetricsTable metrics={result.metrics} chosen={result.chosen_model} />
             {result.notes.length > 0 && (

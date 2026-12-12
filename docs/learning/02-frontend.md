@@ -218,6 +218,49 @@ because over-coverage means intervals that are needlessly wide.
 - **Test-environment quirks.** Under Vitest, jsdom's FormData cannot be sent by Node's fetch, so
   the upload test stubs only the multipart call; every other step uses the real client and mocks.
 
+### 5. What real data changed
+
+The screens were built on mock answers. Mocks are shaped like the developer's expectations: short
+labels, round prices, few warnings. Then the app ran on the real models, on a 200-product
+simulated market, the real FreshRetailNet sample and a messy CSV upload. Things broke that no mock
+had shown. In game terms: the UI was tested with placeholder save files, and real saves are
+bigger and stranger.
+
+- **Money is not always lari.** The sample has no real prices, only price ratios (list price = 1).
+  Every price axis tick read "₾1". Now the open dataset sets the money unit: lari, or plain
+  "list-price units" for the sample. Amounts below 100 keep cents (₾13.38, not ₾13), and an axis
+  gets just enough decimals that no two ticks print the same.
+- **Rounding can print "-0.000".** A tiny negative number rounds to a negative zero. The number
+  formatter now never shows the minus sign on a zero.
+- **Notes are not problems.** The sample arrives with nine long notes about where it came from.
+  Stacked above every page, they pushed the content off the screen. Now only missing inputs ("No
+  cost data") stay at the top; the notes fold into one line ("9 notes about this data") and are
+  listed in full on the Overview.
+- **Codes need words.** The backend sends codes such as `at_guardrail` or `baseline_stock_zero`.
+  One table (`lib/notices.ts`) turns each into a short label and a severity: grey for a note,
+  amber for a warning. A code the table does not know still shows, as words.
+- **Long labels and long lists.** Four rows read "Rivals' discount depth last week: Rival…", so
+  you could not tell them apart. Labels now wrap onto two balanced lines. LightGBM listed 26
+  features, 17 of them holidays at about 0%: the chart now shows the top nine and one grey row for
+  the rest. Validation compared 31 parameters on one axis; it now shows one kind at a time
+  (elasticities, competitor price, events, stock), each on its own scale.
+- **A missing input needs a way in.** The sample has no unit costs, and the server answered "Enter
+  the unit cost", but there was no field to type it in. Best price and What-if now have a cost
+  field, and What-if has a stock field, with the unit spelled out.
+- **One scale for very different numbers.** A sales change of +45% next to a profit change of
+  -78% turned the change markers into specks. Each change is now a bar from zero with its
+  interval.
+- **Real waits are long.** Validation takes about 40 seconds, and a live AI explanation takes many
+  seconds too. The jobs menu used to hear about a job only when it finished; now it hears when it
+  starts. The AI panel counts the seconds while Claude writes, and shows its answer as paragraphs
+  (Claude's four paragraphs used to run together into one block).
+- **Say "no data" before the user clicks.** With no competitor prices, the competitor page used to
+  offer a Run button for an analysis that could not work. Now it reads the dataset's capabilities
+  and explains at once.
+
+The lesson: run the real thing early. Mock data tests the code paths you thought of; real data
+finds the ones you did not.
+
 ### How to explain this in an interview
 
 - "The frontend is typed from the backend's own models: a field rename breaks the build, not the

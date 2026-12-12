@@ -5,7 +5,8 @@
 import { useState } from 'react'
 
 import { useOverview, useProducts, useProductSeries } from '@/api/queries'
-import type { CategoryStats, DatasetOverview, ValidationReport } from '@/api/schema.gen'
+import type { CategoryStats, DatasetOverview, Notice, ValidationReport } from '@/api/schema.gen'
+import { NoticeList } from '@/components/common/Notices'
 import { PageHeader, PageSheet, Section } from '@/components/common/Page'
 import { CapabilityList, DegradedList, IssueList } from '@/components/common/Quality'
 import { ProductPicker } from '@/components/common/ProductPicker'
@@ -27,8 +28,10 @@ import {
   formatNumber,
   formatPct,
   formatSignedPct,
+  getMoneyUnit,
   MISSING,
 } from '@/lib/format'
+import { TABLE_LABELS } from '@/lib/vocabulary'
 import { visibleRange, type RangePreset } from '@/lib/series'
 import { cn } from '@/lib/utils'
 
@@ -52,6 +55,8 @@ export default function OverviewPage() {
 function OverviewContent({ overview }: { overview: DatasetOverview }) {
   const { dataset, kpis } = overview
   const period = dataset.frequency === 'weekly' ? 'product-weeks' : 'product-days'
+  const notes = dataset.notices.filter((notice) => notice.code === 'dataset_note')
+  const listUnits = getMoneyUnit() === 'list'
   return (
     <>
       <PageHeader
@@ -76,7 +81,11 @@ function OverviewContent({ overview }: { overview: DatasetOverview }) {
       <div className="border-t border-rule px-8 py-6">
         <StatRow>
           <StatTile label="Units sold" value={formatCompact(kpis.total_units)} />
-          <StatTile label="Revenue" value={formatGelCompact(kpis.total_revenue)} />
+          <StatTile
+            label="Revenue"
+            value={formatGelCompact(kpis.total_revenue)}
+            detail={listUnits ? 'in list-price units (list price = 1)' : undefined}
+          />
           <StatTile
             label="Discounted"
             value={formatPct(kpis.discount_frequency, 0)}
@@ -98,6 +107,7 @@ function OverviewContent({ overview }: { overview: DatasetOverview }) {
 
       <ProductHistorySection datasetId={dataset.id} />
       <CategorySection rows={overview.by_category} frequency={dataset.frequency} />
+      <NotesSection notes={notes} />
       <QualitySection report={overview.quality} />
     </>
   )
@@ -130,7 +140,10 @@ function ProductHistorySection({ datasetId }: { datasetId: string }) {
         {data && (
           <span className="text-[13px] text-muted-ink">
             {data.product.brand ? `${data.product.brand}, ` : ''}
-            {data.product.category}. Unit cost {formatGel(data.product.unit_cost)}, typical price {formatGel(data.product.mean_price)}.
+            {data.product.category}.{' '}
+            {data.product.unit_cost === null ? 'No unit cost' : `Unit cost ${formatGel(data.product.unit_cost)}`}, typical price{' '}
+            {formatGel(data.product.mean_price)}
+            {getMoneyUnit() === 'list' ? ' (list price = 1)' : ''}.
           </span>
         )}
       </div>
@@ -180,6 +193,15 @@ function CategorySection({ rows, frequency }: { rows: CategoryStats[]; frequency
   )
 }
 
+function NotesSection({ notes }: { notes: readonly Notice[] }) {
+  if (notes.length === 0) return null
+  return (
+    <Section id="notes" title="Notes on this data" description="Where the data comes from and what was changed when it was read in.">
+      <NoticeList notices={notes} className="max-w-[100ch] gap-2.5" />
+    </Section>
+  )
+}
+
 function QualitySection({ report }: { report: ValidationReport }) {
   return (
     <Section
@@ -202,7 +224,7 @@ function QualitySection({ report }: { report: ValidationReport }) {
             <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-[13px]">
               {Object.entries(report.n_rows).map(([table, n]) => (
                 <div key={table} className="contents">
-                  <dt className="text-ink-2">{table}</dt>
+                  <dt className="text-ink-2">{TABLE_LABELS[table] ?? table}</dt>
                   <dd className="tabular text-right text-ink">{formatInt(n)}</dd>
                 </div>
               ))}

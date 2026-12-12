@@ -7,8 +7,12 @@
  *   already percentages (effect_pct = 10.58) use the `*PctValue` helpers.
  * - An estimate with an interval prints as "-2.18 (-2.36 to -2.01)": the point estimate, then
  *   the interval in brackets. Intervals are 95% unless a level says otherwise.
- * - Money is Georgian lari (GEL, sign ₾). Dates are ISO strings ("2025-12-31") interpreted as
- *   calendar days in UTC, so a date never shifts with the viewer's time zone.
+ * - Money is Georgian lari (GEL, sign ₾), except for data that has only price ratios (the
+ *   FreshRetailNet sample: list price = 1), where amounts are in list-price units and print as
+ *   plain numbers. The open dataset sets the unit (`setMoneyUnit`). Amounts below 100 keep cents.
+ * - Rounding never prints a negative zero ("-0.000" becomes "0.000").
+ * - Dates are ISO strings ("2025-12-31") interpreted as calendar days in UTC, so a date never
+ *   shifts with the viewer's time zone.
  */
 
 export const MISSING = '—'
@@ -36,10 +40,22 @@ function nf(options: Intl.NumberFormatOptions): Intl.NumberFormat {
   return format
 }
 
-/** Fixed number of decimals: formatNumber(1234.5, 1) -> "1,234.5". */
+/** Fixed number of decimals: formatNumber(1234.5, 1) -> "1,234.5"; -0.0004 at 3 digits -> "0.000". */
 export function formatNumber(value: Maybe, digits = 0): string {
   if (!ok(value)) return MISSING
-  return nf({ minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value)
+  return nf({ minimumFractionDigits: digits, maximumFractionDigits: digits, signDisplay: 'negative' }).format(value)
+}
+
+/**
+ * The fewest decimals (up to 4) that print every tick exactly: [0.8, 0.85, 0.9] -> 2,
+ * [1000, 1500] -> 0. Axis labels then never repeat ("₾13, ₾13") or carry needless zeros.
+ */
+export function tickDigits(ticks: readonly number[]): number {
+  for (let digits = 0; digits < 4; digits += 1) {
+    const scale = 10 ** digits
+    if (ticks.every((t) => Math.abs(t * scale - Math.round(t * scale)) < 1e-6 * Math.max(1, Math.abs(t * scale)))) return digits
+  }
+  return 4
 }
 
 /** Whole number with grouping: 146000 -> "146,000". */
@@ -64,22 +80,55 @@ export function formatSigned(value: Maybe, digits = 2): string {
   }).format(value)
 }
 
-/** Lari amount: 1139.05 -> "₾1,139"; with digits=2 -> "₾1,139.05". */
-export function formatGel(value: Maybe, digits = 0): string {
+/**
+ * What money is measured in. 'gel': Georgian lari (simulated and uploaded data). 'list': units
+ * of the list price, for data that only has price ratios (price 0.88 = 12% off a list price of 1).
+ */
+export type MoneyUnit = 'gel' | 'list'
+
+let currentMoneyUnit: MoneyUnit = 'gel'
+
+/** Set by the dataset layout for the open dataset; every money formatter follows it. */
+export function setMoneyUnit(unit: MoneyUnit): void {
+  currentMoneyUnit = unit
+}
+
+export function getMoneyUnit(): MoneyUnit {
+  return currentMoneyUnit
+}
+
+/** How an amount's unit reads in a sentence: "lari" or "list-price units". */
+export function moneyUnitName(): string {
+  return currentMoneyUnit === 'gel' ? 'lari' : 'list-price units'
+}
+
+/** Whole lari from 100 up; cents below, where rounding to a whole lari would hide the price. */
+function moneyDigits(value: number): number {
+  return Math.abs(value) >= 100 ? 0 : 2
+}
+
+/**
+ * Money amount: 1139.05 -> "₾1,139", 13.38 -> "₾13.38"; with digits=2 -> "₾1,139.05".
+ * In list-price units it prints without a currency sign: 0.88 -> "0.88".
+ */
+export function formatGel(value: Maybe, digits?: number): string {
   if (!ok(value)) return MISSING
+  const d = digits ?? moneyDigits(value)
+  if (currentMoneyUnit === 'list') return formatNumber(value, d)
   return nf({
     style: 'currency',
     currency: 'GEL',
     currencyDisplay: 'narrowSymbol',
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
+    minimumFractionDigits: d,
+    maximumFractionDigits: d,
   }).format(value)
 }
 
-/** Large lari amount: 148920400 -> "₾148.9M". */
+/** Large money amount: 148920400 -> "₾148.9M" (or "148.9M" in list-price units). */
 export function formatGelCompact(value: Maybe): string {
   if (!ok(value)) return MISSING
   if (Math.abs(value) < 10_000) return formatGel(value)
+  if (currentMoneyUnit === 'list') return formatCompact(value)
   return nf({
     style: 'currency',
     currency: 'GEL',
@@ -87,6 +136,12 @@ export function formatGelCompact(value: Maybe): string {
     notation: 'compact',
     maximumFractionDigits: 1,
   }).format(value)
+}
+
+/** A tick formatter for a money axis: as many decimals as the ticks need, and no more. */
+export function moneyTickFormatter(ticks: readonly number[]): ValueFormatter {
+  const digits = tickDigits(ticks)
+  return (v: number) => formatGel(v, digits)
 }
 
 /** US dollars for AI costs; small amounts keep three decimals: 0.032 -> "$0.032". */

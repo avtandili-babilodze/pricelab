@@ -24,7 +24,17 @@ import type { TooltipContentProps } from 'recharts'
 
 import type { ProductSeries } from '@/api/schema.gen'
 import { useElementWidth } from '@/hooks/useElementWidth'
-import { dateToMs, formatCompact, formatDate, formatGel, formatInt, formatPct, formatMonthYear, formatDayMonth } from '@/lib/format'
+import {
+  dateToMs,
+  formatCompact,
+  formatDate,
+  formatGel,
+  formatInt,
+  formatPct,
+  formatMonthYear,
+  formatDayMonth,
+  moneyTickFormatter,
+} from '@/lib/format'
 import { eventsInRange, runsOf, weeklyTotals } from '@/lib/series'
 import { REFERENCE_INK, SERIES_COLORS } from '@/lib/vocabulary'
 
@@ -124,7 +134,7 @@ export function PriceHistoryChart({ series, range }: { series: ProductSeries; ra
             width={Y_AXIS_WIDTH}
             domain={[yTicks[0] ?? 'auto', yTicks.at(-1) ?? 'auto']}
             ticks={yTicks}
-            tickFormatter={(v: number) => formatGel(v)}
+            tickFormatter={moneyTickFormatter(yTicks)}
             tick={AXIS_TICK}
             axisLine={false}
             tickLine={false}

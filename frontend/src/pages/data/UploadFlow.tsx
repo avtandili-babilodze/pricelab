@@ -25,6 +25,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { datasetPath } from '@/lib/dataset-context'
 import { formatDateRange, formatInt, formatPct } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { TABLE_LABELS } from '@/lib/vocabulary'
 
 type TableName = TableInfo['name']
 
@@ -169,7 +170,10 @@ function TablePanel({
   return (
     <section className="flex flex-col gap-4" aria-label={`Table ${table.name}`}>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h3 className="text-[14px] font-semibold text-ink">{table.name}</h3>
+        <h3 className="flex items-baseline gap-2 text-[14px] font-semibold text-ink">
+          {TABLE_LABELS[table.name] ?? table.name}
+          <code className="font-mono text-[11.5px] font-normal text-muted-ink">{table.name}</code>
+        </h3>
         <Badge variant={table.required ? 'signal' : 'outline'}>{table.required ? 'Required' : 'Optional'}</Badge>
         <span className="text-[13px] text-muted-ink">{table.description}</span>
       </div>

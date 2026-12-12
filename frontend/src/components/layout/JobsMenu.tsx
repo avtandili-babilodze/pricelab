@@ -1,12 +1,12 @@
 import { History, LoaderCircle } from 'lucide-react'
 import { useState } from 'react'
 
-import { useJobs } from '@/api/queries'
+import { useDatasets, useJobs } from '@/api/queries'
 import type { JobStatus } from '@/api/schema.gen'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Progress } from '@/components/ui/progress'
-import { formatDateTime, formatPct } from '@/lib/format'
+import { formatDateTime, formatPct, formatSeconds } from '@/lib/format'
 
 const KIND_LABELS: Record<JobStatus['kind'], string> = {
   simulate: 'Simulate market',
@@ -29,10 +29,18 @@ const STATE_LABELS: Record<JobStatus['state'], string> = {
 export function JobsMenu() {
   const [open, setOpen] = useState(false)
   const jobs = useJobs(open)
+  const datasets = useDatasets()
+  const datasetNames = new Map((datasets.data ?? []).map((d) => [d.id, d.name]))
   const running = jobs.data?.filter((job) => job.state === 'queued' || job.state === 'running') ?? []
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next)
+        if (next) void jobs.refetch()
+      }}
+    >
       <PopoverTrigger asChild>
         <Button variant="ghost" size="sm" className="text-ink-2" aria-label="Background jobs">
           {running.length > 0 ? <LoaderCircle className="animate-spin text-signal" /> : <History />}
@@ -57,8 +65,10 @@ export function JobsMenu() {
                 </div>
               )}
               <div className="flex justify-between gap-3 text-xs text-muted-ink">
-                <span className="truncate">{job.error ?? job.message}</span>
-                <span className="shrink-0">{formatDateTime(job.created_at)}</span>
+                <span className={job.error ? 'truncate text-critical-ink' : 'truncate'} title={job.error ?? undefined}>
+                  {jobDetail(job, job.dataset_id ? datasetNames.get(job.dataset_id) : undefined)}
+                </span>
+                <span className="shrink-0">{jobTiming(job)}</span>
               </div>
             </li>
           ))}
@@ -66,4 +76,19 @@ export function JobsMenu() {
       </PopoverContent>
     </Popover>
   )
+}
+
+/** The second line of a job: its progress message while it runs, else its error or dataset. */
+function jobDetail(job: JobStatus, datasetName: string | undefined): string {
+  if (job.error) return job.error
+  if (job.state === 'running' || job.state === 'queued') return job.message
+  return datasetName ?? job.message
+}
+
+/** When it started, and how long it took once finished: "12 Dec 2026, 03:45 · 39 s". */
+function jobTiming(job: JobStatus): string {
+  const started = job.started_at ? Date.parse(job.started_at) : Number.NaN
+  const finished = job.finished_at ? Date.parse(job.finished_at) : Number.NaN
+  const took = Number.isFinite(started) && Number.isFinite(finished) ? ` · ${formatSeconds((finished - started) / 1000)}` : ''
+  return `${formatDateTime(job.created_at)}${took}`
 }

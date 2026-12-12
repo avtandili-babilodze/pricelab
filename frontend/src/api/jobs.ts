@@ -138,6 +138,8 @@ export function useAnalysisRun<K extends AnalysisKind>(
     onSuccess: (job) => {
       queryClient.setQueryData(queryKeys.job(job.id), job)
       setStarted(job)
+      // The jobs menu (header) learns about the new job now, not when it finishes.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.jobs })
     },
   })
 
@@ -189,6 +191,8 @@ export function useDatasetJob(
     onSuccess: (job) => {
       queryClient.setQueryData(queryKeys.job(job.id), job)
       setStarted(job)
+      // The jobs menu (header) learns about the new job now, not when it finishes.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.jobs })
     },
   })
 
