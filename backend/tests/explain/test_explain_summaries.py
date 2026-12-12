@@ -67,6 +67,28 @@ def test_real_data_is_not_flagged_simulated() -> None:
     assert summary["data"]["source"] == "uploaded file"
 
 
+@pytest.mark.parametrize(
+    ("price_unit", "currency", "expected"),
+    [
+        ("currency", "GEL", "Georgian lari (GEL)"),
+        ("currency", "CHF", "CHF"),
+        ("currency", None, "unknown currency"),
+        ("share_of_list_price", None, "share of the list price"),
+    ],
+)
+def test_money_unit_names_what_prices_are_in(
+    price_unit: str, currency: str | None, expected: str
+) -> None:
+    """The real sample's prices are shares of the list price: never call them lari."""
+    bundle = full_bundle(source="sample")
+    bundle.summary = bundle.summary.model_copy(
+        update={"price_unit": price_unit, "currency": currency}
+    )
+    summary = build_summary("best_price", bundle)
+    assert summary["data"]["money_unit"] == expected
+    assert not any(key.endswith("_gel") for key in summary["recommendation"])
+
+
 def test_drivers_summary_numbers() -> None:
     bundle = full_bundle()
     assert bundle.drivers is not None
@@ -142,7 +164,8 @@ def test_best_price_summary_aggregates_the_table() -> None:
     assert bundle.best_price_table is not None
     summary = build_summary("best_price", bundle)
     rec = summary["recommendation"]
-    assert rec["recommended_price_gel"] == bundle.best_price.recommended_price
+    assert rec["recommended_price_money"] == bundle.best_price.recommended_price
+    assert summary["data"]["money_unit"] == "Georgian lari (GEL)"
     assert rec["stopped_by"] == "upper search bound"  # the example sits on the +20% guardrail
     assert rec["outside_observed_prices"] is True
     assert rec["change_vs_current_pct"] == pytest.approx(20.0, abs=0.05)

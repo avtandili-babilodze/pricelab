@@ -15,9 +15,10 @@ Blocks sit side by side, separated by one empty column, so each column belongs t
 block and gets a width that fits it. Each block with rows becomes a native Excel table (banded
 rows, its own filter buttons). Charts go to the right of the blocks, so they never cover data.
 
-Values are written with explicit number formats (`Kind`): money in GEL, shares as percentages
-(stored as fractions, so Excel can compute with them), elasticities with 3 decimals. NaN or
-infinite numbers are written as empty cells.
+Values are written with explicit number formats (`Kind`): money in the dataset's currency (see
+`money_format`), shares as percentages (stored as fractions, so Excel can compute with them),
+elasticities with 3 decimals, dates as "8 Oct 2025". NaN or infinite numbers are written as
+empty cells.
 """
 
 from __future__ import annotations
@@ -37,9 +38,12 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.table import Table, TableStyleInfo
 from openpyxl.worksheet.worksheet import Worksheet
 
+from pricelab.schema import PriceUnit
+from pricelab.text import CURRENCY_SIGNS
+
 Kind = Literal[
-    "text", "int", "units", "number", "gel", "pct", "coef", "score", "pvalue", "date", "datetime",
-    "bool",
+    "text", "int", "units", "number", "money", "pct", "coef", "score", "pvalue", "date",
+    "datetime", "bool",
 ]  # fmt: skip
 
 NUMBER_FORMATS: dict[Kind, str] = {
@@ -47,16 +51,29 @@ NUMBER_FORMATS: dict[Kind, str] = {
     "int": "#,##0",
     "units": "#,##0.0",
     "number": "#,##0.00",
-    "gel": '#,##0.00" GEL"',
+    "money": "#,##0.00",
     "pct": "0.0%",
     "coef": "0.000",
     "score": "0.000",
     "pvalue": '[<0.0001]"<0.0001";0.0000',
-    "date": "yyyy-mm-dd",
-    "datetime": "yyyy-mm-dd hh:mm",
+    "date": "d mmm yyyy",
+    "datetime": "d mmm yyyy hh:mm",
     "bool": "General",
 }
-"""Excel number formats. Percentages are stored as fractions (0.25 shows as 25.0%)."""
+"""Excel number formats. Percentages are stored as fractions (0.25 shows as 25.0%). "money" is
+the format for an unknown currency; a sheet replaces it with `money_format` of its dataset."""
+
+
+def money_format(price_unit: PriceUnit, currency: str | None) -> str:
+    """The Excel format of money cells, written like `text.money`: "₾1,450.00" for currencies
+    with a sign, "1,450.00 CHF" for other codes, a plain number for an unknown currency and
+    for shares of the list price (the sheet's notes say what those mean)."""
+    if price_unit != "currency" or currency is None:
+        return NUMBER_FORMATS["money"]
+    if currency in CURRENCY_SIGNS:
+        return f'"{CURRENCY_SIGNS[currency]}"#,##0.00'
+    return f'#,##0.00" {currency}"'
+
 
 # Palette: the dataviz skill's reference instance (categorical slots 1-4) and neutral inks.
 INK = "191919"
@@ -125,6 +142,8 @@ class SheetContent:
     notes: list[str] = field(default_factory=list)
     blocks: list[Block] = field(default_factory=list)
     charts: list[ChartSpec] = field(default_factory=list)
+    money_format: str = NUMBER_FORMATS["money"]
+    """Excel format of the "money" cells: see `money_format`."""
 
 
 SIMULATED_BANNER = (
@@ -155,16 +174,16 @@ def _display_width(value: Any, kind: Kind) -> int:
     if value is None:
         return 0
     if isinstance(value, datetime):
-        return 16
+        return 17
     if isinstance(value, date):
-        return 10
+        return 11
     if isinstance(value, int | float) and not isinstance(value, bool):
         if kind == "pct":
             return len(f"{100 * value:.1f}%")
         if kind in ("coef", "score", "pvalue"):
             return len(f"{value:.4f}")
-        text = f"{value:,.2f}" if kind in ("number", "gel", "units") else f"{value:,}"
-        return len(text) + (4 if kind == "gel" else 0)
+        text = f"{value:,.2f}" if kind in ("number", "money", "units") else f"{value:,}"
+        return len(text) + (4 if kind == "money" else 0)
     return len(str(value))
 
 
@@ -193,7 +212,7 @@ def write_sheet(ws: Worksheet, content: SheetContent) -> None:
     start = 1
     positions: dict[str, tuple[int, int, int]] = {}
     for block in content.blocks:
-        last_row = _write_block(ws, block, title_row, header_row, start)
+        last_row = _write_block(ws, block, title_row, header_row, start, content.money_format)
         positions[block.table_name] = (start, header_row, last_row)
         start += len(block.columns) + 1
     ws.freeze_panes = ws.cell(row=header_row + 1, column=1)
@@ -211,8 +230,15 @@ def _banner(ws: Worksheet, row: int, width: int) -> None:
     cell.font = Font(bold=True, color=BANNER_INK)
 
 
-def _write_block(ws: Worksheet, block: Block, title_row: int, header_row: int, start: int) -> int:
-    """Write one block; return its last row."""
+def _write_block(
+    ws: Worksheet,
+    block: Block,
+    title_row: int,
+    header_row: int,
+    start: int,
+    money: str = NUMBER_FORMATS["money"],
+) -> int:
+    """Write one block, with `money` as the format of money cells; return its last row."""
     ws.cell(row=title_row, column=start, value=block.title).font = Font(
         bold=True, size=12, color=INK
     )
@@ -229,7 +255,7 @@ def _write_block(ws: Worksheet, block: Block, title_row: int, header_row: int, s
         for offset, (column, raw) in enumerate(zip(block.columns, values, strict=True)):
             value, kind = (raw.value, raw.kind) if isinstance(raw, Cell) else (raw, column.kind)
             cell = ws.cell(row=r, column=start + offset, value=excel_value(value))
-            cell.number_format = NUMBER_FORMATS[kind]
+            cell.number_format = money if kind == "money" else NUMBER_FORMATS[kind]
             if column.kind == "text" and isinstance(raw, Cell):
                 # Key-value blocks mix text and numbers in one column: align them all left.
                 cell.alignment = Alignment(horizontal="left")
@@ -264,6 +290,14 @@ def _nice_bounds(low: float, high: float) -> tuple[float, float]:
     magnitude = 10.0 ** math.floor(math.log10(raw_step))
     step = next(m * magnitude for m in (1.0, 2.0, 5.0, 10.0) if m * magnitude >= raw_step)
     return math.floor(low / step) * step, math.ceil(high / step) * step
+
+
+def _axis_format(low: float, high: float) -> str:
+    """Enough decimals for the ticks of an axis from `low` to `high` (about six steps)."""
+    span = high - low
+    if span >= 6:
+        return "#,##0"
+    return "#,##0.0" if span >= 0.6 else "#,##0.00"
 
 
 def _column_values(ws: Worksheet, column: int, first: int, last: int) -> list[float]:
@@ -318,11 +352,11 @@ def _add_chart(ws: Worksheet, spec: ChartSpec, position: tuple[int, int, int], a
         if dashed:
             series.graphicalProperties.line.dashStyle = "dash"
 
-    if y_values:
-        chart.y_axis.scaling.min, chart.y_axis.scaling.max = _nice_bounds(
-            min(y_values), max(y_values)
-        )
     chart.y_axis.number_format = "#,##0"
+    if y_values:
+        low, high = _nice_bounds(min(y_values), max(y_values))
+        chart.y_axis.scaling.min, chart.y_axis.scaling.max = low, high
+        chart.y_axis.number_format = _axis_format(low, high)
     if isinstance(chart, LineChart):
         chart.set_categories(x_ref)
         chart.x_axis.number_format = "d mmm"
@@ -332,9 +366,9 @@ def _add_chart(ws: Worksheet, spec: ChartSpec, position: tuple[int, int, int], a
         chart.x_axis.tickMarkSkip = skip
     else:
         x_values = _column_values(ws, start + spec.x_column, first_data, last_row)
-        if x_values:
-            chart.x_axis.scaling.min, chart.x_axis.scaling.max = _nice_bounds(
-                min(x_values), max(x_values)
-            )
         chart.x_axis.number_format = "#,##0"
+        if x_values:
+            low, high = _nice_bounds(min(x_values), max(x_values))
+            chart.x_axis.scaling.min, chart.x_axis.scaling.max = low, high
+            chart.x_axis.number_format = _axis_format(low, high)
     ws.add_chart(chart, anchor)

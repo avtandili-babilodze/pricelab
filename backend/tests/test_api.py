@@ -317,10 +317,11 @@ def test_failed_analysis_is_reported(client: TestClient) -> None:
     dataset_id = commit_upload(client, name="make-it-fail")
     status = run(client, dataset_id, "drivers")
     assert status.state == "failed"
-    assert status.error == "RuntimeError: singular matrix"
+    assert status.error is not None
+    assert "(RuntimeError: singular matrix)" in status.error
     states = {s["kind"]: s for s in client.get(f"/api/datasets/{dataset_id}").json()["analyses"]}
     assert states["drivers"]["status"] == "failed"
-    assert states["drivers"]["error"] == "RuntimeError: singular matrix"
+    assert states["drivers"]["error"] == status.error
 
 
 def test_scenarios_need_drivers_then_work(client: TestClient) -> None:

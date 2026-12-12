@@ -24,6 +24,7 @@ import pandas as pd
 
 from pricelab.errors import InvalidInput
 from pricelab.schema import Dataset
+from pricelab.text import article, count, day
 
 MIN_TRAIN_DAYS = 56
 """The first fold must have at least eight weeks of training data."""
@@ -69,11 +70,16 @@ def make_folds(
     available = folds[0].train_days
     if available < min_train_days:
         needed = 7 * holdout_weeks * rolling_origins + min_train_days
+        windows = (
+            f"{article(f'{holdout_weeks}-week')} test window"
+            if rolling_origins == 1
+            else f"{count(rolling_origins, 'test window')} of {count(holdout_weeks, 'week')}"
+        )
         raise InvalidInput(
-            f"The accuracy test needs at least {needed} days of data for {rolling_origins} "
-            f"test window(s) of {holdout_weeks} weeks plus {min_train_days} training days; "
-            f"the data cover {(last_date - first_date).days + 1} days. Use a shorter test "
-            "window or fewer rolling origins."
+            f"The accuracy test needs at least {count(needed, 'day')} of data: {windows} plus "
+            f"{count(min_train_days, 'day')} of training data before it. The data cover "
+            f"{count((last_date - first_date).days + 1, 'day')}. Use a shorter test window or "
+            "fewer rolling origins."
         )
     return folds
 
@@ -98,5 +104,5 @@ def truncate_dataset(dataset: Dataset, end: pd.Timestamp) -> Dataset:
         own_sales=sales.loc[sales["date"] <= end].reset_index(drop=True),
         competitor_prices=competitors,
         true_demand=true_demand,
-        notes=[*dataset.notes, f"Truncated at {end.date()} for a backtest."],
+        notes=[*dataset.notes, f"Truncated at {day(end)} for a backtest."],
     )

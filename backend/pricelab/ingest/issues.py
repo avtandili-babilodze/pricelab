@@ -1,5 +1,8 @@
 """Collecting data-quality issues while cleaning, plus small helpers for readable messages.
 
+Message text uses the shared helpers in `pricelab.text` ("1 row has", "3 rows have",
+"11,200 product-days", "6 Jan 2025").
+
 Severity policy (the same everywhere in the importer):
 
 - **error**: the data cannot be used as it is (a required column is unmapped or unreadable,
@@ -12,13 +15,16 @@ Severity policy (the same everywhere in the importer):
 
 from __future__ import annotations
 
+import datetime as dt
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Literal
 
+import numpy as np
 import pandas as pd
 
 from pricelab.schema import IssueCode, TableName, ValidationIssue
+from pricelab.text import day
 
 Severity = Literal["error", "warning", "info"]
 
@@ -63,30 +69,31 @@ class IssueLog:
         return [issue for issue in self.issues if issue.severity == "warning"]
 
 
-def plural(count: int, singular: str, plural_form: str | None = None) -> str:
-    """'1 row', '3 rows', '2 product-days'."""
-    word = singular if count == 1 else (plural_form or f"{singular}s")
-    return f"{count:,} {word}"
-
-
-def percent(share: float) -> str:
-    return f"{100 * share:.0f}%" if share >= 0.01 else f"{100 * share:.1f}%"
+def it_is(n: int) -> str:
+    """The pronoun and verb for n rows or products: "it is" for 1, "they are" otherwise."""
+    return "it is" if n == 1 else "they are"
 
 
 def format_value(value: object) -> str:
-    """A cell for a message: dates as YYYY-MM-DD, floats with at most 4 decimals."""
-    if value is None or value is pd.NaT or (isinstance(value, float) and value != value):
+    """A cell for a message: dates as "6 Jan 2025", numbers with thousands separators and at
+    most 4 decimals ("1,449.99", "0.8")."""
+    if (
+        value is None
+        or value is pd.NaT
+        or (isinstance(value, float | np.floating) and value != value)
+    ):
         return "(blank)"
-    if isinstance(value, pd.Timestamp):
-        return value.strftime("%Y-%m-%d")
-    if isinstance(value, float):
-        rounded = round(value, 4)
-        return str(int(rounded)) if rounded.is_integer() else str(rounded)
+    if isinstance(value, pd.Timestamp | dt.date):
+        return day(value)
+    if isinstance(value, float | np.floating):
+        return f"{float(value):,.4f}".rstrip("0").rstrip(".")
+    if isinstance(value, int | np.integer) and not isinstance(value, bool | np.bool_):
+        return f"{int(value):,}"
     return str(value)
 
 
 def row_examples(frame: pd.DataFrame, mask: pd.Series, columns: tuple[str, ...]) -> list[str]:
-    """A few affected rows as 'value / value', e.g. '2025-01-06 / TV-55 / 3'."""
+    """A few affected rows as 'value / value', e.g. '6 Jan 2025 / TV-55 / 3'."""
     rows = frame.loc[mask, [c for c in columns if c in frame.columns]].head(MAX_EXAMPLES)
     return [
         " / ".join(format_value(value) for value in record)

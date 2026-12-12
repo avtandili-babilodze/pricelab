@@ -51,6 +51,7 @@ from pricelab.features.calendar import (
 )
 from pricelab.retail_calendar import event_label
 from pricelab.schema import Frequency, Notice
+from pricelab.text import count, listing, plural, verb
 
 DEFAULT_CATEGORY = "all"
 FOURIER_ORDER = 2
@@ -184,8 +185,8 @@ def learn_feature_spec(
             Notice(
                 level="info",
                 code="short_history",
-                message=f"The history covers {span_days} days, less than a year, so yearly "
-                "seasonality is not modelled (events still are).",
+                message=f"The history covers {count(span_days, 'day')}, less than a year, so "
+                "yearly seasonality is not modelled (events still are).",
             )
         )
 
@@ -211,35 +212,65 @@ def learn_feature_spec(
     units = history["units_sold"].to_numpy(dtype=float)
     kept, rare_events, separated, collinear = _supported_terms(candidates, codes, len(ids), units)
     if rare_events:
-        labels = ", ".join(event_label(e.removeprefix("event:")) for e in rare_events)
+        n = len(rare_events)
+        labels = listing(event_label(e.removeprefix("event:")) for e in rare_events)
         notices.append(
             Notice(
                 level="info",
                 code="events_dropped",
-                message=f"Too few days in the data to estimate these events: {labels}.",
+                message=f"Too few days in the data to estimate {plural('this', n)} "
+                f"{plural('event', n)}: {labels}.",
             )
         )
     if separated:
+        n = len(separated)
         notices.append(
             Notice(
                 level="info",
                 code="terms_without_sales",
-                message="Left out because nothing sold on any day they apply to, so their "
-                f"effect cannot be estimated (it would run off to minus infinity): "
-                f"{', '.join(separated)}.",
+                message=f"Left out because nothing sold on any day {'it' if n == 1 else 'they'} "
+                f"{verb(n, 'applies')} to, so {'its effect' if n == 1 else 'their effects'} "
+                f"cannot be estimated (the estimate would run off to minus infinity): "
+                f"{listing(term_name(t) for t in separated)}.",
             )
         )
     if collinear:
+        n = len(collinear)
         notices.append(
             Notice(
                 level="info",
                 code="terms_dropped",
-                message="Left out because the data cannot separate them from other terms "
-                f"(no variation, or perfectly collinear): {', '.join(collinear)}.",
+                message=f"Left out because the data cannot separate {'it' if n == 1 else 'them'} "
+                "from other terms (no variation, or perfectly collinear): "
+                f"{listing(term_name(t) for t in collinear)}.",
             )
         )
     events = tuple(e.removeprefix("event:") for e in kept if e.startswith("event:"))
     return replace(spec, events=events, terms=tuple(kept)), notices
+
+
+_TERM_NAMES = {
+    "rho": "competitors out of stock",
+    "own_low_stock": "own stock low",
+    "competitor_price_missing": "no competitor price",
+}
+
+
+def term_name(term: str) -> str:
+    """A model term key in words for a message: "elasticity:tvs" -> "own-price elasticity (tvs)"."""
+    kind, _, rest = term.partition(":")
+    if kind == "elasticity":
+        return "own-price elasticity" if rest == "all" else f"own-price elasticity ({rest})"
+    if kind == "cross":
+        return f"competitor price effect ({rest})"
+    if kind == "event":
+        return event_label(rest)
+    if kind == "dow":
+        return f"day of week ({rest})"
+    if kind == "season":
+        category, _, wave = rest.rpartition(":")
+        return f"yearly cycle {wave} ({category})"
+    return _TERM_NAMES.get(term, term)
 
 
 def _categories(ids: tuple[str, ...], products: pd.DataFrame) -> tuple[tuple[str, ...], np.ndarray]:
@@ -312,7 +343,10 @@ def build_design(scenario: pd.DataFrame, spec: FeatureSpec) -> Design:
     columns = _all_columns(scenario, spec, codes=codes)
     missing = [t for t in spec.terms if t not in columns]
     if missing:  # pragma: no cover - a spec always lists columns that _all_columns builds
-        raise InvalidInput(f"Cannot build the model terms {missing} for this scenario.")
+        raise InvalidInput(
+            f"Cannot build the model {plural('term', len(missing))} {listing(missing)} for this "
+            "scenario."
+        )
     X = (
         np.column_stack([columns[t] for t in spec.terms])
         if spec.terms
@@ -326,9 +360,12 @@ def product_codes(spec: FeatureSpec, product_ids: Sequence[str] | pd.Series) -> 
     ids = pd.Series(product_ids, dtype="str")
     codes = pd.Index(spec.product_ids).get_indexer(ids)
     if (codes < 0).any():
-        unknown = sorted(set(ids[codes < 0]))[:5]
+        unknown = sorted(set(ids[codes < 0]))
+        more = len(unknown) - 5
+        shown = listing(unknown[:5] + ([count(more, "other")] if more > 0 else []))
         raise InvalidInput(
-            f"The model was not fitted on product(s) {', '.join(unknown)}: it has no data on them."
+            f"The model was not fitted on {plural('product', len(unknown))} {shown}: it has no "
+            f"data on {'it' if len(unknown) == 1 else 'them'}."
         )
     return codes.astype(np.int64)
 

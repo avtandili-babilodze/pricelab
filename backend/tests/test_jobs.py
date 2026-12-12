@@ -48,7 +48,10 @@ def test_unexpected_exception_is_reported(jobs: JobManager) -> None:
 
     status = jobs.wait(jobs.submit("accuracy", work).id, timeout=5)
     assert status.state == "failed"
-    assert status.error == "ZeroDivisionError: oops"
+    assert status.error == (
+        "An unexpected error stopped this job (ZeroDivisionError: oops). "
+        "The server log has the details."
+    )
 
 
 def test_cancel_stops_a_running_job_at_its_next_progress_report(jobs: JobManager) -> None:

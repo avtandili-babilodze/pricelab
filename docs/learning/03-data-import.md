@@ -126,6 +126,12 @@ or suspicious: the message says which automatic fix was applied, or, when no saf
 (gaps, a suspicious unit), that nothing was changed and what to do. *Info* for facts that change
 nothing (short histories, ambiguous dates resolved reliably).
 
+**How messages read.** Every message is built with the small helpers in `pricelab/text.py`, so
+they read like normal English: "1 row has no price; it is dropped" but "3 rows have no price;
+they are dropped", "1,993 product-days" (with a thousands separator), dates as "10 Jan 2025"
+(not "2025-01-10"), and lists as "columns 'a' and 'b'" (not "column(s) a, b"). The example rows
+under a message use the same style: "6 Jan 2025 / TV-55 / 3".
+
 | Rule | Automatic fix | Why it matters |
 |---|---|---|
 | missing required value | row dropped | a row without a price or a date cannot enter any model |
@@ -249,6 +255,11 @@ identical extract (a slow test checks that the rebuilt table equals the committe
 | `stockout` | at least one out-of-stock hour between 6:00 and 22:00 |
 | `category` | `first_category_id` |
 | calendar | runs of `holiday_flag` days that contain a weekday |
+
+Because these prices are shares of the list price, the dataset is saved with
+`price_unit = "share_of_list_price"` and no currency. The app then writes a price as "0.80 of
+the list price" (20% off) instead of a money amount; simulated data is in lari (GEL), and an
+upload uses the currency chosen at import.
 
 **Why a constant scale does not hurt elasticities.** With a log link,
 `log E[c·Y] = log c + log λ`: the unknown constant `c` is absorbed by the product fixed effects,

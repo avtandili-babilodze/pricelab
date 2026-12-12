@@ -50,8 +50,8 @@ import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
 from pricelab.errors import PriceLabError
-from pricelab.ingest.issues import percent
 from pricelab.progress import ProgressFn, noop_progress
+from pricelab.text import count, listing, number, percent, verb
 
 SOURCE_URL = "https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-50K"
 REVISION = "c374e85975c82816c495acfa904cc55ab14a47d3"
@@ -148,14 +148,21 @@ def download_train(raw_dir: Path, progress: ProgressFn = noop_progress) -> Path:
             response.raise_for_status()
             size = int(response.headers.get("content-length") or TRAIN_BYTES)
             if size > MAX_DOWNLOAD_BYTES:
-                raise DownloadFailed(f"The download would be {size / 1024**2:.0f} MB; refused.")
+                raise DownloadFailed(
+                    f"The download would be {number(size / 1024**2, 0)} MB, more than the "
+                    f"{number(MAX_DOWNLOAD_BYTES / 1024**2, 0)} MB allowed; refused."
+                )
             done = 0
             with partial.open("wb") as handle:
                 for chunk in response.iter_bytes(1 << 20):
                     handle.write(chunk)
                     digest.update(chunk)
                     done += len(chunk)
-                    progress(min(done / size, 1.0), f"Downloading {done / 1024**2:.0f} MB")
+                    progress(
+                        min(done / size, 1.0),
+                        f"Downloading: {number(done / 1024**2, 0)} of "
+                        f"{number(size / 1024**2, 0)} MB",
+                    )
     except httpx.HTTPError as exc:
         partial.unlink(missing_ok=True)
         raise DownloadFailed(f"Downloading FreshRetailNet-50K failed: {exc}") from exc
@@ -367,10 +374,11 @@ def _notes(
     if source_note:
         notes.append(source_note)
     notes += [
-        "There are no absolute prices: the source gives only the ratio price / list price "
+        "There are no absolute prices: the source gives only the ratio of price to list price "
         "(0.9 = 10% off). Every product's original price is set to 1.0 and its price to that "
-        f"ratio, so prices and revenue are in list-price units. {percent(discounted)} of "
-        "product-days are discounted.",
+        "ratio, so prices are shown as shares of the list price (0.80 of the list price = 20% "
+        f"off) and revenue is in list-price units. {percent(discounted)} of product-days are "
+        "discounted.",
         "Sales are normalised quantities: the publisher multiplied unit sales by an undisclosed "
         "constant and recorded them in steps of 0.1. In that scale they vary less than counts "
         "can (variance below the mean), which a count model cannot fit, so they are multiplied "
@@ -384,13 +392,14 @@ def _notes(
         _holiday_note(calendar),
         _promotion_note(raw),
         "Weather columns (precipitation, temperature, humidity, wind) are not used.",
-        f"The history is {sales['date'].nunique()} days long: the accuracy test needs a test "
-        "window of at most 4 weeks (with 8 weeks there would be too little training data).",
+        f"The history is {count(sales['date'].nunique(), 'day')} long: the accuracy test needs "
+        "a test window of at most 4 weeks (with 8 weeks there would be too little training "
+        "data).",
     ]
     if n_dropped:
         notes.append(
-            f"{n_dropped:,} rows with a price ratio of 0 (a missing value in the source) were "
-            "dropped."
+            f"{count(n_dropped, 'row')} with a price ratio of 0 (a missing value in the source) "
+            f"{verb(n_dropped, 'was')} dropped."
         )
     return notes
 
@@ -404,7 +413,7 @@ def _dispersion_ratio(sales: pd.DataFrame) -> float:
 
 def _holiday_note(calendar: pd.DataFrame) -> str:
     names = list(dict.fromkeys(calendar["event"]))
-    listed = ", ".join(n.replace("_", " ") for n in names) if names else "none in range"
+    listed = listing(n.replace("_", " ") for n in names) if names else "none in range"
     return (
         "Holidays come from the source's holiday_flag. It marks every weekend as well as public "
         "holidays, so only runs of days off that include a weekday become calendar events "

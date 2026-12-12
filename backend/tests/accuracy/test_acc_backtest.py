@@ -26,6 +26,7 @@ from pricelab.schema import (
     ModelFit,
     ModelId,
 )
+from pricelab.text import day_range
 from tests.accuracy.accuracy_data import (
     NBGlmStandIn,
     NBMarket,
@@ -232,7 +233,16 @@ def test_products_the_glm_rejects_are_left_out_of_every_model() -> None:
     )
     assert {m.n_test for m in result.metrics} == {5 * 28}
     skipped = next(n for n in result.notices if n.code == "products_skipped")
-    assert "p00" in skipped.message
+    assert skipped.message.startswith("1 product was left out of the test because it has ")
+    assert skipped.message.endswith(": p00.")
+
+
+def test_notes_count_product_days_and_name_the_window(standin_result: AccuracyResult) -> None:
+    notes = " ".join(standin_result.notes)
+    assert "scored on 1,680 product-days of actual sales" in notes  # 30 products x 56 days
+    window = day_range(standin_result.test_start, standin_result.test_end)
+    assert f"before its test window ({window})" in notes  # e.g. "5 Nov to 30 Dec 2025"
+    assert str(standin_result.test_start) not in notes  # no ISO dates
 
 
 class _NoDrawsStandIn(NBGlmStandIn):

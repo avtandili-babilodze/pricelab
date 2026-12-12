@@ -5,15 +5,17 @@ exists: it says why it is empty and how to produce it (the same text as the mani
 
 Units: values that the contract stores in percent (`effect_pct`, `change_pct`, ...) are divided
 by 100 here, so every percentage in the workbook is an Excel fraction with a % format; values
-the contract stores as fractions (probabilities, WAPE, coverage) are written as they are.
+the contract stores as fractions (probabilities, WAPE, coverage) are written as they are. Money
+cells carry the dataset's currency (`layout.money_format`); when prices are shares of the list
+price, a note on the sheet says so. Text uses `pricelab.text`, so dates read "8 Oct 2025".
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import datetime
 
-from pricelab.export.layout import Block, Cell, ChartSpec, Column, Kind, SheetContent
+from pricelab.export.layout import Block, Cell, ChartSpec, Column, Kind, SheetContent, money_format
 from pricelab.export.manifest import SHEET_NAMES, is_simulated, missing_reason
 from pricelab.schema import (
     BestPriceResult,
@@ -25,6 +27,7 @@ from pricelab.schema import (
     ResultBundle,
     WhatIfResult,
 )
+from pricelab.text import CURRENCY_SIGNS, article, count, day, day_range, moment, percent_off
 
 SheetBuilder = Callable[[ResultBundle, datetime], SheetContent]
 
@@ -60,10 +63,6 @@ _POOLED = "All products (pooled)"
 # --------------------------------------------------------------------------- helpers
 
 
-def _utc(moment: datetime) -> str:
-    return f"{moment.astimezone(UTC):%Y-%m-%d %H:%M} UTC"
-
-
 def _fraction(percent: float | None) -> float | None:
     """A value in percent (12.5) as an Excel fraction (0.125)."""
     return None if percent is None else percent / 100.0
@@ -83,7 +82,40 @@ def _base(bundle: ResultBundle, name: str, subtitle: str) -> SheetContent:
         title=_TITLES[name],
         subtitle=f"{_source_line(bundle)} · {subtitle}",
         simulated=is_simulated(bundle),
+        money_format=money_format(bundle.summary.price_unit, bundle.summary.currency),
     )
+
+
+def _price_unit(bundle: ResultBundle) -> str:
+    """What the prices of the dataset are measured in, for the Summary sheet."""
+    s = bundle.summary
+    if s.price_unit == "share_of_list_price":
+        return "Share of each product's list price (0.80 = 20% off)"
+    if s.currency is None:
+        return "Money, currency not stated"
+    sign = CURRENCY_SIGNS.get(s.currency)
+    return f"{s.currency} ({sign})" if sign else s.currency
+
+
+def _money_notes(bundle: ResultBundle) -> list[str]:
+    """A note for sheets with prices, when the money cells carry no currency."""
+    s = bundle.summary
+    if s.price_unit == "share_of_list_price":
+        return [
+            "Prices and unit costs are shares of each product's list price, as the data give "
+            "them (0.80 = 20% off); revenue and profit are in the same unit."
+        ]
+    if s.currency is None:
+        return ["Prices, costs, revenue and profit are in the data's own currency (not stated)."]
+    return []
+
+
+def _axis_unit(bundle: ResultBundle) -> str:
+    """The unit of money for a chart axis title: " (GEL)", " (share of list price)" or ""."""
+    s = bundle.summary
+    if s.price_unit == "share_of_list_price":
+        return " (share of list price)"
+    return f" ({s.currency})" if s.currency else ""
 
 
 def _unavailable(bundle: ResultBundle, name: str) -> SheetContent:
@@ -105,7 +137,7 @@ def _covered(estimate: float | None, low: float | None, high: float | None) -> b
 def summary_sheet(bundle: ResultBundle, exported_at: datetime) -> SheetContent:
     s = bundle.summary
     caps = s.capabilities
-    content = _base(bundle, "Summary", f"exported {_utc(exported_at)}")
+    content = _base(bundle, "Summary", f"exported {moment(exported_at)}")
     content.title = f"PriceLab export: {s.name}"
     content.notes = _notice_lines(s.notices)
     dataset_rows: list[list[object]] = [
@@ -118,6 +150,7 @@ def summary_sheet(bundle: ResultBundle, exported_at: datetime) -> SheetContent:
         ["Periods", Cell(s.n_periods, "int")],
         ["Products", Cell(s.n_products, "int")],
         ["Rows of own sales", Cell(s.n_rows, "int")],
+        ["Prices in", _price_unit(bundle)],
         ["Categories", ", ".join(s.categories) or "none"],
         ["Competitors", ", ".join(s.competitors) or "none"],
         ["Competitor prices", caps.has_competitors],
@@ -248,7 +281,7 @@ def _models_block(models: list[ModelFit], primary_id: str) -> Block:
         Column("Parameters", "int"),
         Column("Log-likelihood", "number"),
         Column("AIC", "number"),
-        Column("Fit time (s)", "number"),
+        Column("Fit time (seconds)", "number"),
         Column("Reason"),
         Column("Method"),
     ]
@@ -282,7 +315,7 @@ def drivers_sheet(bundle: ResultBundle, exported_at: datetime) -> SheetContent:
         f"{result.primary_model_id} ({primary.name})" if primary else result.primary_model_id
     )
     content = _base(
-        bundle, "Drivers", f"primary model {primary_name} · produced {_utc(result.created_at)}"
+        bundle, "Drivers", f"primary model {primary_name} · produced {moment(result.created_at)}"
     )
     content.notes = [
         *_notice_lines(result.notices),
@@ -312,10 +345,10 @@ def _input_rows(w: WhatIfResult) -> list[tuple[str, Kind, object, object]]:
     return [
         ("Start date", "date", s.start_date, b.start_date),
         ("Days", "int", s.days, b.days),
-        ("Price", "gel", s.price, b.price),
-        ("List price", "gel", s.original_price, b.original_price),
+        ("Price", "money", s.price, b.price),
+        ("List price", "money", s.original_price, b.original_price),
         ("Discount depth", "pct", s.discount_depth, b.discount_depth),
-        ("Cheapest competitor price", "gel", s.competitor_price, b.competitor_price),
+        ("Cheapest competitor price", "money", s.competitor_price, b.competitor_price),
         (
             "Competitors out of stock",
             "pct",
@@ -324,9 +357,9 @@ def _input_rows(w: WhatIfResult) -> list[tuple[str, Kind, object, object]]:
         ),
         ("Stock on hand", "units", s.stock_on_hand, b.stock_on_hand),
         ("Events", "text", ", ".join(s.events) or "none", ", ".join(b.events) or "none"),
-        ("Unit cost", "gel", s.unit_cost, b.unit_cost),
-        ("Lowest observed price", "gel", w.observed_price_range.min, w.observed_price_range.min),
-        ("Highest observed price", "gel", w.observed_price_range.max, w.observed_price_range.max),
+        ("Unit cost", "money", s.unit_cost, b.unit_cost),
+        ("Lowest observed price", "money", w.observed_price_range.min, w.observed_price_range.min),
+        ("Highest observed price", "money", w.observed_price_range.max, w.observed_price_range.max),
     ]
 
 
@@ -349,20 +382,23 @@ def _outcome_rows(
     return [
         ("Demand before stock cap (units)", "units", s.demand, b.demand, None),
         ("Expected sales (units)", "units", s.expected_sales, b.expected_sales, c.sales_pct),
-        ("Revenue", "gel", s.revenue, b.revenue, c.revenue_pct),
-        ("Profit", "gel", s.profit, b.profit, c.profit_pct),
+        ("Revenue", "money", s.revenue, b.revenue, c.revenue_pct),
+        ("Profit", "money", s.profit, b.profit, c.profit_pct),
     ]
 
 
 def what_if_sheet(bundle: ResultBundle, exported_at: datetime) -> SheetContent:
     if not bundle.what_ifs:
         return _unavailable(bundle, "What-if")
-    content = _base(bundle, "What-if", f"{len(bundle.what_ifs)} stored scenario(s), newest first")
+    n = len(bundle.what_ifs)
+    stored = count(n, "stored scenario") + (", newest first" if n > 1 else "")
+    content = _base(bundle, "What-if", stored)
     content.notes = [
         "Each scenario is compared with its baseline: the same product and days with the "
         "data's latest prices, competitors and stock.",
         "Low and high are 95% intervals from a parametric bootstrap over the model's estimates; "
         "Change is scenario vs. baseline in % (paired draws).",
+        *_money_notes(bundle),
     ]
     input_rows: list[list[object]] = []
     outcome_rows: list[list[object]] = []
@@ -462,11 +498,11 @@ def _product_table(table: BestPriceTable) -> Block:
         Column("Product id"),
         Column("Product"),
         Column("Category"),
-        Column("Current price", "gel"),
-        Column("Unit cost", "gel"),
-        Column("Recommended price", "gel"),
-        Column("Range low", "gel"),
-        Column("Range high", "gel"),
+        Column("Current price", "money"),
+        Column("Unit cost", "money"),
+        Column("Recommended price", "money"),
+        Column("Range low", "money"),
+        Column("Range high", "money"),
         Column("Price change", "pct"),
         Column("Profit change", "pct"),
         Column("Warnings"),
@@ -483,7 +519,7 @@ def _product_table(table: BestPriceTable) -> Block:
             r.range_hi,
             _fraction(r.change_pct),
             _fraction(r.profit_change_pct),
-            ", ".join(r.warning_codes),
+            ", ".join(code.replace("_", " ") for code in r.warning_codes),
         ]
         for r in table.rows
     ]
@@ -491,8 +527,8 @@ def _product_table(table: BestPriceTable) -> Block:
 
 
 def _recommendation_block(result: BestPriceResult) -> Block:
-    def gel(value: float | None) -> Cell:
-        return Cell(value, "gel")
+    def money(value: float | None) -> Cell:
+        return Cell(value, "money")
 
     def interval(item: str, values: Interval, kind: Kind, scale: float = 1.0) -> list[object]:
         return [
@@ -503,7 +539,7 @@ def _recommendation_block(result: BestPriceResult) -> Block:
         ]
 
     closed_form: Cell = (
-        gel(result.closed_form_price)
+        money(result.closed_form_price)
         if result.closed_form_price is not None
         else Cell("not defined (elasticity is not below -1)", "text")
     )
@@ -519,14 +555,14 @@ def _recommendation_block(result: BestPriceResult) -> Block:
         ["Model", Cell(result.model_id, "text"), empty, empty],
         ["Start date", Cell(result.start_date, "date"), empty, empty],
         ["Days", Cell(result.days, "int"), empty, empty],
-        ["Current price", gel(result.current_price), empty, empty],
-        ["Unit cost", gel(result.unit_cost), empty, empty],
+        ["Current price", money(result.current_price), empty, empty],
+        ["Unit cost", money(result.unit_cost), empty, empty],
         ["Elasticity used", Cell(result.elasticity_used, "coef"), empty, empty],
         [
             "Recommended price",
-            gel(result.recommended_price),
-            gel(result.recommended_range.lo),
-            gel(result.recommended_range.hi),
+            money(result.recommended_price),
+            money(result.recommended_range.lo),
+            money(result.recommended_range.hi),
         ],
         [
             "Change vs. current price",
@@ -535,13 +571,13 @@ def _recommendation_block(result: BestPriceResult) -> Block:
             empty,
         ],
         ["Closed-form price c x e / (1 + e)", closed_form, empty, empty],
-        interval("Expected profit", result.expected_profit, "gel"),
-        interval("Current profit", result.current_profit, "gel"),
+        interval("Expected profit", result.expected_profit, "money"),
+        interval("Current profit", result.current_profit, "money"),
         interval("Profit change", result.profit_change_pct, "pct", scale=0.01),
-        ["Search range low", gel(result.price_bounds.min), empty, empty],
-        ["Search range high", gel(result.price_bounds.max), empty, empty],
-        ["Lowest observed price", gel(result.observed_price_range.min), empty, empty],
-        ["Highest observed price", gel(result.observed_price_range.max), empty, empty],
+        ["Search range low", money(result.price_bounds.min), empty, empty],
+        ["Search range high", money(result.price_bounds.max), empty, empty],
+        ["Lowest observed price", money(result.observed_price_range.min), empty, empty],
+        ["Highest observed price", money(result.observed_price_range.max), empty, empty],
     ]
     columns = [Column("Item"), Column("Value"), Column("95% low"), Column("95% high")]
     return Block("Single recommendation", "BestPriceSingle", columns, rows)
@@ -549,10 +585,10 @@ def _recommendation_block(result: BestPriceResult) -> Block:
 
 def _curve_block(result: BestPriceResult) -> Block:
     columns = [
-        Column("Price", "gel"),
-        Column("Expected profit", "gel"),
-        Column("Profit 95% low", "gel"),
-        Column("Profit 95% high", "gel"),
+        Column("Price", "money"),
+        Column("Expected profit", "money"),
+        Column("Profit 95% low", "money"),
+        Column("Profit 95% high", "money"),
         Column("Expected units", "units"),
     ]
     rows: list[list[object]] = [
@@ -571,10 +607,10 @@ def best_prices_sheet(bundle: ResultBundle, exported_at: datetime) -> SheetConte
     if table is not None:
         g = table.guardrails
         notes.append(
-            f"Product table: model {table.model_id}, {table.days} days from {table.start_date}; "
-            f"guardrails: at most {g.max_change_pct:g}% from the current price and at least "
-            f"{g.min_margin_pct:g}% above unit cost. Range = 2.5% to 97.5% of the best price "
-            "over bootstrap draws."
+            f"Product table: model {table.model_id}, {count(table.days, 'day')} from "
+            f"{day(table.start_date)}; guardrails: at most {g.max_change_pct:g}% from the current "
+            f"price and at least {g.min_margin_pct:g}% above unit cost. Range = 2.5% to 97.5% of "
+            "the best price over bootstrap draws."
         )
         content.blocks.append(_product_table(table))
         notices += [["Product table", n.level, n.message] for n in table.notices]
@@ -592,13 +628,13 @@ def best_prices_sheet(bundle: ResultBundle, exported_at: datetime) -> SheetConte
                 x_column=0,
                 y_columns=(1, 2, 3),
                 dashed=(2, 3),
-                x_title="Price (GEL)",
-                y_title="Profit (GEL)",
+                x_title=f"Price{_axis_unit(bundle)}",
+                y_title=f"Profit{_axis_unit(bundle)}",
                 kind="scatter",
             )
         )
         notices += [["Single recommendation", n.level, n.message] for n in single.notices]
-    content.notes = notes
+    content.notes = [*notes, *_money_notes(bundle)]
     if notices:
         content.blocks.append(
             Block(
@@ -619,16 +655,22 @@ def competitor_forecast_sheet(bundle: ResultBundle, exported_at: datetime) -> Sh
     if result is None or not result.available:
         content = _unavailable(bundle, "Competitor forecast")
         if result is not None:
-            content.subtitle = f"{_source_line(bundle)} · produced {_utc(result.created_at)}"
+            content.subtitle = f"{_source_line(bundle)} · produced {moment(result.created_at)}"
         return content
     config = result.config
     labels = {m.model_id: m.label for m in result.metrics}
     chosen = labels.get(result.chosen_model, result.chosen_model) if result.chosen_model else "none"
-    content = _base(bundle, "Competitor forecast", f"produced {_utc(result.created_at)}")
+    content = _base(bundle, "Competitor forecast", f"produced {moment(result.created_at)}")
+    horizon = (
+        "the next week"
+        if config.horizon_weeks == 1
+        else f"the next {count(config.horizon_weeks, 'week')}"
+    )
+    origin = f"Forecast from {day(result.as_of)} for {horizon}" if result.as_of else "Forecast"
     content.notes = [
-        f"Forecast origin {result.as_of}; next {config.horizon_weeks} week(s); a price counts as "
-        f"discounted at {config.discount_threshold:.0%} off or more. Chosen model: {chosen}, "
-        f"backtested on the last {config.holdout_weeks} weeks.",
+        f"{origin}; a price counts as discounted at {percent_off(config.discount_threshold)} or "
+        f"more. Chosen model: {chosen}, backtested on the last "
+        f"{count(config.holdout_weeks, 'week')}.",
         "P(discount): probability that the competitor discounts at least one product of the "
         "category in that week. Base rate: how often that happened before.",
         *result.notes,
@@ -736,11 +778,16 @@ def accuracy_sheet(bundle: ResultBundle, exported_at: datetime) -> SheetContent:
     if result is None:
         return _unavailable(bundle, "Accuracy")
     config = result.config
-    content = _base(bundle, "Accuracy", f"produced {_utc(result.created_at)}")
+    content = _base(bundle, "Accuracy", f"produced {moment(result.created_at)}")
+    windows = (
+        f"{article(f'{config.holdout_weeks}-week')} test window"
+        if config.rolling_origins == 1
+        else f"{count(config.rolling_origins, 'rolling test window')} of "
+        f"{count(config.holdout_weeks, 'week')} each"
+    )
     content.notes = [
-        f"Trained on {result.train_start} to {result.train_end}; tested on {result.test_start} "
-        f"to {result.test_end} ({config.holdout_weeks} weeks, {config.rolling_origins} rolling "
-        f"origin(s)). GLM = {config.glm_model}.",
+        f"Trained on {day_range(result.train_start, result.train_end)}; tested on "
+        f"{day_range(result.test_start, result.test_end)} ({windows}). GLM: {config.glm_model}.",
         "WAPE = sum|actual - predicted| / sum actual. Bias = sum(predicted - actual) / sum actual "
         "(positive = over-forecast). Coverage: share of actual values inside the 80% / 95% "
         "prediction interval.",
@@ -815,11 +862,12 @@ def validation_sheet(bundle: ResultBundle, exported_at: datetime) -> SheetConten
     if result is None:
         return _unavailable(bundle, "Validation")
     config = result.config
-    content = _base(bundle, "Validation", f"produced {_utc(result.created_at)}")
+    content = _base(bundle, "Validation", f"produced {moment(result.created_at)}")
     content.notes = [
         *result.explanation,
-        f"Monte Carlo: {config.n_markets} simulated markets per scenario, {config.n_products} "
-        f"products and {config.n_days} days each, seed {config.seed}. A model expected to be "
+        f"Monte Carlo: {count(config.n_markets, 'simulated market')} per scenario, "
+        f"{count(config.n_products, 'product')} and {count(config.n_days, 'day')} each, seed "
+        f"{config.seed}. A model expected to be "
         "unbiased passes with 95% coverage between 90% and 98% and a small bias; the others "
         "pass when they are visibly biased.",
         *_notice_lines(result.notices),

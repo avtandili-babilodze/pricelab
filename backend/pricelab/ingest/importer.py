@@ -32,7 +32,7 @@ from pricelab.ingest.files import (
     read_raw,
     upload_path,
 )
-from pricelab.ingest.issues import IssueLog, plural
+from pricelab.ingest.issues import IssueLog
 from pricelab.ingest.mapping import guess_mapping
 from pricelab.ingest.timeline import check_time_structure
 from pricelab.retail_calendar import build_calendar
@@ -49,6 +49,7 @@ from pricelab.schema import (
     ValidationReport,
 )
 from pricelab.schema.imports import CellValue
+from pricelab.text import count, listing, plural, verb
 
 PREVIEW_ROWS = 20
 
@@ -69,6 +70,14 @@ NO_DISCOUNTS = (
     "cannot be estimated."
 )
 NO_CALENDAR = "No calendar uploaded: the built-in Georgian holiday and retail calendar is used."
+
+TABLE_WORDS: dict[TableName, str] = {
+    "own_sales": "own sales",
+    "competitor_prices": "competitor prices",
+    "products": "the products table",
+    "calendar": "the calendar",
+}
+"""How each table is named inside a sentence."""
 
 
 # --------------------------------------------------------------------------- schema and preview
@@ -182,11 +191,18 @@ def _checked_mapping(
     spec = TABLES[table]
     unknown_targets = sorted(set(mapping) - set(spec.column_names))
     if unknown_targets:
-        raise InvalidInput(f"{table} has no column(s) {', '.join(unknown_targets)}.")
+        n = len(unknown_targets)
+        raise InvalidInput(
+            f"The {table.replace('_', ' ')} table has no {plural('column', n)} "
+            f"{listing(unknown_targets)}."
+        )
     chosen = {target: source for target, source in mapping.items() if source}
     missing_sources = sorted({s for s in chosen.values() if s not in columns})
     if missing_sources:
-        raise InvalidInput(f"The file has no column(s) {', '.join(map(repr, missing_sources))}.")
+        n = len(missing_sources)
+        raise InvalidInput(
+            f"The file has no {plural('column', n)} {listing(map(repr, missing_sources))}."
+        )
     return chosen
 
 
@@ -212,7 +228,8 @@ def _read_tables(
                 "error",
                 "unmapped_required",
                 item.table,
-                f"{label}: required column(s) {', '.join(unmapped)} are not mapped.",
+                f"{label}: the required {plural('column', len(unmapped))} {listing(unmapped)} "
+                f"{verb(len(unmapped), 'is')} not mapped.",
                 count=len(unmapped),
                 examples=unmapped,
             )
@@ -246,8 +263,8 @@ def prepare_import(uploads_dir: Path, request: ImportRequest) -> PreparedImport:
             "error",
             "too_little_data",
             "own_sales",
-            f"After cleaning, the sales table has {plural(len(sales), 'valid row')} on "
-            f"{plural(sales['date'].nunique(), 'date')}; at least two dates are needed.",
+            f"After cleaning, the sales table has {count(len(sales), 'valid row')} on "
+            f"{count(sales['date'].nunique(), 'date')}; at least two dates are needed.",
             count=len(sales),
         )
         return prepared
@@ -327,7 +344,7 @@ def assemble_dataset(
     sales, calendar = _dates_in_ns(sales), _dates_in_ns(calendar)
     competitors = _dates_in_ns(competitors) if competitors is not None else None
     notes = [
-        f"Imported {table.replace('_', ' ')} from {', '.join(files)}."
+        f"Imported {TABLE_WORDS[table]} from {listing(files)}."
         for table, files in prepared.sources.items()
     ]
     notes += [issue.message for issue in prepared.log.warnings()]
@@ -387,7 +404,7 @@ def build_dataset(uploads_dir: Path, request: ImportRequest, *, dataset_id: str)
     prepared = prepare_import(uploads_dir, request)
     errors = prepared.log.errors()
     if errors or "own_sales" not in prepared.tables:
-        listed = " ".join(f"[{e.table}] {e.message}" for e in errors)
+        listed = " ".join(f"{TABLE_WORDS[e.table].capitalize()}: {e.message}" for e in errors)
         raise ValidationFailed(f"The data cannot be imported: {listed}".strip())
     return assemble_dataset(
         prepared,

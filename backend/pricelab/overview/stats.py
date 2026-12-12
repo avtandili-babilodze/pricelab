@@ -10,7 +10,9 @@ Definitions (one "product-period" is one row of `own_sales`):
 - competitor out-of-stock rate = share of competitor rows with in_stock = False;
 - mean gap to the cheapest competitor = mean over product-periods with competitor data of
   log(our price / cheapest in-stock competitor price), using the shared definition in
-  `models.demand.competitor_summary`. Positive means we are more expensive.
+  `models.demand.competitor_summary`. Positive means we are more expensive;
+- unit cost        = a product's latest known cost, the figure what-if and best price use
+  (see `unit_costs`).
 
 All computations are vectorised groupbys, so the page stays fast on 146,000-row datasets.
 """
@@ -152,18 +154,32 @@ def category_stats(dataset: Dataset, view: pd.DataFrame) -> list[CategoryStats]:
     ]
 
 
-def _unit_costs(dataset: Dataset) -> pd.Series:
-    """Unit cost per product: the products table's, else the mean of own_sales.cost."""
-    costs = pd.Series(np.nan, index=pd.Index([], dtype="str"), dtype=float)
+def unit_costs(dataset: Dataset) -> pd.Series:
+    """Unit cost per product (index: product_id as str): its latest known cost.
+
+    This is the cost what-if and best price use, so a product shows one cost everywhere. Each
+    sales row's cost is `own_sales.cost`, or the products table's `unit_cost` where the row has
+    none (the rule of `models.demand.scenario_from_history`); a product's unit cost is the cost
+    on its latest row that has one. A product without sales rows keeps the table's cost.
+    """
     sales = dataset.own_sales
-    if "cost" in sales.columns:
-        costs = sales["cost"].astype(float).groupby(sales["product_id"].astype("str")).mean()
+    product_id = sales["product_id"].astype("str")
+    cost = (
+        sales["cost"].astype(float)
+        if "cost" in sales.columns
+        else pd.Series(np.nan, index=sales.index, dtype=float)
+    )
+    table_cost = pd.Series(np.nan, index=pd.Index([], dtype="str"), dtype=float)
     products = dataset.products
     if "unit_cost" in products.columns:
         table_cost = products.set_index(products["product_id"].astype("str"))["unit_cost"]
         table_cost = table_cost[~table_cost.index.duplicated()].astype(float)
-        costs = table_cost.combine_first(costs)
-    return costs
+        cost = cost.fillna(product_id.map(table_cost))
+    rows = pd.DataFrame(
+        {"date": sales["date"].to_numpy(), "product_id": product_id, "cost": cost.to_numpy()}
+    ).dropna(subset=["cost"])
+    latest = rows.sort_values("date", kind="stable").groupby("product_id", sort=False)["cost"]
+    return latest.last().combine_first(table_cost.dropna())
 
 
 def product_infos(dataset: Dataset, view: pd.DataFrame) -> list[ProductInfo]:
@@ -188,7 +204,7 @@ def product_infos(dataset: Dataset, view: pd.DataFrame) -> list[ProductInfo]:
     names = _texts(products, "name", order)
     categories = _texts(products, "category", order)
     brands = _texts(products, "brand", order)
-    costs = _unit_costs(dataset).reindex(order)
+    costs = unit_costs(dataset).reindex(order)
     stockout = table["stockout_rate"] if has_stock else pd.Series(np.nan, index=order)
     rows = pd.DataFrame(
         {

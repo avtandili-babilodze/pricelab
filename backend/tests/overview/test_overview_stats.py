@@ -2,17 +2,21 @@
 
 from __future__ import annotations
 
+import dataclasses
 import math
 import time
 from datetime import date
 
+import numpy as np
 import pandas as pd
 import pytest
 
 from pricelab import overview
 from pricelab.errors import NotFound
+from pricelab.optimize.context import product_facts, product_histories
 from pricelab.overview import cache
-from pricelab.schema import AnalysisState
+from pricelab.schema import AnalysisState, SimulationConfig
+from pricelab.sim import simulate_market
 from tests.overview.builders import bare_dataset, hand_dataset, large_dataset
 
 
@@ -86,13 +90,39 @@ def test_list_products() -> None:
     assert p1.name == "TV one"
     assert p1.category == "TVs"
     assert p1.brand == "Norvik"
-    assert p1.unit_cost == 75  # the products table wins over own_sales.cost
+    assert p1.unit_cost == 80  # own_sales.cost wins over the products table's 75
     assert p1.n_periods == 4
     assert p1.mean_price == pytest.approx(97.5)
     assert p1.mean_units == pytest.approx(1.25)
     assert p1.discount_frequency == pytest.approx(0.25)
     assert p1.stockout_rate == pytest.approx(0.25)
-    assert p2.unit_cost == 30  # no table cost: the mean of own_sales.cost
+    assert p2.unit_cost == 30  # no table cost: the latest own_sales.cost
+
+
+def test_unit_cost_is_the_latest_known_cost() -> None:
+    """The cost what-if and best price use: the latest known cost, the table only as fallback."""
+    ds = hand_dataset()
+    sales = ds.own_sales.copy()
+    # P1's supplier cost rises, and its last day has no cost: the latest known one is 90.
+    # P2 has no cost in own_sales at all: the products table's 60 is the fallback.
+    sales["cost"] = [80.0, 80.0, 90.0, np.nan] + [np.nan] * 4
+    products = ds.products.assign(unit_cost=[np.nan, 60.0])
+    ds = dataclasses.replace(ds, own_sales=sales.iloc[::-1], products=products)  # any row order
+    p1, p2 = overview.list_products(ds)
+    assert p1.unit_cost == 90  # not the mean (83.33) and not the first (80)
+    assert p2.unit_cost == 60
+
+
+def test_unit_cost_matches_what_if_and_best_price() -> None:
+    """On a simulated market (costs move every day), each product has one cost everywhere."""
+    ds = simulate_market(SimulationConfig(n_products=12, n_days=150, seed=5), dataset_id="c")
+    facts = product_facts(ds, product_histories(ds))
+    shown = {p.product_id: p.unit_cost for p in overview.list_products(ds)}
+    means = ds.own_sales.groupby(ds.own_sales["product_id"].astype("str"))["cost"].mean()
+    assert shown.keys() == facts.keys()
+    for product_id, info in facts.items():
+        assert shown[product_id] == pytest.approx(info.unit_cost)
+    assert any(abs(shown[p] - means[p]) > 0.01 for p in shown)  # the mean would differ
 
 
 def test_products_without_stock_or_names() -> None:

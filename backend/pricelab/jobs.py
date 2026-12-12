@@ -143,7 +143,7 @@ class JobManager:
         except Exception as exc:
             log.exception("job %s (%s) failed", job.status.id, job.status.kind)
             with self._lock:
-                self._finish(job, "failed", message="Failed", error=f"{type(exc).__name__}: {exc}")
+                self._finish(job, "failed", message="Failed", error=unexpected_error(exc))
         else:
             with self._lock:
                 if produced_id is not None:
@@ -158,3 +158,10 @@ class JobManager:
         job.status.message = message
         job.status.error = error
         job.status.finished_at = _now()
+
+
+def unexpected_error(exc: BaseException) -> str:
+    """The message of a job stopped by a bug (not a `PriceLabError`): plain words first, then the
+    technical detail, which is what a bug report needs."""
+    detail = f"{type(exc).__name__}: {exc}" if str(exc) else type(exc).__name__
+    return f"An unexpected error stopped this job ({detail}). The server log has the details."

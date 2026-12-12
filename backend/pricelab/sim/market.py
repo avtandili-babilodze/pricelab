@@ -45,6 +45,7 @@ from pricelab.sim.pricing import (
     own_prices,
 )
 from pricelab.sim.stock import simulate_stock
+from pricelab.text import count, day, percent
 
 _STREAMS = ("catalogue", "season", "shock", "own_prices", "competitors", "demand", "stock")
 """Independent random streams (SeedSequence.spawn), so changing one part of the simulator does
@@ -319,11 +320,11 @@ def _truth(
         notes.append("No competitors: the cross-price and competitor-stockout terms do not apply.")
     else:
         notes.extend(
-            f"{name} discounts {days} days before big events (leader)."
+            f"{name} discounts {count(days, 'day')} before big events (leader)."
             for name, days in comps.lead_days.items()
         )
         notes.extend(
-            f"{name} copies the leaders' discounts after {days} days (follower)."
+            f"{name} copies the leaders' discounts after {count(days, 'day')} (follower)."
             for name, days in comps.lag_days.items()
         )
     return SimulationTruth(
@@ -353,11 +354,13 @@ def _notes(
 ) -> list[str]:
     discounted = (own_sales["price"] < own_sales["original_price"]).mean()
     stockouts = own_sales["stockout"].mean()
-    shops = f"{len(config.competitors)} competitors" if comps else "no competitors"
+    shops = count(len(config.competitors), "competitor") if comps else "no competitors"
     return [
-        f"Simulated market: {catalogue.n_products} products in {len(catalogue.categories)} "
-        f"categories, {shops}, {config.n_days} days from {config.start_date.isoformat()} "
-        f"(seed {config.seed}).",
-        f"Discounted on {discounted:.0%} of product-days; sold out on {stockouts:.1%}.",
+        f"Simulated market: {count(catalogue.n_products, 'product')} in "
+        f"{count(len(catalogue.categories), 'category')}, {shops}, "
+        f"{count(config.n_days, 'day')} from {day(config.start_date)} (seed {config.seed}), "
+        "with prices and costs in Georgian lari (GEL).",
+        f"Discounted on {percent(discounted)} of product-days; sold out on "
+        f"{percent(stockouts, 1)}.",
         "The true parameters are known, so the Validation page can check every estimate.",
     ]

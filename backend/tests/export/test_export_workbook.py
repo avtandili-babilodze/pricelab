@@ -14,7 +14,7 @@ from openpyxl.workbook.workbook import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
 
 from pricelab.export import build_workbook, export_manifest
-from pricelab.export.layout import NUMBER_FORMATS, SIMULATED_BANNER
+from pricelab.export.layout import NUMBER_FORMATS, SIMULATED_BANNER, money_format
 from pricelab.export.manifest import SHEET_NAMES
 from pricelab.export.workbook import workbook_bytes
 from pricelab.schema import ResultBundle
@@ -201,7 +201,7 @@ def test_what_if_outcomes_and_inputs(full: Workbook) -> None:
     assert revenue["Scenario"].value == pytest.approx(w.scenario.revenue.mean)
     assert revenue["Scenario 95% low"].value == pytest.approx(w.scenario.revenue.lo)
     assert revenue["Baseline 95% high"].value == pytest.approx(w.baseline.revenue.hi)
-    assert revenue["Scenario"].number_format == NUMBER_FORMATS["gel"]
+    assert revenue["Scenario"].number_format == '"₾"#,##0.00'
     assert revenue["Change"].value == pytest.approx(w.change.revenue_pct.mean / 100)
     assert outcomes["Stockout probability"]["Scenario"].number_format == "0.0%"
 
@@ -225,7 +225,7 @@ def test_best_prices_single_and_table(full: Workbook) -> None:
     assert len(table) == len(bundle.best_price_table.rows)
     first = bundle.best_price_table.rows[0]
     assert table[0]["Recommended price"].value == pytest.approx(first.recommended_price)
-    assert table[0]["Current price"].number_format == '#,##0.00" GEL"'
+    assert table[0]["Current price"].number_format == '"₾"#,##0.00'
     assert table[0]["Price change"].value == pytest.approx(first.change_pct / 100)  # type: ignore[operator]
 
     single = {r["Item"].value: r for r in table_rows(ws, "BestPriceSingle")}
@@ -269,7 +269,7 @@ def test_accuracy_sheet(full: Workbook) -> None:
     daily = table_rows(ws, "AccuracyDaily")
     assert len(daily) == len(result.daily_totals)
     assert daily[0]["Date"].value == datetime(2025, 11, 5)
-    assert daily[0]["Date"].number_format == "yyyy-mm-dd"
+    assert daily[0]["Date"].number_format == "d mmm yyyy"
 
 
 def test_validation_sheet(full: Workbook) -> None:
@@ -363,4 +363,58 @@ def test_dates_are_written_as_excel_dates(full: Workbook) -> None:
     ws = full["What-if"]
     start = next(r for r in table_rows(ws, "WhatIfInputs") if r["Input"].value == "Start date")
     assert start["Scenario"].value == datetime(2025, 12, 31)
-    assert start["Scenario"].number_format == "yyyy-mm-dd"
+    assert start["Scenario"].number_format == "d mmm yyyy"
+
+
+# --------------------------------------------------------------------------- readable text
+
+
+def _texts(ws: Worksheet) -> list[str]:
+    return [c.value for c in ws["A"] if isinstance(c.value, str)]
+
+
+def test_sheet_text_reads_well(full: Workbook) -> None:
+    """Dates as "5 Nov 2025", counts with their nouns, no "(s)" plurals and no ISO dates."""
+    summary = full["Summary"]
+    assert summary["A2"].value.endswith("exported 2 Jan 2026, 03:04 UTC")
+    facts = {r["Item"].value: r["Value"] for r in table_rows(summary, "SummaryDataset")}
+    assert facts["Prices in"].value == "GEL (₾)"
+    for ws in full.worksheets:
+        for text in _texts(ws):
+            assert "(s)" not in text, text
+            assert not any(f"{year}-" in text for year in ("2024", "2025", "2026")), text
+    accuracy = _texts(full["Accuracy"])
+    assert any(t.startswith("Trained on ") and " test window" in t for t in accuracy)
+    what_if = full["What-if"]["A2"].value
+    n = len(full_bundle().what_ifs)
+    assert ("1 stored scenario" if n == 1 else f"{n} stored scenarios, newest first") in what_if
+
+
+def test_money_cells_carry_the_dataset_unit() -> None:
+    assert money_format("currency", "GEL") == '"₾"#,##0.00'
+    assert money_format("currency", "CHF") == '#,##0.00" CHF"'
+    assert money_format("currency", None) == NUMBER_FORMATS["money"]
+    assert money_format("share_of_list_price", None) == NUMBER_FORMATS["money"]
+
+    bundle = full_bundle(source="sample")
+    bundle.summary = bundle.summary.model_copy(
+        update={"price_unit": "share_of_list_price", "currency": None}
+    )
+    wb = read(bundle)
+    ws = wb["Best prices"]
+    table = table_rows(ws, "BestPriceTable")
+    assert table[0]["Current price"].number_format == "#,##0.00"
+    assert any("shares of each product's list price" in t for t in _texts(ws))
+    facts = {r["Item"].value: r["Value"] for r in table_rows(wb["Summary"], "SummaryDataset")}
+    assert facts["Prices in"].value.startswith("Share of each product's list price")
+    chart = ws._charts[0]
+    assert "share of list price" in str(chart.x_axis.title.tx.rich.p[0].r[0].t)
+
+
+def test_accuracy_note_names_one_window_with_its_article() -> None:
+    bundle = full_bundle()
+    assert bundle.accuracy is not None
+    config = bundle.accuracy.config.model_copy(update={"holdout_weeks": 8, "rolling_origins": 1})
+    bundle.accuracy = bundle.accuracy.model_copy(update={"config": config})
+    texts = _texts(read(bundle)["Accuracy"])
+    assert any("(an 8-week test window)" in t for t in texts)

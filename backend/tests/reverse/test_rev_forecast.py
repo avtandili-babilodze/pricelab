@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import itertools
+import re
 
 import numpy as np
 import pytest
@@ -94,8 +95,21 @@ def test_works_without_competitor_list_prices() -> None:
 
 @pytest.mark.parametrize("n_days", [3, 150])
 def test_too_short_history_is_rejected(n_days: int) -> None:
-    with pytest.raises(InvalidInput, match="complete weeks"):
+    with pytest.raises(InvalidInput, match="complete weeks of competitor prices for a 16-week"):
         run_competitor_forecast(make_competitor_market(n_days=n_days), CONFIG)
+
+
+def test_notes_read_well(result: CompetitorForecastResult) -> None:
+    notes = " ".join(result.notes)
+    assert "forecast each of the last 16 weeks 1 to 2 weeks ahead" in notes
+    assert "week(s)" not in notes
+    backtest = next(n for n in result.notes if n.startswith("Backtest:"))
+    assert re.search(r"fitted on the weeks before \d{1,2} [A-Z][a-z]{2} \d{4} and", backtest)
+    depth = next(n for n in result.notes if n.startswith("How deep a discount"))
+    assert re.search(r"off by \d+\.\d percentage points? on average, against", depth)
+    regression = next(n for n in result.notes if n.startswith("The depth regression used"))
+    assert "product-weeks, with standard errors clustered" in regression
+    assert " pairs) and by week (" in regression
 
 
 def test_forecast_is_deterministic_and_reports_progress() -> None:

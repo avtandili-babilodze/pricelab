@@ -48,6 +48,7 @@ from pricelab.schema import (
     Estimate,
     Notice,
 )
+from pricelab.text import article, count, count_range, day, listing, number, percent, points
 
 MODEL_ORDER: tuple[ClassifierId, ...] = ("base_rate", "last_year", "logistic", "lightgbm")
 CALIBRATION_PLOT_MODELS: tuple[ClassifierId, ...] = ("logistic", "lightgbm")
@@ -81,9 +82,9 @@ def prepare(dataset: Dataset, config: CompetitorForecastConfig) -> Prepared:
     needed = config.holdout_weeks + MIN_TRAIN_WEEKS + config.horizon_weeks
     if n_weeks < needed:
         raise InvalidInput(
-            f"The competitor forecast needs at least {needed} complete weeks of competitor "
-            f"prices for a {config.holdout_weeks}-week backtest; the data have {max(n_weeks, 0)}. "
-            "Use a shorter backtest window."
+            f"The competitor forecast needs at least {count(needed, 'complete week')} of "
+            f"competitor prices for {article(f'{config.holdout_weeks}-week')} backtest; the data "
+            f"have {number(max(n_weeks, 0))}. Use a shorter backtest window."
         )
     our = our_daily_depth(dataset)
     calendar = extend_calendar(
@@ -128,8 +129,8 @@ def evaluate(
     y = test["y"].to_numpy(dtype=float)
     metrics, calibration, brier = [], [], {}
     for i, model_id in enumerate(MODEL_ORDER):
-        progress(i / len(MODEL_ORDER), f"Backtesting: {model_id}")
         model = make_model(model_id)
+        progress(i / len(MODEL_ORDER), f"Backtesting: {model.label}")
         model.fit(train)
         p = model.predict(test)
         brier[model_id] = score.brier(y, p)
@@ -221,44 +222,52 @@ def _notes(
     by_id = {m.model_id: m for m in evaluation.metrics}
     chosen = by_id[evaluation.chosen]
     base = by_id["base_rate"]
-    test_start = prepared.grid.start_of(np.array([-config.holdout_weeks]))[0].date()
+    test_start = prepared.grid.start_of(np.array([-config.holdout_weeks]))[0]
     notes = [
         f"'Discounts a category in a week' means at least one of the competitor's products in "
-        f"that category sold at least {100 * config.discount_threshold:.0f}% below its list "
+        f"that category sold at least {percent(config.discount_threshold)} below its list "
         "price on at least one day of the week.",
-        f"Backtest: the models were fitted on weeks before {test_start} and then forecast each "
-        f"of the last {config.holdout_weeks} weeks 1 to {config.horizon_weeks} week(s) ahead, "
-        "using only what was known at each forecast origin.",
+        f"Backtest: the models were fitted on the weeks before {day(test_start)} and then "
+        f"forecast each of the last {count(config.holdout_weeks, 'week')} "
+        f"{count_range(1, config.horizon_weeks, 'week')} ahead, using only what was known at "
+        "each forecast origin.",
         f"{chosen.label} has the best Brier score ({chosen.brier:.3f}, against "
-        f"{base.brier:.3f} for the base rate) and makes the forecast"
-        + (f"; its AUC is {chosen.auc:.2f} (0.5 = guessing)." if chosen.auc is not None else "."),
+        f"{base.brier:.3f} for the base rate; lower is better) and makes the forecast"
+        + (f". Its AUC is {chosen.auc:.2f} (0.5 = guessing)." if chosen.auc is not None else "."),
     ]
     if evaluation.depth_mae is not None and evaluation.depth_baseline_mae is not None:
         notes.append(
-            "Expected depth when they discount: off by "
-            f"{100 * evaluation.depth_mae:.1f} percentage points on average in the backtest "
-            f"(each cell's average depth: {100 * evaluation.depth_baseline_mae:.1f})."
+            "How deep a discount will be, when there is one: in the backtest the depth model was "
+            f"off by {points(evaluation.depth_mae)} on average, against "
+            f"{points(evaluation.depth_baseline_mae)} for simply using each competitor's "
+            "average depth in the category."
         )
     leaders = _significant_positive(drivers, "pre_event:")
     followers = _significant_positive(drivers, "rivals_discount_lag:")
     if leaders:
         notes.append(
-            "Discount ahead of retail events (significant pre-event effect): "
-            + ", ".join(f"{k} (+{100 * b:.1f} pp of depth in a pre-event week)" for k, b in leaders)
+            "Discount ahead of retail events (a significant pre-event effect): "
+            + listing(
+                f"{k} ({points(b)} deeper in the two weeks before an event)" for k, b in leaders
+            )
             + "."
         )
     if followers:
         notes.append(
-            "Follow rivals' discounts from the previous week, beyond continuing their own "
-            "(significant reaction): "
-            + ", ".join(f"{k} ({b:.2f} per unit of rivals' depth)" for k, b in followers)
+            "Follow rivals' discounts from the previous week, beyond continuing their own (a "
+            "significant reaction): "
+            + listing(
+                f"{k} ({number(10 * b, 1)} points deeper for every 10 points of rivals' discount)"
+                for k, b in followers
+            )
             + ". This is a timing pattern, not proof of copying: both may react to the same "
             "calendar."
         )
     if fit is not None:
         notes.append(
-            f"The depth regression used {fit.n_obs} product-weeks with standard errors clustered "
-            f"by competitor-product ({fit.n_pairs}) and by week ({fit.n_weeks})."
+            f"The depth regression used {count(fit.n_obs, 'product-week')}, with standard "
+            f"errors clustered by competitor-product ({count(fit.n_pairs, 'pair')}) and by week "
+            f"({count(fit.n_weeks, 'week')})."
         )
     if dataset.truth is not None and dataset.truth.competitor_personalities:
         truth = dataset.truth.competitor_personalities
@@ -278,8 +287,8 @@ def _threshold_hint(prepared: Prepared, current: float) -> str:
     if abs(best - current) < 1e-9 or not EXTREME_RATE < rates[best] < 1 - EXTREME_RATE:
         return ""
     return (
-        f" Over the whole history, a {100 * best:.0f}% threshold would make "
-        f"{100 * rates[best]:.0f}% of competitor-category weeks discount weeks."
+        f" Over the whole history, {article(f'{percent(best)} threshold')} would make "
+        f"{percent(rates[best])} of competitor-category weeks discount weeks."
     )
 
 
@@ -300,8 +309,8 @@ def _notices(prepared: Prepared, test: pd.DataFrame, threshold: float) -> list[N
             Notice(
                 level="warning",
                 code="extreme_discount_rate",
-                message=f"{100 * rate:.0f}% of test weeks count as discount weeks at the "
-                f"{100 * threshold:.0f}% threshold, so there is little to forecast; try a "
+                message=f"{percent(rate)} of test weeks count as discount weeks at the "
+                f"{percent(threshold)} threshold, so there is little to forecast; try a "
                 "different threshold." + _threshold_hint(prepared, threshold),
             )
         )
@@ -344,7 +353,8 @@ def run(
         raise InvalidInput("Not enough labelled competitor weeks for the backtest.")
     evaluation = evaluate(train, test, config.discount_threshold, sub_progress(progress, 0.3, 0.8))
 
-    progress(0.8, f"Forecasting with the chosen model ({evaluation.chosen})")
+    chosen_label = next(m.label for m in evaluation.metrics if m.model_id == evaluation.chosen)
+    progress(0.8, f"Forecasting with the chosen model ({chosen_label})")
     forecast = live_forecast(prepared, evaluation.chosen, config.discount_threshold)
     result = CompetitorForecastResult(
         dataset_id=dataset.id,

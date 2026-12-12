@@ -36,8 +36,17 @@ def test_rolling_folds_are_successive_and_expanding() -> None:
 
 
 def test_too_short_data_is_rejected() -> None:
-    with pytest.raises(InvalidInput, match="at least"):
+    with pytest.raises(InvalidInput, match="at least") as error:
         make_folds(pd.Timestamp("2024-01-01"), pd.Timestamp("2024-03-31"), 8, 2)
+    assert str(error.value).startswith(
+        "The accuracy test needs at least 168 days of data: 2 test windows of 8 weeks plus "
+        "56 days of training data before it. The data cover 91 days."
+    )
+
+
+def test_one_window_is_named_with_its_article() -> None:
+    with pytest.raises(InvalidInput, match="an 8-week test window plus"):
+        make_folds(pd.Timestamp("2024-01-01"), pd.Timestamp("2024-03-31"), 8, 1)
 
 
 def test_truncate_dataset_drops_the_future_but_keeps_the_calendar() -> None:

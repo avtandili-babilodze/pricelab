@@ -7,7 +7,8 @@ are included because the explanation must name things; everything else is a numb
 
 Conventions, so that the prompt's reading rules apply everywhere:
 - keys ending in `_pct` are in percent (35.0 means 35%); fractions are converted to percent;
-- keys ending in `_gel` are prices or money in GEL;
+- keys ending in `_money` are prices, costs or profits in the unit named by `data.money_unit`
+  (a currency, or a share of the list price for the real sample);
 - `ci95` is the 95% interval `[low, high]`;
 - `true` / `true_*` are the simulator's true values (simulated data only).
 
@@ -106,6 +107,24 @@ def _notices(notices: Iterable[Notice]) -> list[str]:
 
 # --------------------------------------------------------------------------- common block
 
+_CURRENCY_NAMES = {
+    "GEL": "Georgian lari (GEL)",
+    "USD": "US dollars (USD)",
+    "EUR": "euros (EUR)",
+    "GBP": "pounds sterling (GBP)",
+}
+SHARE_OF_LIST_PRICE = "share of the list price"
+UNKNOWN_CURRENCY = "unknown currency"
+
+
+def money_unit(summary: DatasetSummary) -> str:
+    """What the `_money` numbers are measured in (the prompt says how to read each value)."""
+    if summary.price_unit == "share_of_list_price":
+        return SHARE_OF_LIST_PRICE
+    if summary.currency is None:
+        return UNKNOWN_CURRENCY
+    return _CURRENCY_NAMES.get(summary.currency, summary.currency)
+
 
 def data_block(summary: DatasetSummary) -> dict[str, Any]:
     """What the data is: source (simulated or real), period, size and available inputs."""
@@ -115,6 +134,7 @@ def data_block(summary: DatasetSummary) -> dict[str, Any]:
         "source": _SOURCE_LABELS[summary.source],
         "frequency": summary.frequency,
         "period": [summary.start_date.isoformat(), summary.end_date.isoformat()],
+        "money_unit": money_unit(summary),
         "periods": summary.n_periods,
         "products": summary.n_products,
         "categories": list(summary.categories),
@@ -283,23 +303,23 @@ def _recommendation(result: BestPriceResult) -> dict[str, Any]:
             "model": result.model_id,
             "period_days": result.days,
             "start_date": result.start_date.isoformat(),
-            "current_price_gel": _num(result.current_price, 2),
-            "unit_cost_gel": _num(result.unit_cost, 2),
+            "current_price_money": _num(result.current_price, 2),
+            "unit_cost_money": _num(result.unit_cost, 2),
             "elasticity_used": _num(result.elasticity_used),
-            "recommended_price_gel": _num(result.recommended_price, 2),
-            "recommended_price_ci95_gel": _ci(
+            "recommended_price_money": _num(result.recommended_price, 2),
+            "recommended_price_ci95_money": _ci(
                 result.recommended_range.lo, result.recommended_range.hi, 2
             ),
             "change_vs_current_pct": _num(change, 1),
-            "expected_profit_gel": _interval(result.expected_profit),
-            "current_profit_gel": _interval(result.current_profit),
+            "expected_profit_money": _interval(result.expected_profit),
+            "current_profit_money": _interval(result.current_profit),
             "profit_change_pct": _interval(result.profit_change_pct, 1),
-            "closed_form_price_gel": _num(result.closed_form_price, 2),
-            "search_bounds_gel": [
+            "closed_form_price_money": _num(result.closed_form_price, 2),
+            "search_bounds_money": [
                 _num(result.price_bounds.min, 2),
                 _num(result.price_bounds.max, 2),
             ],
-            "observed_price_range_gel": [_num(observed.min, 2), _num(observed.max, 2)],
+            "observed_price_range_money": [_num(observed.min, 2), _num(observed.max, 2)],
             "stopped_by": _guardrail_stop(result),
             "outside_observed_prices": not observed.min <= result.recommended_price <= observed.max,
             "notices": _notices(result.notices) or None,

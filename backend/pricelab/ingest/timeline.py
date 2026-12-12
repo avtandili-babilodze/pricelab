@@ -21,8 +21,9 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from pricelab.ingest.issues import IssueLog, plural
+from pricelab.ingest.issues import IssueLog
 from pricelab.schema import Frequency
+from pricelab.text import count, count_has, count_is, day, listing, number, plural
 
 MIN_PERIODS: dict[Frequency, int] = {"daily": 30, "weekly": 12, "irregular": 12}
 """Fewer periods than this per product is reported as 'too little data' (info)."""
@@ -64,7 +65,7 @@ def check_frequency(sales: pd.DataFrame, log: IssueLog) -> Frequency:
             "warning",
             "other",
             "own_sales",
-            f"Dates are irregular (the most common step between dates is {plural(mode, 'day')})."
+            f"Dates are irregular (the most common step between dates is {count(mode, 'day')})."
             " The models assume daily or weekly data, so seasonality and lag features may be "
             "off.",
             column="date",
@@ -81,23 +82,28 @@ def _check_mixed_frequency(sales: pd.DataFrame, frequency: Frequency, log: Issue
     enough = weekly_like["size"] >= 3
     if frequency == "daily":
         odd = weekly_like.index[enough & weekly_like["all"]]
+        one = len(odd) == 1
         message = (
-            "{n} have weekly rows in otherwise daily data. Their weekly totals look like daily "
-            "sales: product effects absorb the level, but day-of-week effects and lags are wrong "
-            "for them. Consider importing them separately."
+            f"{count_has(len(odd), 'product')} weekly rows in otherwise daily data. "
+            f"{'Its' if one else 'Their'} weekly totals look like daily sales: product effects "
+            "absorb the level, but day-of-week effects and lags are wrong for "
+            f"{'it' if one else 'them'}. Consider importing {'it' if one else 'them'} "
+            "separately."
         )
     else:
         odd = weekly_like.index[enough & ~weekly_like["all"]]
+        one = len(odd) == 1
         message = (
-            "{n} have steps that are not whole weeks in otherwise weekly data; their periods "
-            "do not line up with the other products' weeks."
+            f"{count_has(len(odd), 'product')} steps that are not whole weeks in otherwise "
+            f"weekly data; {'its' if one else 'their'} periods do not line up with the other "
+            "products' weeks."
         )
     if len(odd):
         log.add(
             "warning",
             "mixed_frequency",
             "own_sales",
-            message.format(n=plural(len(odd), "product")),
+            message,
             count=len(odd),
             column="date",
             examples=list(odd[:5]),
@@ -118,14 +124,18 @@ def check_gaps(sales: pd.DataFrame, frequency: Frequency, log: IssueLog) -> None
         expected = np.arange(days[0], days[-1] + 1, step)
         global_missing = np.setdiff1d(expected, days)
     if len(global_missing):
-        dates = [str(np.datetime64(int(d), "D")) for d in global_missing]
+        dates = [day(pd.Timestamp(np.datetime64(int(d), "D"))) for d in global_missing]
+        shown = (
+            listing(dates)
+            if len(dates) <= 3
+            else f"{', '.join(dates[:3])} and {number(len(dates) - 3)} more"
+        )
         log.add(
             "warning",
             "date_gaps",
             "own_sales",
-            f"{plural(len(dates), word)} have no sales rows for any product "
-            f"({', '.join(dates[:3])}{', ...' if len(dates) > 3 else ''}). If the shop was "
-            "closed, that is fine; otherwise rows are missing from the export.",
+            f"{count_has(len(dates), word)} no sales rows for any product ({shown}). If the "
+            "shop was closed, that is fine; otherwise rows are missing from the export.",
             count=len(dates),
             column="date",
             examples=dates,
@@ -142,7 +152,7 @@ def check_gaps(sales: pd.DataFrame, frequency: Frequency, log: IssueLog) -> None
     if missing.sum() > 0:
         order = np.argsort(-missing, kind="stable")
         worst = [
-            f"{per_product.index[i]}: {plural(int(missing[i]), word)}"
+            f"{per_product.index[i]}: {count(int(missing[i]), word)}"
             for i in order[:5]
             if missing[i] > 0
         ]
@@ -152,10 +162,11 @@ def check_gaps(sales: pd.DataFrame, frequency: Frequency, log: IssueLog) -> None
             "warning",
             "date_gaps",
             "own_sales",
-            f"{plural(total, f'product-{word}')} are missing inside the products' own date "
-            f"ranges ({plural(n_products, 'product')}). Nothing is filled in. If your export "
-            "leaves out periods with zero sales, add them with units_sold = 0: otherwise demand "
-            "looks higher than it is, and lag features skip the gap.",
+            f"{count_is(total, f'product-{word}')} missing inside the date "
+            f"{plural('range', n_products)} of {count(n_products, 'product')}. Nothing is "
+            "filled in. If your export leaves out periods with zero sales, add them with "
+            "units_sold = 0: otherwise demand looks higher than it is, and lag features skip "
+            "the gap.",
             count=total,
             column="date",
             examples=worst,
@@ -168,12 +179,13 @@ def check_history_length(sales: pd.DataFrame, frequency: Frequency, log: IssueLo
     short = periods[periods < minimum].sort_values()
     if len(short):
         word = _PERIOD_WORD[frequency]
+        lean = "its estimates lean on its" if len(short) == 1 else "their estimates lean on their"
         log.add(
             "info",
             "too_little_data",
             "own_sales",
-            f"{plural(len(short), 'product')} have fewer than {plural(minimum, word)} of sales; "
-            "their estimates lean on their category.",
+            f"{count_has(len(short), 'product')} fewer than {count(minimum, word)} of sales; "
+            f"{lean} category.",
             count=len(short),
             examples=list(short.index[:5]),
         )

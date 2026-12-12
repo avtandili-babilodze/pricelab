@@ -19,6 +19,7 @@ from pricelab.ingest import freshretailnet as frn
 from pricelab.progress import ProgressFn, noop_progress, sub_progress
 from pricelab.schema import Dataset, SampleInfo
 from pricelab.settings import REPO_ROOT
+from pricelab.text import number
 
 FRESHRETAILNET_ID = "freshretailnet"
 SAMPLE_FILE = "freshretailnet_300.parquet"
@@ -51,7 +52,7 @@ def _freshretailnet_info(data_dir: Path) -> SampleInfo:
         download_mb=None if local else round(frn.TRAIN_BYTES / 1024**2, 1),
         notes=[
             "No competitor data: the app runs in its no-competitor mode.",
-            "No absolute prices: prices are ratios to a list price of 1.0.",
+            "No absolute prices: prices are shares of the list price (0.80 = 20% off).",
             "No unit costs: enter a cost by hand for profit and best price.",
             "Real fresh-grocery data from China, not Georgian electronics.",
         ],
@@ -86,7 +87,7 @@ def load_sample(
     tables = frn.adapt(
         raw,
         source_note=(
-            f"This sample holds {n_series} of the 50,000 store-product series: "
+            f"This sample holds {number(n_series)} of the 50,000 store-product series: "
             f"{frn.SAMPLE_PER_CATEGORY} from each of the {frn.SAMPLE_CATEGORIES} largest product "
             "categories, drawn at random among series with all 90 days, a valid price every day "
             "and at least two different prices (a constant price says nothing about price "
@@ -95,7 +96,7 @@ def load_sample(
     )
     dataset = Dataset(
         id=dataset_id,
-        name=f"FreshRetailNet-50K sample ({n_series} series)",
+        name=f"FreshRetailNet-50K sample ({number(n_series)} series)",
         source="sample",
         created_at=dt.datetime.now(dt.UTC),
         own_sales=tables.own_sales,

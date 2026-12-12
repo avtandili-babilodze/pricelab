@@ -45,6 +45,7 @@ from pricelab.schema import (
     Notice,
     PredVsActualPoint,
 )
+from pricelab.text import article, count, day, day_range, listing, number, points, verb
 
 LIGHTGBM_LABEL = "LightGBM (Poisson)"
 MAX_VALIDATION_WEEKS = 8
@@ -107,7 +108,10 @@ def _run_fold(
     test = history.loc[in_window & history["product_id"].isin(set(train["product_id"]))]
     test = test.reset_index(drop=True)
     if test.empty:
-        raise InvalidInput(f"No product of the test window {fold.test_start.date()} has history.")
+        raise InvalidInput(
+            f"No product in the test window starting {day(fold.test_start)} has any sales "
+            "before it, so there is nothing to train on."
+        )
     window = f"window {fold.index + 1}"
 
     progress(0.0, f"Seasonal naive ({window})")
@@ -219,6 +223,12 @@ def _pct(value: float) -> str:
     return f"{100 * value:.1f}%"
 
 
+def _span(fold: Fold) -> str:
+    """A test window's length: "8 weeks", or "10 days" when not whole weeks."""
+    days = (fold.test_end - fold.test_start).days + 1
+    return count(days // 7, "week") if days % 7 == 0 else count(days, "day")
+
+
 def _notes(
     metrics: dict[str, ForecastMetrics], rows: pd.DataFrame, folds: list[FoldResult]
 ) -> list[str]:
@@ -227,14 +237,14 @@ def _notes(
     best = min(metrics.values(), key=lambda m: m.wape)
     first, last = folds[0].fold, folds[-1].fold
     window = (
-        f"the last {len(folds)} windows of {(first.test_end - first.test_start).days + 1} days, "
-        "refitting every model before each and pooling the errors"
+        f"the last {len(folds)} windows of {_span(first)} each, refitting every model before "
+        "each and pooling the errors"
         if len(folds) > 1
-        else f"{first.test_start.date()} to {last.test_end.date()}"
+        else day_range(first.test_start, last.test_end)
     )
     notes = [
         f"Every model was fitted only on data before its test window ({window}) and scored on "
-        f"{glm.n_test} product-days of actual sales.",
+        f"{count(glm.n_test, 'product-day')} of actual sales.",
         f"{best.label} has the lowest error: WAPE {_pct(best.wape)}, against "
         + ", ".join(f"{m.label} {_pct(m.wape)}" for m in metrics.values() if m is not best)
         + ". WAPE is total absolute error as a share of total sales.",
@@ -242,7 +252,7 @@ def _notes(
     gap = glm.wape - boosted.wape
     if gap > 0:
         notes.append(
-            f"LightGBM forecasts better by {100 * gap:.1f} WAPE points, but it explains less: "
+            f"LightGBM forecasts better (its WAPE is {points(gap)} lower), but it explains less: "
             "its importances say which inputs it uses, not by how much a price change moves "
             "sales. The GLM's coefficients are elasticities and lifts with confidence "
             "intervals, which is what pricing decisions need."
@@ -275,7 +285,7 @@ def _notes(
     if rows["has_stock"].any():
         stockouts = float(rows["stockout"].mean())
         notes.append(
-            f"The truth is units sold. {_pct(stockouts)} of test product-days sold out, where "
+            f"The truth is units sold. {_pct(stockouts)} of the test product-days sold out, where "
             "demand exceeded sales, so the models forecast expected sales E[min(demand, stock)] "
             "rather than demand."
         )
@@ -315,7 +325,7 @@ def _notices(
                 level="warning",
                 code="glm_fallback",
                 message=f"The requested GLM {config.glm_model} could not be fitted; "
-                f"{' and '.join(used)} was used instead.",
+                f"{listing(used)} {verb(len(used), 'was')} used instead.",
             )
         )
     if any(f.naive_season_days == WEEK_DAYS for f in folds):
@@ -328,13 +338,14 @@ def _notices(
             )
         )
     if skipped:
-        shown = ", ".join(skipped[:5]) + (" ..." if len(skipped) > 5 else "")
+        n = len(skipped)
+        shown = listing(skipped) if n <= 5 else f"{', '.join(skipped[:5])} and {number(n - 5)} more"
         notices.append(
             Notice(
                 level="info",
                 code="products_skipped",
-                message=f"{len(skipped)} product(s) were left out of the test because they have "
-                f"no usable training history: {shown}.",
+                message=f"{count(n, 'product')} {verb(n, 'was')} left out of the test because "
+                f"{'it has' if n == 1 else 'they have'} no usable training history: {shown}.",
             )
         )
     if options.glm_draws == 0:
@@ -377,14 +388,19 @@ def fit_holdout_to_history(
 def _holdout_notice(requested_weeks: int, config: AccuracyConfig) -> list[Notice]:
     if config.holdout_weeks == requested_weeks:
         return []
+    if config.rolling_origins > 1:
+        windows = count(config.rolling_origins, "test window")
+        asked, which = f"{windows} of {count(requested_weeks, 'week')}", "each window"
+    else:
+        asked, which = f"{article(f'{requested_weeks}-week')} test window", "the window"
     return [
         Notice(
             level="info",
             code="holdout_shortened",
             message=(
-                f"The history is too short for a test window of {requested_weeks} weeks, so the "
-                f"last {config.holdout_weeks} weeks were used instead. Short test windows give "
-                "noisier accuracy numbers."
+                f"The history is too short for {asked}, so {which} was shortened to "
+                f"{count(config.holdout_weeks, 'week')}. Short test windows give noisier "
+                "accuracy numbers."
             ),
         )
     ]

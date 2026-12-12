@@ -37,8 +37,11 @@ from pricelab.explain.prompt import SYSTEM_PROMPT
 log = logging.getLogger(__name__)
 
 MAX_OUTPUT_TOKENS = 4000
-"""Cap on output tokens, thinking included. A 250-word reply is about 350 tokens in English and
-can be several times that in Georgian; low-effort thinking adds a few hundred more."""
+"""Cap on output tokens, thinking included. The prompt allows at most 230 words: about 320 tokens
+in English, and several times that in Georgian (a Georgian letter can take more than one token);
+low-effort thinking adds a few hundred more. 4,000 leaves room for the longest Georgian reply, so
+a reply is not cut off and billed for nothing. The bill follows the actual reply length; the cap
+only sets the worst case reserved against the session spend cap before the call."""
 
 EFFORT = "low"
 FALLBACK_BETA = "server-side-fallback-2026-07-01"

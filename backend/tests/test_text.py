@@ -11,13 +11,20 @@ from pricelab.text import (
     count,
     count_has,
     count_is,
+    count_range,
     day,
+    day_range,
+    listing,
+    moment,
     money,
     money_range,
     number,
     of_total,
     percent,
+    percent_off,
     plural,
+    points,
+    verb,
 )
 
 
@@ -97,3 +104,51 @@ def test_money_carries_its_unit() -> None:
 def test_day() -> None:
     assert day(dt.date(2025, 10, 8)) == "8 Oct 2025"
     assert day(dt.datetime(2025, 1, 31, 12)) == "31 Jan 2025"
+
+
+@pytest.mark.parametrize(
+    ("n", "singular", "expected"),
+    [
+        (1, "is", "is"),
+        (30, "is", "are"),
+        (2, "has", "have"),
+        (2, "was", "were"),
+        (2, "sells", "sell"),
+        (2, "matches", "match"),
+        (2, "carries", "carry"),
+        (2, "can", "can"),
+    ],
+)
+def test_verb_agrees_with_the_count(n: int, singular: str, expected: str) -> None:
+    assert verb(n, singular) == expected
+    assert f"{of_total(1, 30, 'product')} {verb(1, 'is')}" == "1 of 30 products is"
+
+
+def test_count_range_and_listing() -> None:
+    assert count_range(1, 2, "week") == "1 to 2 weeks"
+    assert count_range(1, 1, "week") == "1 week"
+    assert count_range(1000, 2500, "row") == "1,000 to 2,500 rows"
+    assert listing([]) == ""
+    assert listing(["price"]) == "price"
+    assert listing(["price", "cost"]) == "price and cost"
+    assert listing(["a", "b", "c"], "or") == "a, b or c"
+
+
+def test_day_range_shares_what_the_ends_share() -> None:
+    assert day_range(dt.date(2025, 10, 8), dt.date(2025, 10, 8)) == "8 Oct 2025"
+    assert day_range(dt.date(2025, 10, 8), dt.date(2025, 10, 14)) == "8 to 14 Oct 2025"
+    assert day_range(dt.date(2025, 9, 28), dt.date(2025, 10, 4)) == "28 Sep to 4 Oct 2025"
+    assert day_range(dt.date(2025, 12, 29), dt.date(2026, 1, 4)) == "29 Dec 2025 to 4 Jan 2026"
+
+
+def test_moment_is_in_utc() -> None:
+    tbilisi = dt.timezone(dt.timedelta(hours=4))
+    assert moment(dt.datetime(2025, 10, 8, 18, 5, tzinfo=tbilisi)) == "8 Oct 2025, 14:05 UTC"
+    assert moment(dt.datetime(2025, 10, 8, 14, 5)) == "8 Oct 2025, 14:05 UTC"
+
+
+def test_discounts_and_percentage_points() -> None:
+    assert percent_off(0.2) == "20% off"
+    assert percent_off(1 - 0.8) == "20% off"
+    assert points(0.031) == "3.1 percentage points"
+    assert points(0.01) == "1.0 percentage point"

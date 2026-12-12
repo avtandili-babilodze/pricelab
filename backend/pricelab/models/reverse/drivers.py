@@ -73,6 +73,7 @@ import pandas as pd
 from scipy import stats
 
 from pricelab.schema import Estimate, Notice
+from pricelab.text import listing
 
 MAX_WEEKS_SINCE = 26.0
 _MIN_STD = 1e-9
@@ -233,7 +234,7 @@ def fit_depth_regression(
     table: pd.DataFrame,
 ) -> tuple[RegressionFit, dict[str, tuple[str, str]], list[str]]:
     """Within-pair OLS with two-way clustered covariance. Returns the fit, the labels of the
-    kept regressors and the names of regressors dropped for having no variation."""
+    kept regressors and the labels of regressors dropped for having no variation."""
     design, labels = _design(table)
     pair = table["competitor"].astype(str) + "\x1f" + table["product_id"].astype(str)
     demeaned = design - design.groupby(pair.to_numpy()).transform("mean")
@@ -257,7 +258,7 @@ def fit_depth_regression(
         n_pairs=n_pairs,
         n_weeks=n_weeks,
     )
-    return fit, {name: labels[name] for name in keep}, dropped
+    return fit, {name: labels[name] for name in keep}, [labels[name][0] for name in dropped]
 
 
 def estimates(fit: RegressionFit, labels: dict[str, tuple[str, str]]) -> list[Estimate]:
@@ -304,9 +305,8 @@ def explain_discount_depth(
             Notice(
                 level="info",
                 code="drivers_dropped_terms",
-                message="Left out of the discount-depth regression for lack of variation: "
-                + ", ".join(dropped)
-                + ".",
+                message="Left out of the discount-depth regression because they do not vary in "
+                f"the data: {listing(dropped)}.",
             )
         )
     return estimates(fit, labels), fit, notices

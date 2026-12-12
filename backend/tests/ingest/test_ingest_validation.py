@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -9,6 +10,8 @@ import pytest
 
 from pricelab import ingest
 from pricelab.errors import InvalidInput, NotFound, ValidationFailed
+from pricelab.ingest.issues import IssueLog
+from pricelab.ingest.timeline import check_gaps
 from pricelab.schema import ValidationIssue, ValidationReport
 from tests.ingest.messy_files import (
     SALES_MAPPING,
@@ -86,7 +89,43 @@ def test_missing_units_are_dropped(tmp_path: Path) -> None:
     issue = only(validate(tmp_path, rows), "missing_values")
     assert issue.count == 2
     assert issue.column == "units_sold"
-    assert issue.examples[0].startswith("2025-01-06 / A")
+    assert issue.examples[0].startswith("6 Jan 2025 / A")
+    assert issue.message == ("2 rows have no units sold (blank or unreadable); they are dropped.")
+
+
+def test_one_bad_row_reads_in_the_singular(tmp_path: Path) -> None:
+    rows = sales_rows({"A": 40})
+    rows[5]["Qty"] = ""
+    rows[7]["Sale Price"] = 130  # above the list price of 100
+    report = validate(tmp_path, rows)
+    assert only(report, "missing_values").message == (
+        "1 row has no units sold (blank or unreadable); it is dropped."
+    )
+    assert only(report, "price_above_original").message.startswith(
+        "1 row has a price above the original price (a negative discount); the original price "
+        "is raised to the price, so it counts as not discounted."
+    )
+
+
+def test_gap_messages_have_readable_dates_and_numbers() -> None:
+    dates = pd.date_range("2020-01-01", periods=2000, freq="D")
+    closed = {pd.Timestamp(f"2020-02-{d:02d}") for d in range(10, 15)}  # 5 days, every product
+    a = pd.DataFrame({"date": [d for d in dates if d not in closed], "product_id": "A"})
+    b = pd.DataFrame({"date": [dates[0], dates[-1]], "product_id": "B"})  # one long gap
+    sales = pd.concat([a, b], ignore_index=True).assign(units_sold=1.0)
+    log = IssueLog()
+    check_gaps(sales, "daily", log)
+    shop_closed, inside = log.issues
+    assert shop_closed.message.startswith(
+        "5 days have no sales rows for any product (10 Feb 2020, 11 Feb 2020, 12 Feb 2020 and "
+        "2 more)."
+    )
+    assert shop_closed.examples[0] == "10 Feb 2020"
+    # 1,998 days of B's range have no row; 5 of them are the shop-wide gap, counted above.
+    assert inside.message.startswith(
+        "1,993 product-days are missing inside the date range of 1 product."
+    )
+    assert inside.examples == ["B: 1,993 days"]
 
 
 def test_negative_units_and_stock(tmp_path: Path) -> None:
@@ -154,7 +193,7 @@ def test_date_gaps_global_and_per_product(tmp_path: Path) -> None:
     gaps = issues(validate(tmp_path, rows), "date_gaps")
     assert len(gaps) == 2
     closed, missing = gaps
-    assert closed.examples == ["2025-01-10"]
+    assert closed.examples == ["10 Jan 2025"]
     assert "any product" in closed.message
     assert missing.count == 2
     assert missing.examples == ["B: 2 days"]
@@ -304,11 +343,16 @@ def test_a_single_date_is_an_error(tmp_path: Path) -> None:
 
 def test_request_errors(tmp_path: Path) -> None:
     fid = upload(tmp_path, "s.csv", csv_bytes(sales_rows({"A": 3})))
-    with pytest.raises(InvalidInput, match="no column"):
+    with pytest.raises(InvalidInput, match=re.escape("The file has no column 'Nope'.")):
         ingest.validate_import(
             tmp_path, request((fid, "own_sales", {**SALES_MAPPING, "price": "Nope"}))
         )
-    with pytest.raises(InvalidInput, match="has no column"):
+    with pytest.raises(InvalidInput, match=re.escape("The file has no columns 'Nope' and 'Zip'.")):
+        ingest.validate_import(
+            tmp_path,
+            request((fid, "own_sales", {**SALES_MAPPING, "price": "Nope", "cost": "Zip"})),
+        )
+    with pytest.raises(InvalidInput, match=re.escape("The own sales table has no column colour.")):
         ingest.validate_import(tmp_path, request((fid, "own_sales", {"colour": "SKU"})))
     with pytest.raises(NotFound):
         ingest.validate_import(tmp_path, request(("up0123456789", "own_sales", SALES_MAPPING)))

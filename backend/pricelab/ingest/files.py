@@ -27,6 +27,7 @@ import pandas as pd
 import xlrd
 
 from pricelab.errors import InvalidInput, NotFound
+from pricelab.text import listing, number
 
 FileFormat = Literal["csv", "xlsx", "xls"]
 
@@ -78,14 +79,15 @@ def save_upload(uploads_dir: Path, filename: str, content: bytes) -> str:
     safe_name = sanitise_filename(filename)
     suffix = Path(safe_name).suffix.lower()
     if suffix not in ALLOWED_SUFFIXES:
-        allowed = ", ".join(sorted(ALLOWED_SUFFIXES))
-        raise InvalidInput(f"{filename!r} is not a supported file type ({allowed}).")
+        allowed = listing(sorted(ALLOWED_SUFFIXES), "or")
+        raise InvalidInput(f"{filename!r} is not a supported file type: upload a {allowed} file.")
     if not content:
         raise InvalidInput(f"{filename!r} is empty.")
     if len(content) > MAX_UPLOAD_BYTES:
         mb = len(content) / 1024**2
         raise InvalidInput(
-            f"{filename!r} is {mb:.0f} MB; the limit is {MAX_UPLOAD_BYTES // 1024**2} MB."
+            f"{filename!r} is {number(mb, 1)} MB; the limit is "
+            f"{number(MAX_UPLOAD_BYTES // 1024**2)} MB."
         )
     file_id = new_file_id()
     folder = uploads_dir / file_id
@@ -310,7 +312,9 @@ def _read_excel(path: Path, fmt: FileFormat, sheet: str | None) -> RawTable:
         raise InvalidInput(f"{path.name} has no sheets.")
     chosen = sheet if sheet is not None else sheets[0]
     if chosen not in sheets:
-        raise InvalidInput(f"{path.name} has no sheet {chosen!r} (sheets: {', '.join(sheets)}).")
+        raise InvalidInput(
+            f"{path.name} has no sheet {chosen!r}; its sheets are {listing(map(repr, sheets))}."
+        )
     if fmt == "xls":
         with _open_xls(path) as book:
             cells = _xls_cells(book, chosen)

@@ -407,6 +407,12 @@ is not copying (A and D start their campaigns a different number of days before 
 so one leader's start predicts the other's). That is the honest limit of a Granger-style
 reading, and why the app's note calls it "a timing pattern, not proof of copying".
 
+The notes put these slopes into words. A follower's 0.36 reads as "3.6 points deeper for every
+10 points of rivals' discount", and a leader's pre-event slope of 0.053 as "5.3 percentage points
+deeper in the two weeks before an event". The depth model's error is also in percentage points,
+next to the simple baseline: "off by 1.0 percentage point on average, against 0.9 percentage
+points for simply using each competitor's average depth in the category".
+
 **On the synthetic test markets** (`tests/reverse/reverse_data.py`, followers copy 3 days after
 a leader, campaigns of about a week) the leaders' pre-event slopes are +3.8 and +4.2 points
 with intervals excluding zero, the followers' +1.3 and +0.7. But the followers' reaction to

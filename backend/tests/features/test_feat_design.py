@@ -10,6 +10,7 @@ import pytest
 
 from pricelab.errors import InvalidInput
 from pricelab.features import FeatureSpec, build_design, derived_features, learn_feature_spec
+from pricelab.features.design import term_name
 from pricelab.models.demand import scenario_from_history
 from pricelab.schema import Dataset, SimulationConfig
 from pricelab.sim import simulate_market
@@ -65,6 +66,11 @@ def test_short_history_has_no_yearly_seasonality(market: Dataset) -> None:
     assert not any(t.startswith("season:") for t in spec.terms)
     assert "short_history" in codes
     assert any(t.startswith("dow:") for t in spec.terms)
+    history = scenario_from_history(replace(market, own_sales=sales))
+    _, notices = learn_feature_spec(history, market.products, market.calendar)
+    short = next(n for n in notices if n.code == "short_history")
+    days = (history["date"].max() - history["date"].min()).days + 1
+    assert short.message.startswith(f"The history covers {days} days, less than a year")
 
 
 def test_weekly_data_has_no_day_of_week(market: Dataset) -> None:
@@ -98,8 +104,24 @@ def test_terms_without_variation_are_dropped() -> None:
 def test_unknown_product_is_rejected(market: Dataset) -> None:
     history, spec, _ = learn(market)
     scenario = history.head(3).assign(product_id="NOPE")
-    with pytest.raises(InvalidInput, match="NOPE"):
+    with pytest.raises(InvalidInput, match="NOPE") as caught:
         build_design(scenario, spec)
+    assert caught.value.message == (
+        "The model was not fitted on product NOPE: it has no data on it."
+    )
+    many = history.head(7).assign(product_id=[f"X{i}" for i in range(7)])
+    with pytest.raises(InvalidInput) as caught:
+        build_design(many, spec)
+    assert "on products X0, X1, X2, X3, X4 and 2 others: it has no data on them." in str(
+        caught.value.message
+    )
+
+
+def test_term_names_read_as_words() -> None:
+    assert term_name("elasticity:tvs") == "own-price elasticity (tvs)"
+    assert term_name("event:new_year") == "New Year"
+    assert term_name("own_low_stock") == "own stock low"
+    assert term_name("season:tvs:sin1") == "yearly cycle sin1 (tvs)"
 
 
 def test_price_override_changes_only_the_own_price_column(market: Dataset) -> None:

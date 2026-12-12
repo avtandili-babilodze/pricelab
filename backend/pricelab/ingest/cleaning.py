@@ -22,7 +22,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from pricelab.ingest.issues import IssueLog, Severity, percent, plural, row_examples
+from pricelab.ingest.issues import IssueLog, Severity, format_value, it_is, row_examples
 from pricelab.ingest.mapping import normalise_name
 from pricelab.ingest.parsing import (
     BoolMeaning,
@@ -45,6 +45,7 @@ from pricelab.schema import (
     TableName,
     TableSpec,
 )
+from pricelab.text import count, count_has, count_is, percent, verb
 
 UNCATEGORISED = "Uncategorised"
 DEFAULT_CATEGORY = "all"
@@ -88,6 +89,7 @@ def _parse(column: ColumnSpec, values: pd.Series) -> ParsedColumn:
 
 
 _KIND_WORDS = {"date": "dates", "float": "numbers", "bool": "yes/no values", "string": "text"}
+_KIND_WORD = {"date": "a date", "float": "a number", "bool": "a yes/no value", "string": "text"}
 
 
 def type_table(spec: TableSpec, frame: pd.DataFrame, log: IssueLog) -> pd.DataFrame | None:
@@ -126,8 +128,9 @@ def type_table(spec: TableSpec, frame: pd.DataFrame, log: IssueLog) -> pd.DataFr
                 "warning",
                 "unparseable_values",
                 spec.name,
-                f"{plural(parsed.n_failed, 'value')} in {column.name!r} could not be read as "
-                f"{what}; they are treated as missing.",
+                f"{count(parsed.n_failed, 'value')} in {column.name!r} could not be read as "
+                f"{_KIND_WORD[column.kind] if parsed.n_failed == 1 else what}; "
+                f"{it_is(parsed.n_failed)} treated as missing.",
                 count=parsed.n_failed,
                 column=column.name,
                 examples=parsed.failed_examples,
@@ -190,8 +193,8 @@ def drop_missing_required(spec: TableSpec, frame: pd.DataFrame, log: IssueLog) -
                 "warning",
                 "missing_values",
                 spec.name,
-                f"{plural(n, 'row')} have no {name.replace('_', ' ')} (blank or unreadable); "
-                "they are dropped.",
+                f"{count_has(n, 'row')} no {name.replace('_', ' ')} (blank or unreadable); "
+                f"{it_is(n)} dropped.",
                 count=n,
                 column=name,
                 examples=row_examples(frame, missing, spec.key),
@@ -211,7 +214,10 @@ def drop_rows(
     what: str,
     key: tuple[str, ...],
 ) -> pd.DataFrame:
-    """Drop the rows in `mask` with a warning '<n rows> <what>; they are dropped.'"""
+    """Drop the rows in `mask` with a warning '<n> row(s) has/have <what>; ... dropped.'
+
+    `what` follows "has"/"have": "a zero or negative price", for example.
+    """
     mask = mask.fillna(False).astype(bool)
     if mask.any():
         n = int(mask.sum())
@@ -219,7 +225,7 @@ def drop_rows(
             "warning",
             code,
             table,
-            f"{plural(n, 'row')} {what}; they are dropped.",
+            f"{count_has(n, 'row')} {what}; {it_is(n)} dropped.",
             count=n,
             column=column,
             examples=row_examples(frame, mask, (*key, column)),
@@ -248,7 +254,7 @@ def fix_original_price(
             "warning",
             "missing_values",
             table,
-            f"{plural(n, 'row')} have no valid original price; it is set to the selling price "
+            f"{count_has(n, 'row')} no valid original price; it is set to the selling price "
             "(no discount).",
             count=n,
             column="original_price",
@@ -274,8 +280,9 @@ def fix_original_price(
             "warning",
             "price_above_original",
             table,
-            f"{plural(n, 'row')} have a price above the original price (a negative discount); "
-            f"the original price is raised to the price, so they count as not discounted.{hint}",
+            f"{count_has(n, 'row')} a price above the original price (a negative discount); "
+            "the original price is raised to the price, so "
+            f"{'it counts' if n == 1 else 'they count'} as not discounted.{hint}",
             count=n,
             column="original_price",
             examples=row_examples(frame, above, (*key, "price", "original_price")),
@@ -299,11 +306,10 @@ def blank_non_positive(
             "warning",
             "negative_values",
             table,
-            f"{plural(n, 'row')} have a {sign} {column.replace('_', ' ')}; it is treated as "
-            "unknown.",
+            f"{count_has(n, 'row')} a {sign} {column.replace('_', ' ')}; it is treated as unknown.",
             count=n,
             column=column,
-            examples=pd.unique(values[bad].astype(str))[:5],
+            examples=[format_value(v) for v in pd.unique(values[bad])[:5]],
         )
         frame[column] = values.where(~bad)
     return frame
@@ -347,8 +353,8 @@ def _fix_stock_semantics(sales: pd.DataFrame, log: IssueLog) -> pd.DataFrame:
             "info",
             "other",
             "own_sales",
-            f"{plural(n, 'row')} sold more units than the opening stock (restocked during the "
-            "period?); they count as stockouts.",
+            f"{count(n, 'row')} sold more units than the opening stock (restocked during the "
+            f"period?); {'it counts as a stockout' if n == 1 else 'they count as stockouts'}.",
             count=n,
             column="stock_on_hand",
             examples=row_examples(sales, impossible, (*_KEY_EXAMPLE, "units_sold")),
@@ -425,8 +431,13 @@ def _combine_sales_duplicates(sales: pd.DataFrame, log: IssueLog) -> pd.DataFram
                 "warning",
                 "duplicate_rows",
                 "own_sales",
-                f"{plural(n, 'row')} are exact copies of another row; the copies are dropped "
-                "(counting them would double those sales).",
+                (
+                    "1 row is an exact copy of another row; the copy is dropped (counting it "
+                    "would double those sales)."
+                    if n == 1
+                    else f"{count(n, 'row')} are exact copies of other rows; the copies are "
+                    "dropped (counting them would double those sales)."
+                ),
                 count=n,
                 examples=row_examples(sales, exact, (*_KEY_EXAMPLE, "units_sold")),
             )
@@ -441,14 +452,14 @@ def _combine_sales_duplicates(sales: pd.DataFrame, log: IssueLog) -> pd.DataFram
         )
         if fine_grain:
             message = (
-                f"The file has several rows per product and period ({plural(n_rows, 'row')} for "
-                f"{plural(n_keys, 'product-period')}), as with one row per store or per sale. "
+                f"The file has several rows per product and period ({count(n_rows, 'row')} for "
+                f"{count(n_keys, 'product-period')}), as with one row per store or per sale. "
                 f"They are combined: {how}"
             )
         else:
             message = (
-                f"{plural(n_keys, 'product-period')} have several different rows "
-                f"({plural(n_rows, 'row')}). They are combined: {how}"
+                f"{count_has(n_keys, 'product-period')} several different rows "
+                f"({count(n_rows, 'row')} in all). They are combined: {how}"
             )
         log.add(
             "warning",
@@ -474,7 +485,7 @@ def clean_own_sales(sales: pd.DataFrame, log: IssueLog) -> pd.DataFrame:
         table=table,
         code="negative_values",
         column="units_sold",
-        what="have negative units sold (returns netted against sales?)",
+        what="negative units sold (returns netted against sales?)",
         key=_KEY_EXAMPLE,
     )
     sales = drop_rows(
@@ -484,7 +495,7 @@ def clean_own_sales(sales: pd.DataFrame, log: IssueLog) -> pd.DataFrame:
         table=table,
         code="non_positive_price",
         column="price",
-        what="have a zero or negative price (log price is undefined)",
+        what="a zero or negative price (log price is undefined)",
         key=_KEY_EXAMPLE,
     )
     sales = fix_original_price(sales, log, table, _KEY_EXAMPLE)
@@ -522,7 +533,8 @@ def check_count_scale(sales: pd.DataFrame, log: IssueLog, *, min_periods: int = 
             "other",
             "own_sales",
             f"Units sold vary less than counts of items can (median variance/mean per product "
-            f"{ratio:.2f}, below 1; {percent(whole)} are whole numbers). Are they in a larger "
+            f"{ratio:.2f}, below 1; {percent(whole)} of values are whole numbers). Are they in a "
+            "larger "
             "unit (kg, packs, thousands)? The count models need item counts and may not "
             "converge: multiply the column to its natural unit. Nothing is changed.",
             column="units_sold",
@@ -553,7 +565,7 @@ def clean_competitors(
         table=table,
         code="non_positive_price",
         column="price",
-        what="have a zero or negative competitor price",
+        what="a zero or negative competitor price",
         key=key,
     )
     if "original_price" not in comp.columns:
@@ -566,7 +578,7 @@ def clean_competitors(
                 "info",
                 "missing_values",
                 table,
-                f"{plural(n, 'row')} have no in-stock value; the product is assumed in stock.",
+                f"{count_has(n, 'row')} no in-stock value; the product is assumed in stock.",
                 count=n,
                 column="in_stock",
             )
@@ -580,7 +592,7 @@ def clean_competitors(
             "warning",
             "duplicate_rows",
             table,
-            f"{plural(n_rows, 'row')} repeat a (date, competitor, product), for example several "
+            f"{count(n_rows, 'row')} repeat a (date, competitor, product), for example several "
             "price checks a day; they are averaged, and the product counts as in stock if it "
             "was in stock at any check.",
             count=n_rows,
@@ -602,8 +614,8 @@ def clean_competitors(
                 "warning",
                 "unknown_products",
                 table,
-                f"{plural(n, 'row')} are for {plural(len(products), 'product')} that are not in "
-                "the sales table; they are dropped.",
+                f"{count_is(n, 'row')} for {count(len(products), 'product')} that "
+                f"{verb(len(products), 'is')} not in the sales table; {it_is(n)} dropped.",
                 count=n,
                 column="product_id",
                 examples=products[:5],
@@ -634,7 +646,8 @@ def clean_products(
             "warning",
             "duplicate_rows",
             table,
-            f"{plural(n, 'product')} appear more than once; the first row of each is kept.",
+            f"{count(n, 'product')} {verb(n, 'appears')} more than once; the first row of "
+            f"{'it' if n == 1 else 'each'} is kept.",
             count=n,
             column="product_id",
             examples=pd.unique(prods.loc[repeated, "product_id"])[:5],
@@ -650,7 +663,7 @@ def clean_products(
                 "warning",
                 "missing_values",
                 table,
-                f"{plural(n, 'product')} have no category; they are put in '{UNCATEGORISED}'.",
+                f"{count_has(n, 'product')} no category; {it_is(n)} put in '{UNCATEGORISED}'.",
                 count=n,
                 column="category",
                 examples=prods.loc[missing, "product_id"].head(5),
@@ -667,7 +680,8 @@ def clean_products(
             "info",
             "unknown_products",
             table,
-            f"{plural(n, 'product')} in the products table have no sales; they are ignored.",
+            f"{count(n, 'product')} in the products table {verb(n, 'has')} no sales; "
+            f"{it_is(n)} ignored.",
             count=n,
             column="product_id",
             examples=prods.loc[unknown, "product_id"].head(5),
@@ -679,8 +693,8 @@ def clean_products(
             "warning",
             "missing_values",
             table,
-            f"{plural(len(absent), 'product')} sold are missing from the products table; they "
-            f"are put in '{UNCATEGORISED}'.",
+            f"{count(len(absent), 'product')} with sales {verb(len(absent), 'is')} missing from "
+            f"the products table; {it_is(len(absent))} put in '{UNCATEGORISED}'.",
             count=len(absent),
             column="product_id",
             examples=absent[:5],
@@ -752,7 +766,8 @@ def clean_calendar(calendar: pd.DataFrame, log: IssueLog) -> pd.DataFrame:
             "info",
             "duplicate_rows",
             table,
-            f"{plural(n, 'row')} repeat a (date, event); the copies are dropped.",
+            f"{count(n, 'row')} {verb(n, 'repeats')} a (date, event); "
+            f"{'the copy is' if n == 1 else 'the copies are'} dropped.",
             count=n,
             examples=row_examples(cal, repeated, ("date", "event")),
         )

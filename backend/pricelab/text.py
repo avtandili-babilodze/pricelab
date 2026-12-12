@@ -2,13 +2,15 @@
 
 Every message a person reads goes through these, so numbers, plurals, money and dates look the
 same everywhere: "11,200 product-days" (not "11200"), "1 week" and "4 weeks" (not "4 week(s)"),
-"₾1,450.00" or "0.80 of the list price" (not a bare "1,450.00"), "8 Oct 2025" (not "2025-10-08").
+"₾1,450.00" or "0.80 of the list price" (not a bare "1,450.00"), "8 Oct 2025" (not "2025-10-08"),
+"20% off" (not "depth 0.2"), "columns a, b and c" (not "column(s) a, b, c").
 """
 
 from __future__ import annotations
 
 import datetime as dt
 import math
+from collections.abc import Iterable
 
 from pricelab.schema import Dataset, PriceUnit
 
@@ -141,3 +143,71 @@ def money_range(
 def day(value: dt.date | dt.datetime) -> str:
     """A date the way people write it: "8 Oct 2025"."""
     return f"{value.day} {value:%b %Y}"
+
+
+_PLURAL_VERBS = {"is": "are", "was": "were", "has": "have", "does": "do"}
+
+
+def verb(n: float, singular: str) -> str:
+    """The verb form that agrees with a count of n: verb(1, "is") -> "is", verb(3, "is") ->
+    "are"; also "has"/"have", "was"/"were", "sells"/"sell", "matches"/"match"."""
+    if n == 1:
+        return singular
+    if singular in _PLURAL_VERBS:
+        return _PLURAL_VERBS[singular]
+    if singular.endswith(("sses", "shes", "ches", "xes", "oes")):
+        return singular[:-2]
+    if singular.endswith("ies"):
+        return singular[:-3] + "y"
+    if singular.endswith("s") and not singular.endswith("ss"):
+        return singular[:-1]
+    return singular
+
+
+def count_range(lo: float, hi: float, word: str, plural_form: str | None = None) -> str:
+    """ "1 to 2 weeks", "3 to 5 days"; a plain count when lo == hi ("1 week")."""
+    if lo == hi:
+        return count(lo, word, plural_form)
+    return f"{number(lo)} to {number(hi)} {plural_form or plural(word, 2)}"
+
+
+def listing(items: Iterable[object], conjunction: str = "and") -> str:
+    """Items joined the way a sentence lists them: "a", "a and b", "a, b and c"."""
+    words = [str(item) for item in items]
+    if len(words) <= 1:
+        return words[0] if words else ""
+    return f"{', '.join(words[:-1])} {conjunction} {words[-1]}"
+
+
+def day_range(start: dt.date | dt.datetime, end: dt.date | dt.datetime) -> str:
+    """A span of dates, sharing what the two ends share: "8 to 14 Oct 2025", "28 Sep to 4 Oct
+    2025", "29 Dec 2025 to 4 Jan 2026"; a single day when they are the same day."""
+    if (start.year, start.month, start.day) == (end.year, end.month, end.day):
+        return day(start)
+    if start.year != end.year:
+        return f"{day(start)} to {day(end)}"
+    if start.month != end.month:
+        return f"{start.day} {start:%b} to {day(end)}"
+    return f"{start.day} to {day(end)}"
+
+
+def moment(value: dt.datetime) -> str:
+    """A point in time in UTC: "8 Oct 2025, 14:05 UTC" (a naive time is taken as UTC)."""
+    if value.tzinfo is not None:
+        value = value.astimezone(dt.UTC)
+    return f"{day(value)}, {value:%H:%M} UTC"
+
+
+def percent_off(depth: float, decimals: int = 0) -> str:
+    """A discount depth (a share of the list price taken off) in words: 0.2 -> "20% off".
+
+    For a price given as a share of the list price, pass `1 - share` (0.8 -> "20% off").
+    """
+    return f"{percent(depth, decimals)} off"
+
+
+def points(difference: float, decimals: int = 1) -> str:
+    """A difference between two shares in percentage points: 0.031 -> "3.1 percentage points"."""
+    value = 100.0 * difference
+    unit = "percentage point" if round(abs(value), decimals) == 1 else "percentage points"
+    return f"{value:,.{decimals}f} {unit}"

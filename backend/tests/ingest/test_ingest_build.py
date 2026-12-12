@@ -95,7 +95,7 @@ def test_fixes_are_applied_and_noted(tmp_path: Path) -> None:
     assert combined["price"] <= combined["original_price"]
     notes = " ".join(ds.notes)
     assert "Imported own sales from s.csv" in notes
-    assert "exact copies" in notes
+    assert "1 row is an exact copy of another row; the copy is dropped" in notes
     assert "negative discount" in notes
 
 
@@ -131,7 +131,7 @@ def test_two_files_for_one_table_are_combined(tmp_path: Path) -> None:
     second = upload(tmp_path, "feb.csv", csv_bytes(rows[20:]))
     ds = build(tmp_path, (first, "own_sales", SALES_MAPPING), (second, "own_sales", SALES_MAPPING))
     assert len(ds.own_sales) == 40
-    assert "jan.csv, feb.csv" in ds.notes[0]
+    assert "Imported own sales from jan.csv and feb.csv." in ds.notes[0]
 
 
 def test_full_import_with_every_table(tmp_path: Path) -> None:
