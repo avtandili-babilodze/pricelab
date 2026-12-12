@@ -293,7 +293,12 @@ def _dates_in_ns(frame: pd.DataFrame) -> pd.DataFrame:
 
 
 def assemble_dataset(
-    prepared: PreparedImport, *, dataset_id: str, name: str, created_at: dt.datetime
+    prepared: PreparedImport,
+    *,
+    dataset_id: str,
+    name: str,
+    created_at: dt.datetime,
+    currency: str | None = None,
 ) -> Dataset:
     """A `Dataset` from cleaned tables, filling every default.
 
@@ -337,6 +342,7 @@ def assemble_dataset(
         competitor_prices=competitors,
         frequency=prepared.frequency,
         notes=notes,
+        currency=currency,
     )
     dataset.check()
     return dataset
@@ -384,7 +390,11 @@ def build_dataset(uploads_dir: Path, request: ImportRequest, *, dataset_id: str)
         listed = " ".join(f"[{e.table}] {e.message}" for e in errors)
         raise ValidationFailed(f"The data cannot be imported: {listed}".strip())
     return assemble_dataset(
-        prepared, dataset_id=dataset_id, name=request.name, created_at=dt.datetime.now(dt.UTC)
+        prepared,
+        dataset_id=dataset_id,
+        name=request.name,
+        created_at=dt.datetime.now(dt.UTC),
+        currency=request.currency,
     )
 
 

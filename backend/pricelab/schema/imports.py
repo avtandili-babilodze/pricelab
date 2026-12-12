@@ -66,6 +66,12 @@ class ImportTable(ApiModel):
 class ImportRequest(ApiModel):
     name: str = Field(min_length=1, max_length=80, description="Name for the new dataset.")
     tables: list[ImportTable] = Field(min_length=1)
+    currency: str | None = Field(
+        "GEL",
+        pattern=r"^[A-Z]{3}$",
+        description="ISO 4217 code of the uploaded prices and costs; null = unknown (money "
+        "values are then shown without a currency sign).",
+    )
 
 
 IssueCode = Literal[

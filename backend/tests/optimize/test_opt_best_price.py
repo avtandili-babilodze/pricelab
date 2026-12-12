@@ -136,10 +136,28 @@ def test_baseline_stock_warning_only_without_an_entered_stock() -> None:
     assert "baseline_stock_zero" not in notice_codes(entered)
 
 
-def test_price_equal_to_cost_is_rejected(uncapped: Dataset) -> None:
-    """A zero current profit has no percentage change (the contract field is not nullable)."""
-    with pytest.raises(InvalidInput, match="equals the unit cost"):
-        optimise(uncapped, -2.0, cost=current_price(uncapped))
+def test_price_equal_to_cost_gives_the_gain_as_an_amount(uncapped: Dataset) -> None:
+    """Today's profit is zero, so there is no percentage change; the amount is still given."""
+    result = optimise(uncapped, -2.0, cost=current_price(uncapped))
+    assert result.profit_change_pct is None
+    assert "zero_current_profit" in notice_codes(result)
+    assert result.current_profit.mean == 0.0
+    assert result.profit_gain.mean == pytest.approx(result.expected_profit.mean)
+    assert result.profit_gain.mean > 0
+
+
+def test_near_optimal_range_brackets_the_best_price(uncapped: Dataset) -> None:
+    """Every curve point inside the range earns within 1% of the best; the edges are where the
+    curve crosses that line."""
+    result = optimise(uncapped, -2.0, cost=0.5 * current_price(uncapped))
+    near = result.near_optimal_range
+    assert near.min <= result.recommended_price <= near.max
+    best = result.expected_profit.mean
+    inside = [pt for pt in result.curve if near.min <= pt.price <= near.max]
+    assert inside, "the range should hold at least one grid point"
+    assert all(pt.profit_mean >= best * 0.99 - 1e-9 for pt in inside)
+    outside = [pt for pt in result.curve if pt.price < near.min or pt.price > near.max]
+    assert all(pt.profit_mean < best * 0.99 + 1e-9 for pt in outside)
 
 
 def test_cost_is_required() -> None:

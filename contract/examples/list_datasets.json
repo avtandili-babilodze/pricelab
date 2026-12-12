@@ -10,6 +10,8 @@
     "n_periods": 730,
     "n_products": 200,
     "n_rows": 146000,
+    "price_unit": "currency",
+    "currency": "GEL",
     "categories": [
       "TVs",
       "Fridges",
@@ -80,6 +82,8 @@
     "n_periods": 90,
     "n_products": 300,
     "n_rows": 27000,
+    "price_unit": "share_of_list_price",
+    "currency": null,
     "categories": [
       "Fresh produce",
       "Dairy",
@@ -143,6 +147,8 @@
     "n_periods": 100,
     "n_products": 48,
     "n_rows": 4704,
+    "price_unit": "currency",
+    "currency": "GEL",
     "categories": [
       "all"
     ],

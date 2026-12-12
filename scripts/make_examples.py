@@ -160,6 +160,8 @@ SIM_SUMMARY = DatasetSummary(
     n_periods=CONFIG.n_days,
     n_products=CONFIG.n_products,
     n_rows=CONFIG.n_days * CONFIG.n_products,
+    price_unit="currency",
+    currency="GEL",
     categories=CATEGORIES,
     competitors=COMPETITORS,
     capabilities=Capabilities(
@@ -186,6 +188,8 @@ UPLOAD_SUMMARY = DatasetSummary(
     n_periods=100,
     n_products=48,
     n_rows=4704,
+    price_unit="currency",
+    currency="GEL",
     categories=["all"],
     competitors=[],
     capabilities=Capabilities(
@@ -217,6 +221,8 @@ SAMPLE_SUMMARY = DatasetSummary(
     n_periods=90,
     n_products=300,
     n_rows=27000,
+    price_unit="share_of_list_price",
+    currency=None,
     categories=["Fresh produce", "Dairy", "Bakery", "Meat"],
     competitors=[],
     capabilities=Capabilities(
@@ -1042,6 +1048,7 @@ def make_best_price() -> BestPriceResult:
         )
     best = max(curve, key=lambda pt: pt.profit_mean)
     cur_profit = (current - cost) * 13.1
+    near = [pt.price for pt in curve if pt.profit_mean >= best.profit_mean * 0.99]
     return BestPriceResult(
         product=FOCUS,
         model_id="M4",
@@ -1056,9 +1063,15 @@ def make_best_price() -> BestPriceResult:
         ),
         expected_profit=iv(best.profit_mean, 0.2),
         current_profit=iv(cur_profit, 0.2),
+        profit_gain=Interval(
+            mean=r(best.profit_mean - cur_profit, 2),
+            lo=r(0.004 * cur_profit, 2),
+            hi=r(0.098 * cur_profit, 2),
+        ),
         profit_change_pct=Interval(
             mean=r(100 * (best.profit_mean / cur_profit - 1), 2), lo=0.4, hi=9.8
         ),
+        near_optimal_range=PriceRange(min=min(near), max=max(near)),
         closed_form_price=r(closed, 2),
         price_bounds=PriceRange(min=r(lo_b, 2), max=r(hi_b, 2)),
         observed_price_range=PriceRange(min=r(current * 0.82, 2), max=r(current * 1.02, 2)),

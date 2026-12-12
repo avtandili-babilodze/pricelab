@@ -560,7 +560,9 @@ Download every available result as one Excel workbook.
 | `recommended_range` | [Interval](#interval) | yes | Spread of the best price over bootstrap draws (2.5% to 97.5%). |
 | `expected_profit` | [Interval](#interval) | yes |  |
 | `current_profit` | [Interval](#interval) | yes |  |
-| `profit_change_pct` | [Interval](#interval) | yes |  |
+| `profit_gain` | [Interval](#interval) | yes | Expected profit at the recommended price minus at today's price, from paired draws (same draw for both prices). |
+| `profit_change_pct` | [Interval](#interval) \| null | yes | The profit gain in percent of today's profit; null when today's profit is zero (today's price equals the unit cost), where a percentage has no meaning. |
+| `near_optimal_range` | [PriceRange](#pricerange) | yes | Every price on the curve whose expected profit is within 1% of the best (point estimates). A wide range means the exact price matters little for profit, which is typical when demand is close to unit-elastic (elasticity near -1). |
 | `closed_form_price` | number \| null | yes | c·ε/(1+ε): the constant-elasticity optimum, when ε < -1. |
 | `price_bounds` | [PriceRange](#pricerange) | yes | The search range after the guardrails. |
 | `observed_price_range` | [PriceRange](#pricerange) | yes |  |
@@ -576,6 +578,7 @@ Download every available result as one Excel workbook.
 | `category` | string | yes |  |
 | `current_price` | number | yes |  |
 | `unit_cost` | number \| null | yes |  |
+| `cost_assumed` | boolean | yes | True when unit_cost came from default_cost_share, not the data. (default `false`) |
 | `recommended_price` | number \| null | yes | Null when the unit cost is unknown. |
 | `range_lo` | number \| null | yes |  |
 | `range_hi` | number \| null | yes |  |
@@ -601,6 +604,7 @@ Download every available result as one Excel workbook.
 | `category` | string \| null | no | null = every category. |
 | `start_date` | string (date) \| null | no |  |
 | `days` | integer | no | (≥ 1.0, ≤ 28.0, default `7`) |
+| `default_cost_share` | number \| null | no | For products with no unit cost in the data: assume unit cost = this share of the product's list price. null = such products get no recommendation. |
 | `guardrails` | [Guardrails-Input](#guardrailsinput) | no |  |
 | `model_id` | "M0" \| "M1" \| "M2" \| "M3" \| "M4" \| null | no |  |
 | `n_draws` | integer | no | (≥ 20.0, ≤ 1000.0, default `100`) |
@@ -820,6 +824,8 @@ One target column and the uploaded column guessed for it.
 | `n_periods` | integer | yes | Number of distinct dates. |
 | `n_products` | integer | yes |  |
 | `n_rows` | integer | yes | Rows in own_sales. |
+| `price_unit` | "currency" \| "share_of_list_price" | yes | What prices and costs are measured in: money, or a share of the list price. |
+| `currency` | string \| null | yes | ISO 4217 code of the prices (e.g. 'GEL') when they are money and the currency is known; null otherwise. |
 | `categories` | string[] | yes |  |
 | `competitors` | string[] | yes |  |
 | `capabilities` | [Capabilities](#capabilities) | yes |  |
@@ -1035,6 +1041,7 @@ What the server read from an uploaded file, plus its guessed column mapping.
 |---|---|---|---|
 | `name` | string | yes | Name for the new dataset. (min length 1, max length 80) |
 | `tables` | [ImportTable](#importtable)[] | yes | (min items 1) |
+| `currency` | string \| null | no | ISO 4217 code of the uploaded prices and costs; null = unknown (money values are then shown without a currency sign). (default `"GEL"`) |
 
 ### ImportTable
 

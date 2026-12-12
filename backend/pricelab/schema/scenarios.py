@@ -146,7 +146,19 @@ class BestPriceResult(ApiModel):
     )
     expected_profit: Interval
     current_profit: Interval
-    profit_change_pct: Interval
+    profit_gain: Interval = Field(
+        description="Expected profit at the recommended price minus at today's price, from "
+        "paired draws (same draw for both prices)."
+    )
+    profit_change_pct: Interval | None = Field(
+        description="The profit gain in percent of today's profit; null when today's profit is "
+        "zero (today's price equals the unit cost), where a percentage has no meaning."
+    )
+    near_optimal_range: PriceRange = Field(
+        description="Every price on the curve whose expected profit is within 1% of the best "
+        "(point estimates). A wide range means the exact price matters little for profit, which "
+        "is typical when demand is close to unit-elastic (elasticity near -1)."
+    )
     closed_form_price: float | None = Field(
         description="c·ε/(1+ε): the constant-elasticity optimum, when ε < -1."
     )
@@ -160,6 +172,13 @@ class BestPriceTableRequest(ApiModel):
     category: str | None = Field(None, description="null = every category.")
     start_date: date | None = None
     days: int = Field(7, ge=1, le=28)
+    default_cost_share: float | None = Field(
+        None,
+        gt=0,
+        lt=1,
+        description="For products with no unit cost in the data: assume unit cost = this share "
+        "of the product's list price. null = such products get no recommendation.",
+    )
     guardrails: Guardrails = Field(default_factory=Guardrails)
     model_id: ModelId | None = None
     n_draws: int = Field(100, ge=20, le=1000)
@@ -171,6 +190,9 @@ class BestPriceRow(ApiModel):
     category: str
     current_price: float
     unit_cost: float | None
+    cost_assumed: bool = Field(
+        False, description="True when unit_cost came from default_cost_share, not the data."
+    )
     recommended_price: float | None = Field(description="Null when the unit cost is unknown.")
     range_lo: float | None
     range_hi: float | None

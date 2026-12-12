@@ -43,6 +43,7 @@ from pricelab.schema.common import (
     Language,
     ModelId,
     Notice,
+    PriceUnit,
     TableName,
     TermGroup,
 )
@@ -198,6 +199,7 @@ __all__ = [
     "Personality",
     "PredVsActualPoint",
     "PriceRange",
+    "PriceUnit",
     "ProductInfo",
     "ProductSeries",
     "ProfitCurvePoint",

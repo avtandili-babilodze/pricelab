@@ -85,6 +85,8 @@ class Store:
             "created_at": dataset.created_at.isoformat(),
             "frequency": dataset.frequency,
             "notes": dataset.notes,
+            "price_unit": dataset.price_unit,
+            "currency": dataset.currency,
         }
         # meta.json is written last: its presence marks a complete dataset.
         (folder / "meta.json").write_text(json.dumps(meta, indent=2), "utf-8")
@@ -112,6 +114,7 @@ class Store:
             created_at=datetime.fromisoformat(meta["created_at"]),
             frequency=meta["frequency"],
             notes=meta.get("notes", []),
+            **_price_meta(meta),
             own_sales=_required(frames["own_sales"], "own_sales"),
             products=_required(frames["products"], "products"),
             calendar=_required(frames["calendar"], "calendar"),
@@ -197,3 +200,16 @@ def _required(frame: pd.DataFrame | None, name: str) -> pd.DataFrame:
     if frame is None:
         raise NotFound(f"Dataset is incomplete: {name}.parquet is missing.")
     return frame
+
+
+def _price_meta(meta: dict) -> dict:
+    """`price_unit` and `currency` from meta.json, inferred for datasets saved before they existed.
+
+    Older saves have neither key: the real sample was always in shares of the list price, the
+    simulator always in lari, and uploads had no currency setting (the UI showed lari).
+    """
+    if "price_unit" in meta:
+        return {"price_unit": meta["price_unit"], "currency": meta.get("currency")}
+    if meta.get("source") == "sample":
+        return {"price_unit": "share_of_list_price", "currency": None}
+    return {"price_unit": "currency", "currency": "GEL"}

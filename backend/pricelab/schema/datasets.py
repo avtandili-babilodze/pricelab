@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from pricelab.schema.common import ApiModel, DataSource, Frequency, Notice
+from pricelab.schema.common import ApiModel, DataSource, Frequency, Notice, PriceUnit
 from pricelab.schema.imports import ValidationReport
 from pricelab.schema.tables import Capabilities
 
@@ -33,6 +33,13 @@ class DatasetSummary(ApiModel):
     n_periods: int = Field(description="Number of distinct dates.")
     n_products: int
     n_rows: int = Field(description="Rows in own_sales.")
+    price_unit: PriceUnit = Field(
+        description="What prices and costs are measured in: money, or a share of the list price."
+    )
+    currency: str | None = Field(
+        description="ISO 4217 code of the prices (e.g. 'GEL') when they are money and the "
+        "currency is known; null otherwise."
+    )
     categories: list[str]
     competitors: list[str]
     capabilities: Capabilities

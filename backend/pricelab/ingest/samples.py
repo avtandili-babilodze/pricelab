@@ -104,6 +104,7 @@ def load_sample(
         competitor_prices=None,
         frequency="daily",
         notes=tables.notes,
+        price_unit="share_of_list_price",
     )
     dataset.check()
     progress(0.9, "Sample ready")

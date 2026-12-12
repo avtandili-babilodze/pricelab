@@ -26,7 +26,7 @@ from typing import TYPE_CHECKING, Literal
 import pandas as pd
 from pydantic import Field
 
-from pricelab.schema.common import ApiModel, DataSource, Frequency, TableName
+from pricelab.schema.common import ApiModel, DataSource, Frequency, PriceUnit, TableName
 
 if TYPE_CHECKING:
     from pricelab.schema.simulation import SimulationTruth
@@ -311,6 +311,10 @@ class Dataset:
     the realised demand *before* stock capped it (sales = min(demand, stock))."""
     notes: list[str] = field(default_factory=list)
     """Plain-English remarks about the data (shown on the Overview page)."""
+    price_unit: PriceUnit = "currency"
+    """What the price, list price, competitor price and cost columns are measured in."""
+    currency: str | None = None
+    """ISO 4217 code of the prices when `price_unit` is "currency" and the currency is known."""
 
     def check(self) -> None:
         """Raise `SchemaError` if any table breaks its spec."""

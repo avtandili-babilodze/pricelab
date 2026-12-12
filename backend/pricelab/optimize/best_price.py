@@ -88,6 +88,9 @@ GRID_POINTS = 81
 AT_BOUND_TOLERANCE = 1e-3
 """A price within this fraction of the interval width from a bound counts as "at the bound"."""
 
+NEAR_OPTIMAL_SHARE = 0.01
+"""Prices whose expected profit is within this share of the best profit are "near-optimal"."""
+
 
 # --------------------------------------------------------------------------- maths
 
@@ -177,6 +180,39 @@ def refine_maximum(
     return best_price, best_profit
 
 
+def near_optimal_range(
+    grid: np.ndarray, profit: np.ndarray, best_price: float, best_profit: float
+) -> tuple[float, float]:
+    """The prices around the best one whose profit is within `NEAR_OPTIMAL_SHARE` of the best.
+
+    Starting from the best grid point, the range grows left and right while the grid profit stays
+    at or above best − share · |best|, and each edge is placed by linear interpolation between
+    the last grid point inside and the first one outside. It always contains `best_price` (the
+    refined optimum may sit between grid points).
+    """
+    threshold = best_profit - NEAR_OPTIMAL_SHARE * abs(best_profit)
+    ok = np.isfinite(profit) & (profit >= threshold)
+    i = int(np.argmax(np.where(np.isfinite(profit), profit, -np.inf)))
+    if not ok[i]:
+        return best_price, best_price
+    left = right = i
+    while left > 0 and ok[left - 1]:
+        left -= 1
+    while right < len(grid) - 1 and ok[right + 1]:
+        right += 1
+
+    def edge(inside: int, outside: int) -> float:
+        y_in, y_out = profit[inside], profit[outside]
+        if not np.isfinite(y_out) or y_in == y_out:
+            return float(grid[inside])
+        share = (y_in - threshold) / (y_in - y_out)
+        return float(grid[inside] + share * (grid[outside] - grid[inside]))
+
+    lo = edge(left, left - 1) if left > 0 else float(grid[left])
+    hi = edge(right, right + 1) if right < len(grid) - 1 else float(grid[right])
+    return min(lo, best_price), max(hi, best_price)
+
+
 def at_bound(price: np.ndarray, lo: np.ndarray, hi: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """(at lower bound, at upper bound) flags, within `AT_BOUND_TOLERANCE` of the width."""
     tol = AT_BOUND_TOLERANCE * (np.asarray(hi) - np.asarray(lo))
@@ -256,7 +292,9 @@ def run_best_price(dataset: Dataset, fit: DriversFit, request: BestPriceRequest)
         recommended_range=search.best_range,
         expected_profit=search.best_profit,
         current_profit=search.current_profit,
+        profit_gain=search.profit_gain,
         profit_change_pct=search.profit_change,
+        near_optimal_range=search.near_optimal,
         closed_form_price=closed_form,
         price_bounds=PriceRange(min=lo, max=hi),
         observed_price_range=observed,
@@ -272,7 +310,9 @@ class _Search:
     best_profit: Interval
     best_p_exceed: float
     current_profit: Interval
-    profit_change: Interval
+    profit_gain: Interval
+    profit_change: Interval | None
+    near_optimal: PriceRange
     curve: list[ProfitCurvePoint]
     unstable: Notice | None
 
@@ -306,11 +346,7 @@ def _search(
     best_profit_dr = (best - cost) * at_best_dr.sales[:, 0, 0]
 
     current_pt, current_dr = float(profit_pt[n]), profit_dr[:, n]
-    if current_pt == 0:
-        raise InvalidInput(
-            "The current price equals the unit cost, so the current profit is zero and the "
-            "profit change cannot be expressed in percent."
-        )
+    near_lo, near_hi = near_optimal_range(grid, profit_pt[:n], best, best_profit_pt)
     lo_band, hi_band = quantile_band(profit_dr[:, :n], fallback=profit_pt[:n])
     curve = [
         ProfitCurvePoint(
@@ -328,9 +364,16 @@ def _search(
         best_profit=percentile_interval(best_profit_pt, best_profit_dr),
         best_p_exceed=float(at_best_pt.p_exceed[0, 0]),
         current_profit=percentile_interval(current_pt, current_dr),
-        profit_change=percentile_interval(
-            float(pct_change(best_profit_pt, current_pt)), pct_change(best_profit_dr, current_dr)
+        profit_gain=percentile_interval(best_profit_pt - current_pt, best_profit_dr - current_dr),
+        profit_change=(
+            None  # today's profit is zero: a percentage of zero has no meaning
+            if current_pt == 0
+            else percentile_interval(
+                float(pct_change(best_profit_pt, current_pt)),
+                pct_change(best_profit_dr, current_dr),
+            )
         ),
+        near_optimal=PriceRange(min=near_lo, max=near_hi),
         curve=curve,
         unstable=unstable_draws_notice(drawn.demand),
     )
@@ -414,6 +457,15 @@ def _notices(
                 level="info",
                 code="current_below_floor",
                 message=f"Today's price {context.price:,.2f} is below the cost floor {floor:,.2f}.",
+            )
+        )
+    if search.profit_change is None:
+        notices.append(
+            Notice(
+                level="info",
+                code="zero_current_profit",
+                message="Today's price equals the unit cost, so today's profit is zero; the "
+                "gain is shown as an amount, not a percentage.",
             )
         )
     if search.current_profit.mean < 0:

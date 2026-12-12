@@ -61,6 +61,8 @@ def dataset_summary(dataset: Dataset, analyses: list[AnalysisState]) -> DatasetS
         n_periods=int(sales["date"].nunique()),
         n_products=len(sold),
         n_rows=len(sales),
+        price_unit=dataset.price_unit,
+        currency=dataset.currency if dataset.price_unit == "currency" else None,
         categories=[c for c in category_order(dataset) if c in sold_categories],
         competitors=competitor_names(dataset),
         capabilities=capabilities,

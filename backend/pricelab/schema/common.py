@@ -41,6 +41,14 @@ Frequency = Literal["daily", "weekly", "irregular"]
 
 DataSource = Literal["simulated", "upload", "sample"]
 
+PriceUnit = Literal["currency", "share_of_list_price"]
+"""What a price number means.
+
+- `currency`: money, in the dataset's `currency` (an ISO 4217 code such as "GEL") when known;
+- `share_of_list_price`: a fraction of the product's list price, so 0.8 means 20% off. The real
+  sample publishes prices this way (its source hides the shop's actual prices).
+"""
+
 TableName = Literal["own_sales", "competitor_prices", "products", "calendar"]
 
 TermGroup = Literal[

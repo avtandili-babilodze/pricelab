@@ -267,7 +267,10 @@ function BestPriceFinding({ result }: { result: BestPriceResult }) {
         </>
       )}
       , {formatSignedPct(change)} from {formatGel(result.current_price)}. Expected profit changes by{' '}
-      {formatInterval(result.profit_change_pct.mean, result.profit_change_pct.lo, result.profit_change_pct.hi, pct)}.
+      {result.profit_change_pct
+        ? formatInterval(result.profit_change_pct.mean, result.profit_change_pct.lo, result.profit_change_pct.hi, pct)
+        : formatInterval(result.profit_gain.mean, result.profit_gain.lo, result.profit_gain.hi, formatGel)}
+      .
     </>
   )
 }
@@ -370,11 +373,19 @@ function Recommendation({ result, stale, costEntered }: { result: BestPriceResul
               </span>
             }
           />
-          <StatTile
-            label="Profit change"
-            value={pct(result.profit_change_pct.mean)}
-            detail={`${pct(result.profit_change_pct.lo)} to ${pct(result.profit_change_pct.hi)}`}
-          />
+          {result.profit_change_pct ? (
+            <StatTile
+              label="Profit change"
+              value={pct(result.profit_change_pct.mean)}
+              detail={`${pct(result.profit_change_pct.lo)} to ${pct(result.profit_change_pct.hi)}`}
+            />
+          ) : (
+            <StatTile
+              label="Profit gain"
+              value={formatGel(result.profit_gain.mean)}
+              detail={`${formatGel(result.profit_gain.lo)} to ${formatGel(result.profit_gain.hi)}`}
+            />
+          )}
         </StatRow>
       </div>
 

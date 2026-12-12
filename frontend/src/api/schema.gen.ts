@@ -718,13 +718,18 @@ export interface components {
              * @enum {string}
              */
             model_id: "M0" | "M1" | "M2" | "M3" | "M4";
+            /** @description Every price on the curve whose expected profit is within 1% of the best (point estimates). A wide range means the exact price matters little for profit, which is typical when demand is close to unit-elastic (elasticity near -1). */
+            near_optimal_range: components["schemas"]["PriceRange"];
             /** Notices */
             notices: components["schemas"]["Notice"][];
             observed_price_range: components["schemas"]["PriceRange"];
             /** @description The search range after the guardrails. */
             price_bounds: components["schemas"]["PriceRange"];
             product: components["schemas"]["ProductInfo"];
-            profit_change_pct: components["schemas"]["Interval"];
+            /** @description The profit gain in percent of today's profit; null when today's profit is zero (today's price equals the unit cost), where a percentage has no meaning. */
+            profit_change_pct: components["schemas"]["Interval"] | null;
+            /** @description Expected profit at the recommended price minus at today's price, from paired draws (same draw for both prices). */
+            profit_gain: components["schemas"]["Interval"];
             /** Recommended Price */
             recommended_price: number;
             /** @description Spread of the best price over bootstrap draws (2.5% to 97.5%). */
@@ -743,6 +748,12 @@ export interface components {
             category: string;
             /** Change Pct */
             change_pct: number | null;
+            /**
+             * Cost Assumed
+             * @description True when unit_cost came from default_cost_share, not the data.
+             * @default false
+             */
+            cost_assumed: boolean;
             /** Current Price */
             current_price: number;
             /** Name */
@@ -797,6 +808,11 @@ export interface components {
              * @default 7
              */
             days?: number;
+            /**
+             * Default Cost Share
+             * @description For products with no unit cost in the data: assume unit cost = this share of the product's list price. null = such products get no recommendation.
+             */
+            default_cost_share?: number | null;
             guardrails?: components["schemas"]["Guardrails-Input"];
             /** Model Id */
             model_id?: ("M0" | "M1" | "M2" | "M3" | "M4") | null;
@@ -1243,6 +1259,11 @@ export interface components {
              */
             created_at: string;
             /**
+             * Currency
+             * @description ISO 4217 code of the prices (e.g. 'GEL') when they are money and the currency is known; null otherwise.
+             */
+            currency: string | null;
+            /**
              * End Date
              * Format: date
              */
@@ -1270,6 +1291,12 @@ export interface components {
             name: string;
             /** Notices */
             notices: components["schemas"]["Notice"][];
+            /**
+             * Price Unit
+             * @description What prices and costs are measured in: money, or a share of the list price.
+             * @enum {string}
+             */
+            price_unit: "currency" | "share_of_list_price";
             /**
              * Source
              * @enum {string}
@@ -1671,6 +1698,12 @@ export interface components {
         };
         /** ImportRequest */
         ImportRequest: {
+            /**
+             * Currency
+             * @description ISO 4217 code of the uploaded prices and costs; null = unknown (money values are then shown without a currency sign).
+             * @default GEL
+             */
+            currency?: string | null;
             /**
              * Name
              * @description Name for the new dataset.

@@ -145,6 +145,7 @@ def simulate_market(
         calendar=build_calendar(config.start_date, last),
         competitor_prices=_competitor_table(dates, catalogue, comps) if comps else None,
         frequency="daily",
+        currency="GEL",
         truth=truth,
         true_demand=pd.DataFrame(
             {

@@ -9,6 +9,8 @@
   "n_periods": 100,
   "n_products": 48,
   "n_rows": 4704,
+  "price_unit": "currency",
+  "currency": "GEL",
   "categories": [
     "all"
   ],

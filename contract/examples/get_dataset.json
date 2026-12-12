@@ -9,6 +9,8 @@
   "n_periods": 730,
   "n_products": 200,
   "n_rows": 146000,
+  "price_unit": "currency",
+  "currency": "GEL",
   "categories": [
     "TVs",
     "Fridges",
