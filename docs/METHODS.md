@@ -403,21 +403,41 @@ sandwich above sees no sampling noise in $\alpha_i$ at all, only the part passed
 $\beta$. The fix adds the product's own variance to the $\alpha$ diagonal:
 
 $$
-\operatorname{Var}(\hat\alpha_i) \mathrel{+}= \frac{\text{HAC}_i}{D_i^2}, \qquad
+\operatorname{Var}(\hat\alpha_i) \mathrel{+}= f_i\,\frac{\text{HAC}_i}{D_i^2}, \qquad
 D_i = \sum_{t \in i} -\frac{\partial^2 \ell_t}{\partial \eta^2}, \qquad
 \text{HAC}_i = \gamma_{i,0} + 2 \sum_{l=1}^{L} \Big(1 - \frac{l}{L+1}\Big) \gamma_{i,l}
 $$
 
 where $\gamma_{i,l}$ is the lag-$l$ autocovariance of product $i$'s per-row scores
 $\partial \ell_t / \partial \eta_t$ in time order (Newey-West with Bartlett weights,
-$L = 14$ days, capped at the product's row count minus one).
+$L = 14$ days, capped at the product's row count minus one), and
 
-This matters only for predictions of *levels* (demand, sales, revenue, profit). Before the fix,
-95% intervals for the 7-day baseline expected demand covered the simulator's truth for 63% of
-products (M4, default market); after it, 90%. The remaining gap to the nominal 95% is mostly
-that the dispersion $\theta$ is held fixed in the parameter draws. Elasticities, lifts, changes
-versus a baseline and best-price ranges use the $\beta$ block only and were never affected, so
-the Monte Carlo results in section 7 did not change.
+$$
+f_i = \big(c(b_i)/1.96\big)^2, \qquad c(b) = 1.96 + 2.9694\,b + 0.4160\,b^2 - 0.5324\,b^3, \qquad
+b_i = (L+1)/n_i
+$$
+
+is the fixed-b correction of Kiefer and Vogelsang (2005) for the Bartlett kernel. The HAC is
+computed from residual scores that sum to zero, which biases it down by about $b$, and it is
+itself noisy, which fattens the tails of $(\hat\alpha_i - \alpha_i)/\widehat{\text{se}}$. For
+730 days $b = 15/730$, $c = 2.021$ and $f = 1.063$; for 100 days $f = 1.52$. (A simulation with
+$n = 730$, $L = 14$ gives $c = 2.010$, so the formula is slightly cautious.)
+
+This matters only for predictions of *levels* (demand, sales, revenue, profit). 95% intervals
+for the 7-day baseline expected demand (M4, default market) covered the simulator's truth for
+63% of products without the own variance, 90.0% with the plain HAC and 92.0% with $f_i$. Over
+20 default markets (4,000 product windows) they cover 94.4% (normal intervals from the same
+covariance: 95.2%). Per market the coverage ranges from 92% to 97%, because all products of a
+market share the same coefficient errors: on the default market (seed 42) the season,
+competitor-price, elasticity and event errors happen to push every window the same way, which
+costs about 3 points there alone.
+
+What was ruled out, with measurements: holding $\theta$ fixed in the draws (its effect on
+$\hat\alpha_i$ is about $10^{-6}$ of the own variance); a longer HAC window (score
+autocorrelation is weak, lag-1 0.03, and 30, 60 or 120 lags make the intervals *less* accurate);
+and bias (own-part mean $z$ +0.09; stockouts make the level about 0.2% low). Elasticities,
+lifts, changes versus a baseline and best-price ranges use the $\beta$ block only and were not
+affected, so the Monte Carlo results in section 7 did not change.
 
 ### 5.3 t critical values
 
@@ -579,6 +599,16 @@ of a day, before its sales. A zero carry-over is treated as "unknown, no cap" wi
 otherwise every baseline would sell nothing. No delivery is assumed inside the window. Every
 input the user sets replaces the baseline value; empty inputs keep it.
 
+Two inputs are *facts about the shop* rather than levers, so when the data lacks them an entered
+value applies to the baseline too: a **unit cost** (notice `cost_from_request`) and a **stock
+level** (notice `stock_from_request`; an entered stock of 0 stays scenario-only, since a baseline
+that sells nothing leaves nothing to compare). Otherwise the change would partly measure the cost
+or the cap itself. When the data does have them, an entered value is a deliberate scenario change.
+
+**Unit cost rule** (the same on every page): each sales row's cost is `own_sales.cost`, with the
+products table's `unit_cost` filling rows that have none; a product's cost is the one on its
+latest row that has one. Overview, what-if and best price therefore show one cost per product.
+
 ### 8.2 One distribution for the window
 
 Daily demand is $Y_t \sim \text{NB}(\mu_t, \theta)$, independent given the parameters. The
@@ -625,7 +655,10 @@ $$
 \text{interval} = \big[ q_{0.025}, q_{0.975} \big] \text{ of } f(\beta^{(1)}), \dots, f(\beta^{(n)})
 $$
 
-with $n = 500$ draws for a what-if; the 95% interval runs from the 2.5% to the 97.5% quantile.
+with $n = 500$ draws for a what-if; the 95% interval runs from the 2.5% to the 97.5% quantile,
+read with the approximately median-unbiased rule (Hyndman and Fan's type 8; NumPy's default type 7
+pulls extreme quantiles inward and made 100-draw intervals cover a fresh value 93.2% of the time
+instead of 94.5%).
 The central value is the plug-in $f(\hat\beta)$, not the
 mean of the draws: for a log link $E[e^{x'\beta}] > e^{x'\hat\beta}$ (Jensen). The draws are
 seeded from (dataset, product, model), so every scenario of a product uses the same draws and
@@ -644,7 +677,8 @@ times the width obtained by combining the two separate intervals.
 These intervals describe *parameter* uncertainty: how well the effects are estimated. They are
 not prediction intervals for next week's actual sales, which would add the customers'
 day-to-day randomness. Measured against the simulator's truth (default market, M4): the 95%
-level intervals cover 90% (section 5.2); the paired 1%-price-cut intervals cover the true
+level intervals cover 92% on this market and 94.4% averaged over 20 markets (section 5.2); the
+paired 1%-price-cut intervals cover the true
 effect in 5 of 6 categories.
 
 ## 9. Best price
@@ -721,12 +755,19 @@ The real model has events, competitors and a stock cap, so the optimiser searche
 The category table runs the same maths for all products at once: a 41-point grid, two parabola
 passes instead of a Brent loop, products in chunks of 25, 100 draws. It agrees with the
 single-product optimiser to $2.9 \times 10^{-5}$ of the price and takes about 3 seconds for 200
-products with M4.
+products with M4. For products with no unit cost in the data, the request can give a
+`default_cost_share` $k$: the cost is then assumed to be $k$ times the latest list price, and the
+row says so (`cost_assumed`). This is how the real sample, which has no costs, gets a table.
 
 Warnings: `at_guardrail` (the model would go further), `extrapolation` (the recommended price
 is outside the prices seen in the data), `thin_price_support` (fewer than 5 observed days within
-±5% of the price), `curve_extrapolation`, `no_interior_optimum`. The bootstrap does not cover
-extrapolation risk: it assumes the model's form is right.
+±5% of the price), `curve_extrapolation`, `no_interior_optimum`, `near_unit_elastic` and
+`flat_profit` (section 9.5). The bootstrap does not cover extrapolation risk: it assumes the
+model's form is right.
+
+When today's price equals the unit cost, today's profit is 0 and a percentage change has no
+meaning: `profit_change_pct` is then null (notice `zero_current_profit`) and the gain is given as
+an amount, `profit_gain`, which every result carries (paired over the same draws).
 
 ### 9.4 Checks
 
@@ -749,10 +790,55 @@ extrapolation risk: it assumes the model's form is right.
 
   M4's range covers the true optimum in 5 of 6 categories, M2's in 2 of 6. The two largest M4
   errors are the categories with $\varepsilon$ closest to −1 (Fridges −1.6, Air conditioners
-  −1.5), exactly where the sensitivity above is largest.
-- **Price equal to cost.** When today's price equals the unit cost, today's profit is 0 and a
-  percentage profit change is undefined. The result field cannot be empty, so the request is
-  refused (HTTP 422) instead of answered.
+  −1.5), exactly where the sensitivity above is largest. What those errors cost is in 9.5.
+
+### 9.5 The flat peak: price error versus profit given up
+
+A price can be far from the optimum while the profit is nearly the same, because the profit
+curve is flat at its peak ($\pi'(p^{\ast}) = 0$). Write the price as $p = p^{\ast} e^{u}$ ($u$ is the
+log price error, about the percentage error) and use $c = p^{\ast}(1+\varepsilon)/\varepsilon$
+from 9.2. For constant elasticity the profit ratio is exactly
+
+$$
+\frac{\pi(p^{\ast} e^{u})}{\pi(p^{\ast})} = \big(1 + \varepsilon - \varepsilon e^{u}\big)\, e^{\varepsilon u}
+\approx 1 - \tfrac12\, \varepsilon(1+\varepsilon)\, u^2 ,
+$$
+
+so the share of profit given up is about $\tfrac12 \varepsilon(1+\varepsilon) u^2$: quadratic in the
+price error, and *smallest* exactly where the price is hardest to estimate ($\varepsilon$ near
+−1, where $\varepsilon(1+\varepsilon) \to 0$). At $\varepsilon = -1.5$ a 17% price error costs about
+1.4% of profit; at $\varepsilon = -3$, a 6% error already costs 1%.
+
+**Measured** (same setting as 9.4; profit given up = 1 − true profit at the recommended price /
+true profit at the true optimum):
+
+| Category | true $\varepsilon$ | M4 $\hat\varepsilon$ | price vs truth | profit given up | true optimum in near-optimal range |
+|---|---|---|---|---|---|
+| Air conditioners | −1.5 | −1.68 | −17.4% | 1.56% | no |
+| Fridges | −1.6 | −1.70 | −9.2% | 0.48% | yes |
+| Washing machines | −1.8 | −1.85 | −3.1% | 0.08% | yes |
+| TVs | −2.2 | −2.22 | −0.9% | 0.01% | yes |
+| Phones | −2.4 | −2.48 | −2.3% | 0.09% | yes |
+| Small kitchen | −2.8 | −2.94 | −2.6% | 0.19% | yes |
+
+M4 gives up 0.40% of profit on average (M2, biased by endogeneity: 1.30%, at most 2.91%). The
+quadratic approximation is within 12% of every exact loss. In the realistic setting (each
+product's own cost, ±20% guardrails, all 200 products) M4 gives up 0.026% on average and 0.19%
+at most, and 81% of its recommendations equal the true constrained optimum.
+
+**What the page shows.** The *near-optimal range* is every price whose point-estimate profit is
+within 1% of the best: grown from the best grid point while the curve stays above
+$\pi_{\max} - 0.01\lvert\pi_{\max}\rvert$, with each edge placed by linear interpolation. By the
+formula above its half-width is about $u = \sqrt{0.02 / (\varepsilon(1+\varepsilon))}$: ±10% at
+$\varepsilon = -2$, ±16% at −1.5. Two notices use it:
+
+- `flat_profit` (info) when the range spans at least 20% of the best price, which for constant
+  elasticity means $-2 < \varepsilon < -1$: the exact price matters little for profit;
+- `near_unit_elastic` (warning) when $-1.75 < \hat\varepsilon < -1$: an elasticity error of 0.1 then
+  moves $p^{\ast}$ by 7.6% or more (from $d\log p^{\ast}/d\varepsilon = 1/(\varepsilon(1+\varepsilon))$), so the
+  recommended range is wide. On the simulated market it flags exactly the two categories with the
+  largest price errors. On the real sample (M2) four of six categories have
+  $\hat\varepsilon$ between −1.21 and −1.00, so most of its products carry it.
 
 ## 10. Accuracy backtest
 
@@ -1064,10 +1150,11 @@ probably include some promotion lift (omitted-variable bias).
 
 Stated plainly, with the numbers that show them:
 
-1. **Level intervals cover 90%, not 95%.** Intervals on demand, sales, revenue and profit
-   levels (default simulated market, M4) contain the true expected demand for 90% of products.
-   The dispersion $\theta$ is held fixed in the draws. Changes and best-price ranges are not
-   affected.
+1. **Level intervals cover about 94%, not 95%.** Intervals on demand, sales, revenue and profit
+   levels (M4) contain the true expected demand for 94.4% of products averaged over 20 default
+   simulated markets, and 92% on the default market itself (its shared coefficient errors happen
+   to point one way). Stockouts make the level about 0.2% low. Changes and best-price ranges are
+   not affected.
 2. **The low-stock flag has a small positive bias**: about +0.013 (truth 0) with 84% coverage on
    full-size simulated markets, because stock runs low after strong demand and shocks persist.
 3. **M4 needs a cost column** that varies within products. Without it (as in the real sample)
@@ -1076,11 +1163,14 @@ Stated plainly, with the numbers that show them:
 4. **The NB models do not converge on under-dispersed data** (variance below the mean, for
    example sales recorded in kg). The importer warns; the real sample is scaled ×10 for this
    reason. There is no Poisson or quasi-likelihood fallback.
-5. **Best price refuses when today's price equals the unit cost**, because the percentage profit
-   change is undefined and the result field cannot be empty.
-6. **The best price is very sensitive when $\varepsilon$ is near −1.** On the default simulated
+5. **The best price is very sensitive when $\varepsilon$ is near −1.** On the default simulated
    market M4's recommendation is 9% low for Fridges and 17% low for Air conditioners, against
-   0.9-3.1% for the four more elastic categories.
+   0.9-3.1% for the four more elastic categories. The profit given up is small (0.48% and 1.56%,
+   section 9.5), and the page warns (`near_unit_elastic`, `flat_profit`), but the price itself
+   is uncertain there.
+6. **Assumed costs are assumptions.** The category table's `default_cost_share` (cost = a share
+   of the list price) makes a table possible without cost data; its recommendations are only as
+   good as that share.
 7. **The competitor forecast needed a 20% threshold.** At 5% it was degenerate on the simulated
    market. The right definition depends on how a market discounts.
 8. **Competitor reactions are not modelled.** The optimiser holds competitor prices fixed. A
@@ -1108,6 +1198,10 @@ Stated plainly, with the numbers that show them:
 - DerSimonian, R., Laird, N. (1986). Meta-analysis in clinical trials. *Controlled Clinical
   Trials* 7(3).
 - Duan, N. (1983). Smearing estimate: a nonparametric retransformation method. *JASA* 78(383).
+- Hyndman, R. J., Fan, Y. (1996). Sample quantiles in statistical packages. *The American
+  Statistician* 50(4).
+- Kiefer, N. M., Vogelsang, T. J. (2005). A new asymptotic theory for
+  heteroskedasticity-autocorrelation robust tests. *Econometric Theory* 21(6).
 - Lei, J., G'Sell, M., Rinaldo, A., Tibshirani, R. J., Wasserman, L. (2018). Distribution-free
   predictive inference for regression. *JASA* 113(523).
 - Morris, C. N. (1983). Parametric empirical Bayes inference: theory and applications. *JASA*

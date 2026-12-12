@@ -58,7 +58,8 @@ when an input is missing ([15](docs/screenshots/15-no-competitor-data.png)). On 
 
 The script:
 
-1. creates a Python virtual environment in `.venv` if it is missing;
+1. creates a Python 3.12 virtual environment in `.venv` if it is missing (and replaces one that
+   is not a working 3.12 environment);
 2. installs the pinned Python packages from `backend/requirements.txt` (again only when that
    file changes);
 3. builds the frontend if `frontend/dist` does not exist (`npm ci` when the lock file changed,
@@ -68,25 +69,32 @@ The script:
 The first run downloads packages and takes a few minutes; later runs skip the steps that are
 already done. Pass
 `--rebuild` (`start.bat --rebuild`, `./start.sh --rebuild`) to force a fresh frontend build,
-for example after pulling changes. Stop the server with Ctrl+C.
+for example after pulling changes. Set `PRICELAB_PORT` to serve on another port than 8000.
+Stop the server with Ctrl+C.
 
 Then pick a data source on the Data screen and run Drivers. Everything else builds on it.
 
 ### Requirements
 
-- **Python 3.12** (the backend requires 3.12.x).
+- **Python 3.12** (the backend requires 3.12.x). If the script finds none, it says how to install
+  it: `brew install python@3.12` on macOS, `sudo apt install python3.12 python3.12-venv` on
+  Ubuntu/Debian, or a Python installer / `winget install Python.Python.3.12` on Windows. On
+  macOS/Linux with [uv](https://docs.astral.sh/uv/) installed, `start.sh` fetches Python 3.12
+  itself.
 - **Node.js 20.19+ or 22.12+** with npm, only to build the frontend (Vite 8's requirement).
 - Internet only for the first install and for the optional AI explanations. All data and
   results stay on your machine, under `data/cache/` (git-ignored).
 
-Developed and tested on Windows 11.
+Developed on Windows 11. `start.sh` and the backend test suite were also run on Ubuntu 26.04
+(under WSL), which ships only Python 3.14; `start.sh` used uv to get 3.12 there. macOS is not
+tested.
 
 ## AI explanations (optional)
 
 The AI never computes a number. The backend sends Claude a compact, numbers-only summary of one
 page's results (estimates with intervals, metrics; never raw data), with fixed rules: use only
 these numbers, mention the uncertainty, do not invent causes, say when the data is simulated.
-It returns 150 to 250 words.
+It returns about 180 to 200 words (at most 230; Georgian replies are shorter in words).
 
 **Credentials**, either of:
 
@@ -124,7 +132,9 @@ Dingdong-Inc, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 [`data/sample/`](data/sample/README.md) with full attribution and the list of changes. It is
 **fresh-grocery data from China, not electronics**. It has hourly stockout flags (which the
 censoring model uses) but no competitor prices and no unit costs, so it shows the app's
-"no competitor data" mode, and Best price asks for a unit cost.
+"no competitor data" mode, and Best price asks for a unit cost (the category table can assume one
+as a share of the list price). Its prices are published as shares of the list price (0.80 = 20%
+off), and the app shows them that way instead of as lari.
 
 **Upload.** CSV, TSV or TXT (common encodings and delimiters are detected), XLSX/XLSM and XLS,
 up to 100 MB per file. The app guesses the column mapping (names in English, Georgian or
@@ -163,7 +173,12 @@ not prices that react to demand; only the cost instrument (M4) fixes that.
 
 **Best price against the simulator's true optimum** (instrumented model M4): within 0.9-3.1% for
 the four more price-sensitive categories, but 9% and 17% low for Fridges and Air conditioners,
-whose elasticities are close to −1, where the optimum is very sensitive.
+whose elasticities are close to −1, where the optimum is very sensitive. What matters is the money:
+because the profit curve is flat at its peak, those price errors give up only **0.5% and 1.6%** of
+the true maximum profit (0.4% on average over the six categories). The page shows that flatness
+as a *near-optimal range* (every price within 1% of the best profit) and warns when the
+elasticity is near −1. With every product's own cost and the default ±20% guardrails, M4 gives up
+0.03% of profit on average across all 200 products.
 
 **Forecast accuracy** (WAPE = total absolute error / total sales; lower is better):
 
@@ -186,7 +201,7 @@ out with no stock level to cap the forecast.
 | Logistic regression | 0.964 | 0.075 |
 | LightGBM | 0.964 | 0.068 |
 
-**Tests:** 647 fast and 15 slow backend tests (pytest), 74 frontend tests (Vitest). The slow
+**Tests:** 732 fast and 16 slow backend tests (pytest), 103 frontend tests (Vitest). The slow
 ones are the statistical checks above.
 
 ## Project structure
@@ -279,16 +294,17 @@ The important ones, with details in [METHODS.md](docs/METHODS.md#13-limitations)
 
 - Simulated results prove the method, not facts about a market. The real sample is Chinese
   fresh-grocery data, not electronics.
-- Intervals on levels (expected demand, sales, profit) cover 90% of the simulator's truth
-  against a nominal 95%. Elasticities, changes and best-price ranges are not affected.
+- Intervals on levels (expected demand, sales, profit) cover 94% of the simulator's truth on
+  average over 20 simulated markets (92% on the default one) against a nominal 95%.
+  Elasticities, changes and best-price ranges are not affected.
 - The low-stock flag shows a small false effect (+0.013, 84% coverage) on full-size simulated
   markets.
 - The endogeneity correction (M4) needs a cost column that varies; without it the app falls back
   to the stockout-corrected model M2.
 - The negative-binomial models do not converge on data that varies less than counts can (for
   example sales in kg); the importer warns. The real sample is scaled ×10 for this reason.
-- Best price refuses when today's price equals the unit cost, and is very sensitive when the
-  elasticity is near −1.
+- When the elasticity is near −1 the best *price* is very uncertain (Air conditioners: 17% off
+  the true optimum), even though the *profit* given up stays small (1.6%); the page says so.
 - Competitor reactions to our price, cannibalisation between products and restocking inside a
   scenario are not modelled.
 

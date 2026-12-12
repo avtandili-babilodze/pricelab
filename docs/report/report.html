@@ -290,9 +290,10 @@
     <p class="small">The same study checks more than elasticities. Under censoring, M1 estimates the Black
     Friday lift at 0.39 (truth 0.70, coverage 0%) and "finds" that low stock cuts sales by 17%
     (truth: no effect); M2 gets 0.69 (94%) and +0.004 (96%).</p>
-    <p class="small">Against the simulator's true optimum, M4's best price is within 0.9-3.1% for the four
-    more price-sensitive categories, but 9% and 17% low for Fridges and Air conditioners, whose
-    elasticities are near −1, where p* reacts strongly to ε. M2, biased by endogeneity, misses by up to 25%.</p>
+    <p class="small">Against the simulator's true optimum, M4's best price is within 0.9-3.1% for four
+    categories, but 9% and 17% low for Fridges and Air conditioners (ε near −1, where p* reacts strongly
+    to ε). Profit is flat at its peak, so those misses give up only 0.5% and 1.6% of the maximum profit.
+    M2 misses by up to 25%.</p>
   </div>
 
   <h2><span class="num">5</span>Accuracy and forecasting</h2>
@@ -365,7 +366,7 @@
       data sources, overview, drivers, what-if, best price, competitor forecast, accuracy, validation and
       an Excel export. Every estimate carries its interval, simulated data is labelled on every screen,
       and slow fits run as background jobs with progress and cancel.</p>
-      <p>An optional button asks Claude for a 150-250 word reading of a page, in English or Georgian,
+      <p>An optional button asks Claude for a 180-200 word reading of a page, in English or Georgian,
       from a numbers-only summary of the results, never the raw data. One call costs about $0.04;
       repeats are cached and free; without credentials the rest of the app works the same.</p>
       <p class="caption"><b style="color:var(--ink)">Left: Best price.</b> The recommended price with its range,
@@ -388,8 +389,8 @@
   <ul class="small lim">
     <li><b>Simulation proves the method, not the market.</b> Real markets will fit the models' assumptions
       less well than the simulator does, and the real sample is grocery data, not electronics.</li>
-    <li><b>Level intervals cover 90%, not 95%.</b> Intervals on expected demand, sales and profit contain
-      the simulator's truth for 90% of products; the dispersion θ is held fixed in the draws.
+    <li><b>Level intervals cover about 94%, not 95%.</b> Intervals on expected demand, sales and profit
+      contain the simulator's truth for 94% of products over 20 markets (92% on the default one).
       Elasticities, changes and best-price ranges are unaffected.</li>
     <li><b>The low-stock flag</b> shows a small false effect (+0.013, coverage 84%) on full-size simulated
       markets, because stock runs low after strong demand and shocks persist.</li>
@@ -397,8 +398,8 @@
       which cannot correct prices that react to demand.</li>
     <li><b>Count models need count-like data.</b> The negative-binomial fits do not converge when sales vary
       less than counts can (for example in kg); the importer warns, and the real sample is scaled ×10.</li>
-    <li><b>Best price</b> refuses when today's price equals the unit cost, and is very sensitive when ε is
-      near −1. It holds competitor prices fixed and ignores cannibalisation between products.</li>
+    <li><b>Best price</b> is uncertain when ε is near −1 (the page warns and shows the near-optimal range).
+      It holds competitor prices fixed and ignores cannibalisation between products.</li>
     <li><b>The competitor forecast needed a 20% threshold.</b> At 5%, small everyday markdowns made almost
       every week a "discount week" and the forecast was degenerate.</li>
     <li><b>The backtest is conditional</b> on the true test-period prices; a blind forecast would do worse.</li>
@@ -419,7 +420,7 @@
       environment, installs pinned packages, builds the frontend (Node.js 20.19+) and opens
       <code>http://localhost:8000</code>. Everything runs locally; only the optional AI explanation uses
       the network.</p>
-      <p><b>Tests:</b> 647 fast and 15 slow backend tests, including the statistical checks above, and 74
+      <p><b>Tests:</b> 732 fast and 16 slow backend tests, including the statistical checks above, and 103
       frontend tests.</p>
     </div>
   </div>
