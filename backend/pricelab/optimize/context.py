@@ -6,11 +6,21 @@
 - `resolve_window`: the scenario's dates and the calendar's events on them;
 - `latest_inputs` / `baseline_scenario`: the "no change" inputs as of the window start;
 - `scenario_table`: many scenarios × candidate prices as one table in the shared format of
-  `models.demand`, so a model predicts all of them in one vectorised call.
+  `models.demand`, so a model predicts all of them in one vectorised call;
+- `Units` and the notice helpers: every user-facing sentence writes prices in the dataset's own
+  unit ("₾1,450.00", "0.80 of the list price"), counts with their plurals and dates as "8 Oct
+  2025" (`pricelab.text`).
 
 Conventions. Inside this package a missing input is `None` in Python objects and `NaN` in
 tables (the scenario-table convention). A scenario covers `n` *periods*: days for daily data,
 weeks for weekly data.
+
+Unit cost. A history row's cost is `own_sales.cost`, or the products table's `unit_cost` where
+the row has none (`models.demand.scenario_from_history`). A product's unit cost is the cost on
+its latest row that has one: before the window start for a scenario (`latest_inputs`), over the
+whole history for the product's facts (`product_facts`). With the default window (the day after
+the data ends) the two are the same number, which is also the Overview page's unit cost; a
+start date inside the data uses the cost known at that date.
 """
 
 from __future__ import annotations
@@ -23,11 +33,20 @@ from datetime import date
 import numpy as np
 import pandas as pd
 
+from pricelab import text
 from pricelab.errors import AnalysisNotReady, InvalidInput, NotFound
 from pricelab.models.demand import SCENARIO_COLUMNS, DemandModel, scenario_from_history
 from pricelab.models.forward import DriversFit
 from pricelab.retail_calendar import EVENTS, build_calendar, event_label
-from pricelab.schema import Dataset, ModelId, Notice, PriceRange, ProductInfo, ResolvedScenario
+from pricelab.schema import (
+    Dataset,
+    ModelId,
+    Notice,
+    PriceRange,
+    PriceUnit,
+    ProductInfo,
+    ResolvedScenario,
+)
 
 INPUT_COLUMNS: tuple[str, ...] = (
     "price",
@@ -41,6 +60,42 @@ INPUT_COLUMNS: tuple[str, ...] = (
 
 DISCOUNT_TOLERANCE = 1e-9
 """A row counts as discounted when price < original_price · (1 − tolerance)."""
+
+
+# --------------------------------------------------------------------------- text
+
+
+@dataclass(frozen=True)
+class Units:
+    """How the dataset's prices and periods read in a sentence."""
+
+    price_unit: PriceUnit = "currency"
+    currency: str | None = None
+    period: str = "day"
+    """The data's period in words: day (daily data) or week (weekly data)."""
+
+    @classmethod
+    def of(cls, dataset: Dataset) -> Units:
+        period = "week" if dataset.frequency == "weekly" else "day"
+        return cls(price_unit=dataset.price_unit, currency=dataset.currency, period=period)
+
+    def money(self, value: float) -> str:
+        """ "₾1,450.00", "1,450.00 CHF", "0.80 of the list price"."""
+        return text.money(value, self.price_unit, self.currency)
+
+    def money_range(self, lo: float, hi: float) -> str:
+        """ "₾1,475.00 to ₾2,470.00", "0.60 to 1.00 of the list price"."""
+        return text.money_range(lo, hi, self.price_unit, self.currency)
+
+    def periods(self, n: float) -> str:
+        """ "1 day", "12 days" (or weeks)."""
+        return text.count(n, self.period)
+
+
+def signed_pct(value: float) -> str:
+    """A percentage with its sign: "+20%", "-15%", "+2.5%"."""
+    sign = "+" if value > 0 else ("-" if value < 0 else "")
+    return f"{sign}{text.number(abs(value))}%"
 
 
 # --------------------------------------------------------------------------- model
@@ -63,13 +118,20 @@ def select_model(fit: DriversFit, model_id: ModelId | None) -> tuple[ModelId, De
                 "run the Drivers analysis again."
             )
         status = next((m for m in fit.result.models if m.model_id == chosen), None)
-        reason = (
-            f"{status.status}: {status.status_reason}"
-            if status is not None and status.status_reason
-            else (status.status if status is not None else "not requested")
+        if status is None:
+            what = "was not requested in the Drivers run"
+        else:
+            what = {"skipped": "was skipped", "failed": "failed"}.get(
+                status.status, "cannot be used"
+            )
+            if status.status_reason:
+                what += f" ({status.status_reason.rstrip('.')})"
+        available = (
+            f"Fitted models: {text.listing(sorted(fit.models))}."
+            if fit.models
+            else "No model was fitted."
         )
-        available = ", ".join(sorted(fit.models)) or "none"
-        raise InvalidInput(f"Model {chosen} was not fitted ({reason}). Available: {available}.")
+        raise InvalidInput(f"Model {chosen} {what}. {available}")
     if not isinstance(model, DemandModel):
         raise InvalidInput(f"Model {chosen} cannot predict demand for new scenarios.")
     return chosen, model
@@ -79,7 +141,7 @@ def own_elasticity(model: DemandModel, product_id: str) -> float:
     """The model's own-price elasticity for a product, as a plain float."""
     value = float(np.asarray(model.elasticity(product_id), dtype=float).reshape(-1)[0])
     if not np.isfinite(value):
-        raise InvalidInput(f"The model has no own-price elasticity for product {product_id!r}.")
+        raise InvalidInput(f"The model has no own-price elasticity for product {product_id}.")
     return value
 
 
@@ -89,7 +151,7 @@ def own_elasticity(model: DemandModel, product_id: str) -> float:
 def require_product(dataset: Dataset, product_id: str) -> None:
     """Raise `NotFound` unless the product has rows in `own_sales`."""
     if not (dataset.own_sales["product_id"].astype("str") == product_id).any():
-        raise NotFound(f"Product {product_id!r} is not in dataset {dataset.id!r}.")
+        raise NotFound(f"Product {product_id} is not in the dataset {dataset.name!r}.")
 
 
 def product_histories(dataset: Dataset, product_ids: Sequence[str] | None = None) -> pd.DataFrame:
@@ -229,19 +291,21 @@ def resolve_window(
             Notice(
                 level="info",
                 code="weekly_periods",
-                message=f"The data is weekly, so the scenario covers {n_periods} whole week(s).",
+                message=f"The data is weekly, so the scenario covers "
+                f"{text.count(n_periods, 'whole week')}.",
             )
         )
 
     last_day = dates[-1] + pd.Timedelta(days=period_days - 1)
-    day_events, extended = _calendar_days(dataset, dates[0], last_day, data_end)
-    if extended:
+    day_events, covered_until = _calendar_days(dataset, dates[0], last_day, data_end)
+    if covered_until is not None:
         notices.append(
             Notice(
                 level="info",
                 code="calendar_extended",
-                message="The scenario runs past the dataset's calendar; its events there come "
-                "from the built-in Georgian calendar.",
+                message=f"The scenario runs past the dataset's calendar, which ends on "
+                f"{text.day(covered_until)}; its events after that come from the built-in "
+                "Georgian calendar.",
             )
         )
     calendar_events = tuple(_keys_in_span(day_events, period, period_days) for period in dates)
@@ -260,8 +324,9 @@ def _keys_in_span(
 
 def _calendar_days(
     dataset: Dataset, first: pd.Timestamp, last: pd.Timestamp, data_end: pd.Timestamp
-) -> tuple[dict[pd.Timestamp, tuple[str, ...]], bool]:
-    """Event keys per day in [first, last]; True when the built-in calendar filled a gap."""
+) -> tuple[dict[pd.Timestamp, tuple[str, ...]], pd.Timestamp | None]:
+    """Event keys per day in [first, last], and the dataset calendar's last covered day when
+    the built-in calendar filled in events after it (None when it did not)."""
     calendar = dataset.calendar
     lookup: dict[pd.Timestamp, set[str]] = {}
     if len(calendar):
@@ -286,7 +351,8 @@ def _calendar_days(
         for day, key in zip(builtin["date"], builtin["event"].astype("str"), strict=True):
             lookup.setdefault(pd.Timestamp(day).normalize(), set()).add(key)
             extended = True
-    return {day: tuple(sorted(keys)) for day, keys in lookup.items()}, extended
+    days = {day: tuple(sorted(keys)) for day, keys in lookup.items()}
+    return days, (covered_until if extended else None)
 
 
 def events_without_effect(model: DemandModel, events: Sequence[str]) -> list[str]:
@@ -326,7 +392,8 @@ def events_per_period(
     unknown = sorted(set(chosen) - known)
     if unknown:
         raise InvalidInput(
-            f"Unknown event(s): {', '.join(unknown)}. Known events: {', '.join(sorted(known))}."
+            f"Unknown {text.plural('event', len(unknown))}: {text.listing(unknown)}. "
+            f"Known events: {', '.join(sorted(known))}."
         )
     wanted = set(chosen)
     added = wanted - set(window.event_keys)
@@ -407,13 +474,15 @@ def baseline_scenario(
     stock = _float_or_none(latest["stock_on_hand"])
     if stock is not None and stock <= 0:
         stock = None
+        period = "week" if window.period_days == 7 else "day"
+        last = f" ({text.day(latest['date'])})" if "date" in latest.index else ""
         notices.append(
             Notice(
                 level="warning",
                 code="baseline_stock_zero",
-                message="The product had no stock left after its last day, so the baseline "
-                "assumes it is restocked and applies no stock cap. Enter a stock level to apply "
-                "one.",
+                message=f"The product had no stock left after its last {period} before the "
+                f"scenario{last}, so the baseline assumes it is restocked and applies no stock "
+                "cap. Enter a stock level to apply one.",
             )
         )
     price = float(latest["price"])
@@ -487,15 +556,16 @@ def scenario_table(
 # --------------------------------------------------------------------------- notices
 
 
-def event_notice(events: Sequence[str], source: str) -> Notice | None:
+def event_notice(events: Sequence[str], chosen: bool) -> Notice | None:
     """An info notice naming the events active in a scenario (None when there are none)."""
     if not events:
         return None
-    labels = ", ".join(event_label(key) for key in sorted(events))
+    labels = text.listing([event_label(key) for key in sorted(events)])
+    source = "as chosen" if chosen else "from the calendar"
     return Notice(
         level="info",
         code="event_in_scenario",
-        message=f"The scenario includes {labels} ({source}).",
+        message=f"The scenario includes {labels}, {source}.",
     )
 
 
@@ -506,31 +576,59 @@ def price_support(history: pd.DataFrame, price: float, band: float = 0.05) -> in
 
 
 def extrapolation_notice(
-    price: float, observed: PriceRange, support: int, what: str
+    price: float, observed: PriceRange, support: int, what: str, units: Units
 ) -> Notice | None:
     """A warning when `price` lies outside the observed range, info when it is barely covered."""
     if price < observed.min * (1 - 1e-9) or price > observed.max * (1 + 1e-9):
-        side = "above the highest" if price > observed.max else "below the lowest"
+        side = "above" if price > observed.max else "below"
         return Notice(
             level="warning",
             code="extrapolation",
-            message=f"The {what} {price:,.2f} is {side} price seen in the data "
-            f"({observed.min:,.2f} to {observed.max:,.2f}); the model extrapolates there.",
+            message=f"The {what}, {units.money(price)}, is {side} every price seen in the data "
+            f"({units.money_range(observed.min, observed.max)}), so the model extrapolates "
+            "there.",
         )
     if support < 5:
         if support == 0:
-            evidence = "No period in the data had"
-        elif support == 1:
-            evidence = "Only one period in the data had"
+            evidence = f"No {units.period} in the data had"
         else:
-            evidence = f"Only {support} periods in the data had"
+            evidence = f"Only {units.periods(support)} in the data had"
         return Notice(
             level="warning" if support == 0 else "info",
             code="thin_price_support",
-            message=f"{evidence} a price within 5% of the {what} {price:,.2f}, so the estimate "
-            "there rests on little evidence.",
+            message=f"{evidence} a price within 5% of the {what}, {units.money(price)}, so the "
+            "estimate there rests on little evidence.",
         )
     return None
+
+
+def cost_from_request_notice(units: Units, cost: float, baseline: str) -> Notice:
+    """Info: the data has no unit cost, so the entered one also sets the `baseline`'s profit."""
+    return Notice(
+        level="info",
+        code="cost_from_request",
+        message=f"The data has no unit cost for this product, so the entered cost, "
+        f"{units.money(cost)}, is used for {baseline} too.",
+    )
+
+
+def stock_from_request_notice(stock: float, sold_out: bool, baseline: str) -> Notice:
+    """Info: the data has no usable stock, so the entered stock also caps the `baseline`.
+
+    `sold_out`: the data has stock, but none was left after the last period (the baseline
+    would otherwise assume a restock and apply no cap).
+    """
+    why = (
+        "The data shows no stock left when the scenario starts"
+        if sold_out
+        else "The data has no stock level for this product"
+    )
+    return Notice(
+        level="info",
+        code="stock_from_request",
+        message=f"{why}, so the entered stock of {text.count(stock, 'unit')} caps {baseline} "
+        "too: the change then shows the effect of the other inputs, not of the cap itself.",
+    )
 
 
 def _float_or_none(value: object) -> float | None:

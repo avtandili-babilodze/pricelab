@@ -168,6 +168,70 @@ def test_stock_with_unknown_sales_is_used_as_it_is(dataset: Dataset, fit: Driver
     assert result.baseline_inputs.stock_on_hand == 9.0
 
 
+def test_entered_stock_caps_the_baseline_when_the_data_has_no_stock() -> None:
+    """Without stock data the entered stock caps both sides, so the change measures the price.
+
+    Before the fix only the scenario was capped: a 10% price cut with 5 units in stock read as
+    a sales drop of about 80%, which was the cap, not the price.
+    """
+    data = make_dataset(with_stock=False)
+    fit = make_fit(model_for(data))
+    p0 = run(data, fit).baseline_inputs.price
+    tight = run(data, fit, price=0.9 * p0, stock_on_hand=5.0)
+    assert tight.baseline_inputs.stock_on_hand == 5.0
+    assert tight.inputs.stock_on_hand == 5.0
+    assert tight.baseline.expected_sales.mean <= 5.0
+    assert tight.baseline.stockout_probability is not None
+    # Demand is far above 5 units at both prices: both sell out, so sales hardly change.
+    assert abs(tight.change.sales_pct.mean) < 1.0
+    notice = next(n for n in tight.notices if n.code == "stock_from_request")
+    assert notice.level == "info"
+    assert "no stock level" in notice.message
+    assert "5 units" in notice.message
+
+    # No stock at all is a scenario ("what if we sell out?"), not a baseline that sells nothing.
+    empty = run(data, fit, stock_on_hand=0.0)
+    assert empty.baseline_inputs.stock_on_hand is None
+    assert empty.change.sales_pct.mean == -100.0
+    assert "stock_from_request" not in {n.code for n in empty.notices}
+
+    # With ample stock the cap is irrelevant and the change is the price effect alone.
+    ample = run(data, fit, price=0.9 * p0, stock_on_hand=1e6)
+    uncapped = run(data, fit, price=0.9 * p0)
+    assert ample.change.sales_pct.mean == pytest.approx(uncapped.change.sales_pct.mean, rel=1e-6)
+    assert "stock_from_request" not in {n.code for n in uncapped.notices}
+
+
+def test_entered_stock_caps_the_baseline_when_none_was_left(
+    dataset: Dataset, fit: DriversFit
+) -> None:
+    """No stock left after the last day: the baseline has no cap until a stock is entered."""
+    sales = dataset.own_sales.copy()
+    last = sales.loc[sales["product_id"] == PID, "date"].idxmax()
+    sales.loc[last, ["stock_on_hand", "units_sold"]] = [4.0, 4.0]
+    data = dataclasses.replace(dataset, own_sales=sales)
+    result = run(data, fit, stock_on_hand=6.0)
+    assert result.baseline_inputs.stock_on_hand == 6.0
+    assert result.change.sales_pct.mean == 0.0  # the same scenario as the baseline
+    codes = {n.code for n in result.notices}
+    assert "stock_from_request" in codes
+    assert "baseline_stock_zero" not in codes  # the entered stock now applies to both
+    notice = next(n for n in result.notices if n.code == "stock_from_request")
+    assert "no stock left" in notice.message
+
+
+def test_entered_stock_is_a_scenario_change_when_the_data_has_stock(
+    dataset: Dataset, fit: DriversFit
+) -> None:
+    base = run(dataset, fit).baseline_inputs
+    assert base.stock_on_hand is not None
+    tight = run(dataset, fit, stock_on_hand=2.0)
+    assert tight.baseline_inputs.stock_on_hand == base.stock_on_hand  # the data's stock
+    assert tight.inputs.stock_on_hand == 2.0
+    assert "stock_from_request" not in {n.code for n in tight.notices}
+    assert tight.change.sales_pct.mean < -50.0  # the cut in stock is the change
+
+
 # --------------------------------------------------------------------------- events
 
 
@@ -283,7 +347,15 @@ def test_unknown_cost_hides_profit() -> None:
     with_cost = run(data, fit, price=300.0, unit_cost=150.0)
     assert with_cost.baseline_inputs.unit_cost == 150.0
     assert with_cost.change.profit_pct is not None
-    assert "cost_from_request" in {n.code for n in with_cost.notices}
+    notice = next(n for n in with_cost.notices if n.code == "cost_from_request")
+    assert notice.message == (
+        "The data has no unit cost for this product, so the entered cost, 150.00, is used for "
+        "the baseline too."
+    )
+    in_gel = run(dataclasses.replace(data, currency="GEL"), fit, unit_cost=150.0)
+    assert "the entered cost, ₾150.00, is used" in next(
+        n.message for n in in_gel.notices if n.code == "cost_from_request"
+    )
 
 
 def test_requested_cost_is_a_scenario_input_when_the_data_has_one(

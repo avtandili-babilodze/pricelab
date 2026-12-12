@@ -41,6 +41,22 @@ out on its last day look stocked. On the simulated market the next morning's sto
 carry-over on 94.6% of days (the rest had a delivery), but equals the previous morning's stock on
 only 34.6%. Deliveries that might arrive during the window are unknown, so none are added.
 
+**An entered stock or cost when the data has none.** Comparing a scenario with the baseline only
+makes sense if both are measured the same way. Two inputs therefore also fill the *baseline*
+when the data lacks them:
+
+- **Unit cost** (`cost_from_request`). Without a cost in the data the baseline has no profit, so
+  an entered cost is used for both sides. (Best price does the same and says so with the same
+  notice: today's profit also uses the entered cost.)
+- **Stock** (`stock_from_request`). The first version capped only the scenario. On data without
+  stock (or when no stock was left after the last day, so the baseline assumes a restock), a
+  10% price cut with 5 units entered read as "sales −78%": the scenario sold its 5 units, the
+  uncapped baseline about 23. That number measured the cap, not the price. Now the entered stock
+  caps both sides, and the same request reads "sales about 0%": both sell out. When the data
+  *does* have a stock, an entered stock stays a deliberate scenario change ("what if only 2 are
+  left?") and the baseline keeps the data's stock. So does an entered stock of 0 ("what if we
+  sell out?"): a baseline that sells nothing would leave nothing to compare against.
+
 Events have one subtle rule. `null` means "the calendar's events, each on its own days"; `[]`
 means "no events"; a list keeps listed calendar events on their calendar days and switches a
 listed event that is not in the calendar on for the whole scenario. That way, sending back the
@@ -207,6 +223,85 @@ moves p* by about ±2.5c. That is why the recommended range is enormous for bare
 products: in a test case with ε = −1.2 (standard error 0.1) and cost 47, p* = 285, and the 95%
 range of the optimum fills the whole allowed interval, 171 to 514. The range is honest about it.
 
+### Why the price can be far off while the profit is nearly the same
+
+On the simulated market the best price for air conditioners was 17% below the true optimum.
+That sounds bad. But the profit it gives up is only 1.6%. The reason is the shape of the profit
+curve near its peak.
+
+**The top of a hill is flat.** At the peak the slope is zero: π'(p*) = 0. A Taylor expansion
+around the peak:
+
+```
+π(p* + Δp) = π(p*) + π'(p*)·Δp + ½·π''(p*)·Δp² + ...
+           = π(p*)            + ½·π''(p*)·Δp² + ...      (π'(p*) = 0)
+
+profit given up ≈ ½ · |π''(p*)| · Δp²
+```
+
+The first-order term is gone, so the loss grows with the *square* of the price error. Half the
+error, a quarter of the loss. Game-dev analogy: stand on the top of a rounded hill and take a
+step. Your height barely changes, because the ground is level at the top. A few more steps and
+you start to drop, faster and faster.
+
+**For constant elasticity** we can make this concrete. From the second-order condition above,
+π''(p*) = A ε c p*^(ε−2), and π(p*) = (p* − c) A p*^ε with p* − c = −c/(1 + ε). Dividing:
+
+```
+|π''(p*)| / π(p*) = ε(1 + ε) / p*²
+
+profit given up / π(p*) ≈ ½ · ε(1 + ε) · δ²,      δ = Δp / p*  (the relative price error)
+```
+
+Call κ = ε(1 + ε) the *curvature*. It is 6 at ε = −3, 2 at ε = −2, 0.75 at ε = −1.5, and it
+goes to 0 as ε → −1: the closer demand is to unit-elastic, the flatter the top.
+
+Examples: at ε = −2 a 10% price error costs about ½ · 2 · 0.1² = 1% of the profit (exactly
+1.2% for a price 10% too low, 0.8% for 10% too high). At ε = −1.5 the same error costs about
+0.4%.
+
+**The same flatness makes the peak easy to move.** Write profit on a log-price scale,
+x = log p. An error Δε in the elasticity adds Δε · x to the estimated log profit: it tilts the
+curve slightly. On a steep peak a small tilt barely moves the top; on a flat peak it moves it a
+lot. With curvature κ (in log-price units it is exactly ε(1 + ε)):
+
+```
+price error         δ ≈ Δε / κ             (the tilt divided by the curvature)
+profit given up       ≈ ½ · κ · δ² = ½ · Δε² / κ
+```
+
+Both grow as κ → 0, but the profit loss is multiplied by Δε², which is small (0.01 for an error
+of 0.1). For an elasticity error of 0.1:
+
+| ε | κ = ε(1+ε) | price moves by | profit given up | prices within 1% of the best |
+|---|---|---|---|---|
+| −3 | 6 | 1.7% | 0.08% | ±5.8% |
+| −2 | 2 | 5% | 0.25% | ±10% |
+| −1.75 | 1.31 | 7.6% | 0.38% | ±12% |
+| −1.5 | 0.75 | 13% | 0.67% | ±16% |
+| −1.2 | 0.24 | 42% | 2.1% | ±29% |
+
+(These are second-order approximations; they get rough when the price error is large. The last
+column is ±√(0.02/κ): solve ½ κ δ² = 1%.)
+
+**What the app shows.** Every best-price answer has a `near_optimal_range`: the prices whose
+expected profit is within 1% of the best, read off the model's own profit curve. Two notices
+turn the maths above into words:
+
+- `flat_profit` (info) when that range spans at least 20% of the best price, roughly ±10%:
+  "Profit is almost flat here: any price from ₾X to ₾Y earns within 1% of the best, so the exact
+  price matters little." 20% is where a 10% price error costs under 1% of profit; for constant
+  elasticity that is κ ≤ 2, i.e. ε between −2 and −1.
+- `near_unit_elastic` (warning) when the elasticity is between −1.75 and −1: "the textbook best
+  price is very sensitive to estimation error: an error of 0.1 in it moves that price by about
+  N%". At −1.75 that rate is 7.6% per 0.1; with a typical standard error of 0.1 the 95% range
+  of the optimum is then about ±15% wide, and it grows without bound towards −1. On the
+  simulated market the two categories inside this band were exactly the two with the largest
+  price errors. The category table marks such rows with the same code.
+
+So the honest message for a near-unit-elastic product is: "don't trust the exact price, but
+don't panic either: any price in the near-optimal range earns almost the same".
+
 ### The numerical search
 
 The real model is not purely constant-elasticity. There are events, competitors, and above all
@@ -240,6 +335,21 @@ a per-product Brent loop. A second parabola on a 10× finer stencil polishes the
 Measured: the table agrees with the single-product optimiser to within 2.9e-5 of the price, and
 200 products with 100 draws take about 3 seconds with the real M4 model (1 to 2 seconds with the
 stand-in).
+
+### Unit costs: one number per product, and an assumed cost share
+
+Profit needs a unit cost. Each day's cost is `own_sales.cost`, or the products table's
+`unit_cost` on a day without one, and a product's unit cost is the cost on its **latest** day
+that has one (before the scenario starts). Not the average: on the simulated market the cost
+drifts every day, and the price decision is about the cost you pay now. The Overview page uses
+the same rule, so a product shows one cost on every page. (With a start date inside the data,
+the scenario uses the cost known on that date.)
+
+The real sample has no costs at all, and its prices are shares of a list price of 1. So the
+category table can take a `default_cost_share` s: a product without a cost in the data is given
+c = s × its list price, its row says `cost_assumed`, and a table note counts those rows. With
+s = 0.6 the real sample's 300 products all get a recommendation (before, none could). The single
+best-price page instead asks for a cost by hand.
 
 ### Guardrails
 
@@ -296,7 +406,9 @@ only its numbers are uncertain.
 - **Level intervals are too narrow with the current models** (see "Checking against the truth").
   Changes vs. the baseline and the best-price range are not affected.
 - **A current price equal to cost** has zero profit, so a percentage change is undefined. The
-  contract field is not nullable, so the best-price call rejects it with a clear message.
+  best price then gives the gain as an amount only (`profit_gain`), with `profit_change_pct`
+  null and a `zero_current_profit` note; a table row gets the same code. (The first version
+  refused to answer.)
 
 ### Checking against the truth (the default simulated market)
 
@@ -381,14 +493,47 @@ got nothing from α_i's own noise, and only the part that flows in from the shar
 was left: the covariance gave the intercepts a standard deviation of about 0.012, while their
 actual sampling standard deviation is about 0.039. The fix (in `models/forward/engine.py`,
 `own_effect_variance`) adds each product's own variance back: a time-series (Newey-West, HAC)
-variance of the product's score, divided by its information squared. With it the coverage is
-**90%**. That is close to, but still below, the nominal 95%. The remaining gap is mostly the NB
-dispersion θ, which the draws hold fixed. The test `test_baseline_demand_intervals_cover_the_truth`
-now checks coverage ≥ 85%.
+variance of the product's score, divided by its information squared. With it the coverage on
+that market was **90%**. A later study (Part 1, "Error bars on demand levels") found the rest:
+the HAC estimate was itself a little too small and noisy, fixed with a fixed-b correction, and
+the default market is simply an unlucky one, because all its products share the same coefficient
+errors. Coverage is now 92% on the default market and 94.4% averaged over 20 markets. (An earlier
+guess blamed the NB dispersion θ being held fixed in the draws; measured, its effect is about a
+millionth of the variance, so it was wrong.) The test `test_baseline_demand_intervals_cover_the_truth`
+now checks a coverage between 90% and 98%.
 
 Two kinds of results are unaffected. A change vs. the baseline is a ratio under the same draw,
 where α_i cancels (exactly without a stock cap, nearly with one). And with a constant elasticity
 and no stock cap, the best price does not depend on α_i at all.
+
+**6. What does a wrong best price cost in money?** Item 3 measured the price error. Here the
+true profit at the recommended price is compared with the true profit at the true optimum, both
+from the simulator's true demand in the same week (same setting as item 3: cost chosen so the
+true optimum is today's price, guardrails ±90%, no stock cap):
+
+```
+profit given up = 1 − π_true(recommended) / π_true(true optimum)
+```
+
+| Category | true ε | M4 ε̂ | price vs. truth | profit given up | truth in the 1% range? |
+|---|---|---|---|---|---|
+| Air conditioners | −1.5 | −1.68 | −17.4% | 1.56% | no (range 0.73 to 0.95 of it) |
+| Fridges | −1.6 | −1.70 | −9.2% | 0.48% | yes |
+| Washing machines | −1.8 | −1.85 | −3.1% | 0.08% | yes |
+| TVs | −2.2 | −2.22 | −0.9% | 0.01% | yes |
+| Phones | −2.4 | −2.48 | −2.3% | 0.09% | yes |
+| Small kitchen | −2.8 | −2.94 | −2.6% | 0.19% | yes |
+
+A 17% price error costs 1.6% of the profit, a 9% error 0.5%. The second-order formula
+½ · ε(1 + ε) · δ² (with δ = log of the price ratio) is within 12% of these exact losses. The
+true optimum lies inside the near-optimal range in 5 of 6 categories; the miss (air
+conditioners) still loses only 1.6%. The biased M2 overprices by 3% to 25% and gives up 0.2% to
+2.9% (mean 1.3%, against 0.4% for M4).
+
+In the realistic setting (every product with its own cost, the default ±20% guardrails) the
+loss is smaller still: 0.03% on average and at most 0.19% over 200 products with M4. Most
+recommendations and true optima sit at the same +20% guardrail, because the simulated shop
+underprices. The tests in `tests/optimize/test_opt_profit_vs_truth.py` repeat all of this.
 
 ### Choices and why
 
@@ -401,6 +546,10 @@ and no stock cap, the best price does not depend on α_i at all.
 | Seed per (dataset, product, model) | Smooth sliders, consistent pages, reproducible |
 | Grid + Brent (single), grid + parabolas (table) | Robust global search, then precision; the table stays interactive |
 | Explicitly requested but unfitted model → `InvalidInput` | The request is wrong; a missing *primary* model → `AnalysisNotReady` (re-run Drivers) |
+| An entered stock or cost also fills a baseline that lacks it | Otherwise the change measures the missing input, not the scenario |
+| `flat_profit` at a 1% range ≥ 20% of the price | A 10% price error then costs under 1% of profit (ε between −2 and −1) |
+| `near_unit_elastic` for −1.75 < ε < −1 | An error of 0.1 in ε moves the price ≥ 7.6%; flagged the two worst categories on the simulator |
+| Every message through `pricelab.text` | "₾1,450.00" or "0.80 of the list price", "8 Oct 2025", "1 week"/"2 weeks", never a bare number |
 
 ### How to explain this in an interview
 
@@ -428,6 +577,11 @@ and no stock cap, the best price does not depend on α_i at all.
   categories, and its range covers the truth in 5 of 6 categories. The biased model (M2) misses
   by up to 25%. The same check also found a real problem: the level intervals were too narrow,
   traced to how the models' standard errors treat each product's own intercept.
+- **"Your best price was 17% off the truth. Isn't that bad?"** For the price, yes; for the
+  money, no: it gave up 1.6% of the profit. Near the peak the profit curve is flat, so the loss
+  is second order, ½·π''·Δp², about ½·ε(1+ε)·δ² for constant elasticity. The same flatness
+  that makes the price hard to pin down makes it matter little. The app shows the prices within
+  1% of the best and says when that range is wide.
 - **"What would you not trust?"** Prices outside the observed range (extrapolation is flagged),
-  elasticities near −1 (the optimum is extremely sensitive: dp*/dε = c/(1+ε)²), and anything that
-  ignores competitor reactions.
+  elasticities near −1 (the optimum is extremely sensitive: dp*/dε = c/(1+ε)²; the app warns
+  between −1.75 and −1), and anything that ignores competitor reactions.

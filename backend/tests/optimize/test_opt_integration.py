@@ -12,10 +12,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from pricelab.ingest.samples import FRESHRETAILNET_ID, load_sample, sample_path
 from pricelab.models.demand import DemandModel
 from pricelab.models.forward import DriversFit, fit_drivers
 from pricelab.optimize import best_price, best_price_table, what_if
-from pricelab.optimize.uncertainty import seeded_rng
+from pricelab.optimize.uncertainty import QUANTILE_METHOD, seeded_rng
 from pricelab.schema import (
     BestPriceRequest,
     BestPriceResult,
@@ -38,9 +39,11 @@ ROW_CODES = {
     "no_history_before_start",
     "not_in_model",
     "no_interior_optimum",
+    "near_unit_elastic",
     "at_guardrail",
     "extrapolation",
     "current_loss",
+    "zero_current_profit",
     "baseline_stock_zero",
 }
 
@@ -95,7 +98,7 @@ def test_one_percent_cut_moves_demand_by_the_model_elasticity(market) -> None:
 
     The stock columns are removed so that neither side is capped. The paired interval is then
     a monotone function of the drawn elasticity, so its bounds are that function of the
-    elasticity draws' quantiles (up to the quantiles' linear interpolation).
+    elasticity draws' quantiles (up to the quantiles' interpolation between draws).
     """
     dataset, fit = market
     data = without_stock(dataset)
@@ -109,7 +112,7 @@ def test_one_percent_cut_moves_demand_by_the_model_elasticity(market) -> None:
         assert change.mean == pytest.approx(100 * (0.99**eps - 1), rel=1e-9)
         assert result.scenario.expected_sales == result.scenario.demand  # no cap
         draws = model.elasticity(pid, model.draw_params(n_draws, seeded_rng(data.id, pid, "M4")))
-        eps_lo, eps_hi = np.quantile(draws, [0.025, 0.975])
+        eps_lo, eps_hi = np.quantile(draws, [0.025, 0.975], method=QUANTILE_METHOD)
         # A cut helps more the more negative ε is, so ε's low quantile gives the high change.
         assert change.hi == pytest.approx(100 * (0.99**eps_lo - 1), rel=1e-3)
         assert change.lo == pytest.approx(100 * (0.99**eps_hi - 1), rel=1e-3)
@@ -231,3 +234,23 @@ def test_real_model_results_are_finite_and_survive_json(market) -> None:
         assert WhatIfResult.model_validate_json(scenario.model_dump_json()) == scenario
         best = best_price(dataset, fit, BestPriceRequest(product_id="P0005", model_id=model_id))
         assert BestPriceResult.model_validate_json(best.model_dump_json()) == best
+
+
+def test_real_sample_gets_a_table_with_a_cost_share(tmp_path) -> None:
+    """The real sample has no unit costs and list-price shares as prices: without a cost share no
+    product can be priced; with 0.6 every one of its 300 products can."""
+    if sample_path(tmp_path) is None:
+        pytest.skip("the real sample file is not in the repository")
+    data = load_sample(tmp_path, FRESHRETAILNET_ID, dataset_id="opt-real-sample")
+    fit = fit_drivers(data, DriversConfig(models=["M2"]))
+    plain = best_price_table(data, fit, BestPriceTableRequest())
+    assert all(row.warning_codes == ["no_cost"] for row in plain.rows)
+
+    table = best_price_table(data, fit, BestPriceTableRequest(default_cost_share=0.6))
+    assert len(table.rows) == len(plain.rows) > 0
+    for row in table.rows:
+        assert row.cost_assumed
+        assert row.recommended_price is not None
+        assert set(row.warning_codes) <= ROW_CODES
+    assert "cost_assumed" in {n.code for n in table.notices}
+    assert all("₾" not in n.message for n in table.notices)  # shares, not money

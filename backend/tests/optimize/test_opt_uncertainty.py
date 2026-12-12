@@ -41,7 +41,8 @@ def test_non_finite_draws_are_ignored() -> None:
     collapsed = percentile_interval(1.0, np.array([np.nan, np.inf]))
     assert collapsed.lo == collapsed.hi == 1.0
     lo, hi = quantile_band(np.array([[1.0, np.nan], [3.0, np.inf]]), fallback=np.array([0, 7.0]))
-    np.testing.assert_allclose(hi, [2.95, 7.0])
+    # Median-unbiased quantiles: the 97.5% point of two draws is the larger one (no extrapolation).
+    np.testing.assert_allclose(hi, [3.0, 7.0])
     assert lo[1] == 7.0
 
 

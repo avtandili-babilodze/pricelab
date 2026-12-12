@@ -6,7 +6,14 @@ Steps:
    price, competitor price and out-of-stock share, unit cost, and the stock left after the
    latest period) and the calendar's events in the window (`context.baseline_scenario`).
 2. **Scenario.** The request's non-null inputs replace baseline values; null means "as in the
-   baseline". The response echoes both, fully resolved.
+   baseline". The response echoes both, fully resolved. Two inputs also complete the baseline
+   when the data lacks them, so that the change compares like with like: an entered unit cost
+   when the data has no cost (`cost_from_request`), and an entered stock when the data has no
+   usable stock, i.e. no stock column or no stock left (`stock_from_request`; a positive stock
+   only). Otherwise the scenario would be capped by the stock and the baseline not, and the
+   change would partly measure the cap itself. When the data does have a stock, an entered
+   stock is a deliberate scenario change ("what if only 5 are left?") and the baseline keeps
+   the data's stock.
 3. **Point prediction.** For each period t the model gives expected demand μ_t; the window's
    expected demand is Σ μ_t, its expected sales E[min(D, stock)] and its stockout probability
    P(D > stock), with D the moment-matched NB total (`stock`). Revenue = price × sales and
@@ -26,13 +33,16 @@ import dataclasses
 import numpy as np
 import pandas as pd
 
+from pricelab import text
 from pricelab.errors import InvalidInput
 from pricelab.models.demand import DemandModel
 from pricelab.models.forward import DriversFit
 from pricelab.optimize.context import (
     Scenario,
+    Units,
     Window,
     baseline_scenario,
+    cost_from_request_notice,
     event_notice,
     events_per_period,
     events_without_effect,
@@ -46,6 +56,7 @@ from pricelab.optimize.context import (
     require_product,
     resolve_window,
     select_model,
+    stock_from_request_notice,
 )
 from pricelab.optimize.evaluate import Outcome, evaluate
 from pricelab.optimize.uncertainty import (
@@ -75,17 +86,22 @@ def run_what_if(dataset: Dataset, fit: DriversFit, request: WhatIfRequest) -> Wh
     info = product_facts(dataset, history)[product_id]
     observed = observed_price_ranges(history)[product_id]
 
+    units = Units.of(dataset)
     window, notices = resolve_window(dataset, request.start_date, request.days)
     latest = latest_inputs(history, window.start)
     if product_id not in latest.index:
         raise InvalidInput(
-            f"Product {product_id!r} has no data before {window.start.date()}; "
+            f"Product {product_id} has no data before {text.day(window.start)}; "
             "choose a later start date."
         )
     baseline, baseline_notices = baseline_scenario(product_id, latest.loc[product_id], window)
+    sold_out = any(n.code == "baseline_stock_zero" for n in baseline_notices)
     scenario, baseline, input_notices = apply_request(
-        baseline, request, window, known_event_keys(dataset)
+        baseline, request, window, known_event_keys(dataset), units, sold_out=sold_out
     )
+    if any(n.code == "stock_from_request" for n in input_notices):
+        # The entered stock now caps the baseline too, so "no cap" no longer applies.
+        baseline_notices = [n for n in baseline_notices if n.code != "baseline_stock_zero"]
     notices += baseline_notices + input_notices
 
     params = model.draw_params(request.n_draws, seeded_rng(dataset.id, product_id, model_id))
@@ -100,7 +116,7 @@ def run_what_if(dataset: Dataset, fit: DriversFit, request: WhatIfRequest) -> Wh
     baseline_summary = summarise(baseline, _pick(point, drawn, 1))
     change, change_notices = paired_change(scenario, baseline, point, drawn)
     notices += change_notices
-    notices += outcome_notices(scenario, request, history, observed, model)
+    notices += outcome_notices(scenario, request, history, observed, model, units)
 
     return WhatIfResult(
         product=info,
@@ -116,46 +132,60 @@ def run_what_if(dataset: Dataset, fit: DriversFit, request: WhatIfRequest) -> Wh
 
 
 def apply_request(
-    baseline: Scenario, request: WhatIfRequest, window: Window, known_events: set[str]
+    baseline: Scenario,
+    request: WhatIfRequest,
+    window: Window,
+    known_events: set[str],
+    units: Units | None = None,
+    *,
+    sold_out: bool = False,
 ) -> tuple[Scenario, Scenario, list[Notice]]:
     """Fill the request's null inputs from the baseline and check the combination.
 
-    Returns the scenario, the (possibly cost-completed) baseline and notices. A unit cost in
-    the request is a scenario input ("what if the supplier raises the cost?"), except when the
-    data has no cost at all: then it also fills the baseline's cost, otherwise no profit change
-    could be computed.
+    Returns the scenario, the (possibly completed) baseline and notices. A unit cost or a stock
+    in the request is a scenario input ("what if the supplier raises the cost?", "what if only
+    5 are left?"), except when the data has none: then it also fills the baseline's, so that
+    the scenario and the baseline are compared under the same cost and the same stock cap. An
+    entered stock of 0 stays a scenario input ("what if we sell out?"): as a baseline it would
+    sell nothing, and no change could be measured against it.
+
+    `sold_out`: the baseline has no stock because none was left after the last period (rather
+    than because the data has no stock), which only changes the notice's wording.
     """
+    units = units or Units()
     notices: list[Notice] = []
     price = request.price if request.price is not None else baseline.price
     if request.original_price is not None:
         if price > request.original_price:
             raise InvalidInput(
-                f"The price {price:,.2f} is above the list price {request.original_price:,.2f}; "
-                "a selling price cannot exceed the list price."
+                f"The price, {units.money(price)}, is above the list price, "
+                f"{units.money(request.original_price)}; a selling price cannot exceed the "
+                "list price."
             )
         original = request.original_price
     else:
         original = max(baseline.original_price, price)
         if original > baseline.original_price:
+            current = (
+                ""
+                if units.price_unit == "share_of_list_price"
+                else f" ({units.money(baseline.original_price)})"
+            )
             notices.append(
                 Notice(
                     level="info",
                     code="list_price_raised",
-                    message=f"The price is above the current list price "
-                    f"{baseline.original_price:,.2f}, so the list price was raised to match.",
+                    message=f"The price is above the current list price{current}, so the list "
+                    "price was raised to match.",
                 )
             )
 
     if baseline.unit_cost is None and request.unit_cost is not None:
         baseline = dataclasses.replace(baseline, unit_cost=request.unit_cost)
-        notices.append(
-            Notice(
-                level="info",
-                code="cost_from_request",
-                message="The data has no unit cost for this product, so the entered cost is "
-                "used for the baseline too.",
-            )
-        )
+        notices.append(cost_from_request_notice(units, request.unit_cost, "the baseline"))
+    if baseline.stock_on_hand is None and request.stock_on_hand:  # positive; 0 = "sold out"
+        baseline = dataclasses.replace(baseline, stock_on_hand=request.stock_on_hand)
+        notices.append(stock_from_request_notice(request.stock_on_hand, sold_out, "the baseline"))
     if baseline.competitor_price is None and request.competitor_price is not None:
         notices.append(
             Notice(
@@ -272,26 +302,30 @@ def outcome_notices(
     history: pd.DataFrame,
     observed: PriceRange,
     model: DemandModel,
+    units: Units | None = None,
 ) -> list[Notice]:
     """Events, extrapolation, and missing stock or cost, as user-facing notices."""
+    units = units or Units()
     notices: list[Notice] = []
     events = sorted({key for period in scenario.period_events for key in period})
-    note = event_notice(events, "calendar" if request.events is None else "chosen")
+    note = event_notice(events, chosen=request.events is not None)
     if note is not None:
         notices.append(note)
     ignored = events_without_effect(model, events)
     if ignored:
-        labels = ", ".join(event_label(key) for key in ignored)
+        labels = text.listing([event_label(key) for key in ignored])
+        one = len(ignored) == 1
         notices.append(
             Notice(
                 level="warning",
                 code="event_not_in_model",
-                message=f"The model has no estimated effect for {labels} (too few days of it "
-                "in the data, or a model without events), so it does not change the prediction.",
+                message=f"The model has no estimated effect for {labels}, so "
+                f"{'it does' if one else 'they do'} not change the prediction: the data has too "
+                f"few days of {'it' if one else 'them'}, or the model has no events.",
             )
         )
     note = extrapolation_notice(
-        scenario.price, observed, price_support(history, scenario.price), "scenario price"
+        scenario.price, observed, price_support(history, scenario.price), "scenario price", units
     )
     if note is not None:
         notices.append(note)

@@ -33,6 +33,21 @@ elasticity):
 3. per draw, refine the grid optimum by fitting a parabola through the best grid point and its
    two neighbours (exact for locally quadratic profit); the 2.5% and 97.5% quantiles of the
    per-draw optima are the recommended range.
+
+The price can be uncertain while the profit is not. Near the peak, profit loses only to second
+order: π(p* + Δp) ≈ π(p*) + ½ π''(p*) Δp². For constant elasticity, relative to the peak and
+with δ = Δp / p*,
+
+    π(p* + Δp) / π(p*) ≈ 1 − ½ ε(1 + ε) δ²,
+
+so the prices within 1% of the best profit (`near_optimal_range`) span about
+p* · (1 ± √(0.02 / (ε(1 + ε)))): ±10% at ε = −2, ±16% at ε = −1.5. Meanwhile an error in ε
+moves the best price itself by d log p* / dε = 1 / (ε(1 + ε)), which explodes as ε → −1. Two
+notices say this in words: `flat_profit` when the near-optimal range is wide
+(`FLAT_PROFIT_WIDTH`) and `near_unit_elastic` when the elasticity is close to −1
+(`NEAR_UNIT_ELASTICITY`). On the default simulated market the instrumented model's best price was
+up to 17% off the true optimum where ε was near −1, yet the true profit given up was at most
+1.6% (`tests/optimize/test_opt_profit_vs_truth.py`).
 """
 
 from __future__ import annotations
@@ -45,13 +60,16 @@ import numpy as np
 import pandas as pd
 from scipy.optimize import minimize_scalar
 
+from pricelab import text
 from pricelab.errors import InvalidInput
 from pricelab.models.demand import DemandModel
 from pricelab.models.forward import DriversFit
 from pricelab.optimize.context import (
     Scenario,
+    Units,
     Window,
     baseline_scenario,
+    cost_from_request_notice,
     extrapolation_notice,
     latest_inputs,
     observed_price_ranges,
@@ -62,6 +80,7 @@ from pricelab.optimize.context import (
     require_product,
     resolve_window,
     select_model,
+    signed_pct,
 )
 from pricelab.optimize.evaluate import evaluate
 from pricelab.optimize.uncertainty import (
@@ -90,6 +109,30 @@ AT_BOUND_TOLERANCE = 1e-3
 
 NEAR_OPTIMAL_SHARE = 0.01
 """Prices whose expected profit is within this share of the best profit are "near-optimal"."""
+
+FLAT_PROFIT_WIDTH = 0.20
+"""A near-optimal range at least this wide (as a share of the best price) gets `flat_profit`.
+
+0.20 means roughly ±10% around the best price: a 10% pricing error then costs under 1% of the
+profit. For constant elasticity without a stock cap the range is about
+p* · (1 ± √(0.02 / (ε(1 + ε)))), so this happens when ε(1 + ε) ≤ 2, i.e. for ε between −2 and
+−1. Measured on the default simulated market (M4): the range spans 23-27% of the price in the
+three categories with ε̂ between −1.85 and −1.68, and 12-17% in the three with ε̂ ≤ −2.2.
+"""
+
+NEAR_UNIT_ELASTICITY = -1.75
+"""An elasticity between this and −1 gets the `near_unit_elastic` warning.
+
+The best price p* = c·ε/(1+ε) moves with ε at the rate d log p* / dε = 1 / (ε(1 + ε)). At −1.75
+that is 0.76, so an error of 0.1 in ε (a typical standard error: 0.06 to 0.11 on the default
+simulated market) shifts the price by about 8%, and the 95% range of the optimum spans about
+±15%; closer to −1 it grows without bound (42% per 0.1 at ε = −1.2). On the default simulated
+market the two categories inside this band (ε̂ = −1.68 and −1.70) had the largest price errors
+against the true optimum (−17% and −9%); the next one (ε̂ = −1.85) was off by 3%.
+"""
+
+ELASTICITY_ERROR = 0.1
+"""The elasticity error the `near_unit_elastic` message translates into a price shift."""
 
 
 # --------------------------------------------------------------------------- maths
@@ -126,6 +169,16 @@ def closed_form_price(cost: float, elasticity: float) -> float | None:
     if not elasticity < -1.0:
         return None
     return cost * elasticity / (1.0 + elasticity)
+
+
+def near_unit_elastic(elasticity: float) -> bool:
+    """True for NEAR_UNIT_ELASTICITY < ε < −1: an interior optimum, but a fragile one."""
+    return NEAR_UNIT_ELASTICITY < elasticity < -1.0
+
+
+def price_sensitivity(elasticity: float) -> float:
+    """|d log p* / dε| = 1 / |ε(1 + ε)|: the relative shift of p* per unit error in ε."""
+    return 1.0 / abs(elasticity * (1.0 + elasticity))
 
 
 def grid_argmax(grid: np.ndarray, values: np.ndarray) -> np.ndarray:
@@ -230,17 +283,23 @@ def run_best_price(dataset: Dataset, fit: DriversFit, request: BestPriceRequest)
     history = product_histories(dataset, [product_id])
     info = product_facts(dataset, history)[product_id]
     observed = observed_price_ranges(history)[product_id]
+    units = Units.of(dataset)
 
     window, notices = resolve_window(dataset, request.start_date, request.days)
     latest = latest_inputs(history, window.start)
     if product_id not in latest.index:
         raise InvalidInput(
-            f"Product {product_id!r} has no data before {window.start.date()}; "
+            f"Product {product_id} has no data before {text.day(window.start)}; "
             "choose a later start date."
         )
     baseline, baseline_notices = baseline_scenario(product_id, latest.loc[product_id], window)
     if request.stock_on_hand is not None:  # an entered stock replaces the baseline's everywhere
         baseline_notices = [n for n in baseline_notices if n.code != "baseline_stock_zero"]
+    if baseline.unit_cost is None and request.unit_cost is not None:
+        # As in the what-if: today's profit, too, can only use the entered cost.
+        baseline_notices.append(
+            cost_from_request_notice(units, request.unit_cost, "today's profit")
+        )
     notices += baseline_notices
     context = dataclasses.replace(
         baseline,
@@ -255,7 +314,7 @@ def run_best_price(dataset: Dataset, fit: DriversFit, request: BestPriceRequest)
     if cost is None:
         raise InvalidInput(
             f"The best price needs a unit cost, and the data has none for product "
-            f"{product_id!r}. Enter the unit cost."
+            f"{product_id}. Enter the unit cost."
         )
     if context.stock_on_hand is not None and context.stock_on_hand <= 0:
         raise InvalidInput(
@@ -266,10 +325,10 @@ def run_best_price(dataset: Dataset, fit: DriversFit, request: BestPriceRequest)
     lo, hi = float(bounds.lo), float(bounds.hi)
     if not lo < hi:
         raise InvalidInput(
-            f"The guardrails leave no price to choose from: the cost floor "
-            f"{float(bounds.floor):,.2f} is above the highest allowed price {hi:,.2f} "
-            f"(current price {current:,.2f} + {request.guardrails.max_change_pct:g}%). "
-            "Allow a larger price change or a lower margin."
+            f"The guardrails leave no price to choose from: the cost floor, "
+            f"{units.money(float(bounds.floor))}, is above the highest allowed price, "
+            f"{units.money(hi)}, which is {text.number(request.guardrails.max_change_pct)}% "
+            "above today's price. Allow a larger price change or a lower margin."
         )
 
     params = model.draw_params(request.n_draws, seeded_rng(dataset.id, product_id, model_id))
@@ -277,7 +336,7 @@ def run_best_price(dataset: Dataset, fit: DriversFit, request: BestPriceRequest)
     elasticity = own_elasticity(model, product_id)
     closed_form = closed_form_price(cost, elasticity)
     notices += _notices(
-        search, context, cost, elasticity, closed_form, bounds, observed, history, request
+        search, context, elasticity, closed_form, bounds, observed, history, request, units
     )
 
     return BestPriceResult(
@@ -382,53 +441,58 @@ def _search(
 def _notices(
     search: _Search,
     context: Scenario,
-    cost: float,
     elasticity: float,
     closed_form: float | None,
     bounds: Bounds,
     observed: PriceRange,
     history: pd.DataFrame,
     request: BestPriceRequest,
+    units: Units,
 ) -> list[Notice]:
-    """Guardrail, extrapolation, elasticity, stock and loss warnings for one recommendation."""
+    """Guardrail, elasticity, flatness, extrapolation, stock and loss notices for one result."""
     notices: list[Notice] = [search.unstable] if search.unstable is not None else []
     lo, hi, floor = float(bounds.lo), float(bounds.hi), float(bounds.floor)
     best = search.best_price
+    max_change = request.guardrails.max_change_pct
     if closed_form is None:
         notices.append(
             Notice(
                 level="warning",
                 code="no_interior_optimum",
-                message=f"The estimated elasticity {elasticity:.2f} is not below -1: demand is "
-                "too insensitive to price for a profit peak, so profit keeps rising with price "
-                "and the recommendation sits at the upper guardrail.",
+                message=f"The estimated elasticity, {text.number(elasticity, 2)}, is not below "
+                "-1: demand is too insensitive to price for a profit peak, so profit keeps "
+                "rising with price and the recommendation sits at the upper guardrail.",
             )
         )
-    elif not lo <= closed_form <= hi:
-        notices.append(
-            Notice(
-                level="info",
-                code="closed_form_outside_bounds",
-                message=f"The constant-elasticity optimum c·ε/(1+ε) = {closed_form:,.2f} lies "
-                f"outside the guardrails ({lo:,.2f} to {hi:,.2f}).",
+    else:
+        note = near_unit_elastic_notice(elasticity)
+        if note is not None:
+            notices.append(note)
+        if not lo <= closed_form <= hi:
+            notices.append(
+                Notice(
+                    level="info",
+                    code="closed_form_outside_bounds",
+                    message=f"The textbook best price for this elasticity, c·ε/(1+ε) = "
+                    f"{units.money(closed_form)}, lies outside the allowed prices "
+                    f"({units.money_range(lo, hi)}).",
+                )
             )
-        )
     low, high = at_bound(np.array(best), bounds.lo, bounds.hi)
     if high:
         notices.append(
             Notice(
                 level="warning",
                 code="at_guardrail",
-                message=f"The best price is at the upper guardrail (+"
-                f"{request.guardrails.max_change_pct:g}% from today's price); the unconstrained "
-                "optimum is higher.",
+                message=f"The best price is at the upper guardrail ({signed_pct(max_change)} "
+                "from today's price); the unconstrained optimum is higher.",
             )
         )
     elif low:
         which = (
-            "the cost floor (unit cost plus the minimum margin)"
+            f"the cost floor (unit cost plus the minimum margin, {units.money(floor)})"
             if floor >= lo
-            else f"the lower guardrail (-{request.guardrails.max_change_pct:g}% from today's price)"
+            else f"the lower guardrail ({signed_pct(-max_change)} from today's price)"
         )
         notices.append(
             Notice(
@@ -437,8 +501,12 @@ def _notices(
                 message=f"The best price is at {which}; the unconstrained optimum is lower.",
             )
         )
+    note = flat_profit_notice(search.near_optimal, best, units)
+    if note is not None:
+        notices.append(note)
 
-    note = extrapolation_notice(best, observed, price_support(history, best), "recommended price")
+    support = price_support(history, best)
+    note = extrapolation_notice(best, observed, support, "recommended price", units)
     if note is not None:
         notices.append(note)
     elif lo < observed.min or hi > observed.max:
@@ -447,7 +515,7 @@ def _notices(
                 level="info",
                 code="curve_extrapolation",
                 message=f"Parts of the profit curve lie outside the prices seen in the data "
-                f"({observed.min:,.2f} to {observed.max:,.2f}); the curve there is an "
+                f"({units.money_range(observed.min, observed.max)}); the curve there is an "
                 "extrapolation.",
             )
         )
@@ -456,7 +524,8 @@ def _notices(
             Notice(
                 level="info",
                 code="current_below_floor",
-                message=f"Today's price {context.price:,.2f} is below the cost floor {floor:,.2f}.",
+                message=f"Today's price, {units.money(context.price)}, is below the cost floor, "
+                f"{units.money(floor)}.",
             )
         )
     if search.profit_change is None:
@@ -490,12 +559,50 @@ def _notices(
             Notice(
                 level="info",
                 code="stock_binds",
-                message=f"At the recommended price the stock of {context.stock_on_hand:g} units "
-                f"likely sells out (probability {search.best_p_exceed:.0%}); the "
-                "recommendation accounts for that.",
+                message=f"At the recommended price the stock of "
+                f"{text.count(context.stock_on_hand, 'unit')} likely sells out (probability "
+                f"{text.percent(search.best_p_exceed)}); the recommendation accounts for that.",
             )
         )
     return notices
+
+
+def near_unit_elastic_notice(elasticity: float) -> Notice | None:
+    """A warning when ε is close to −1, where p* = c·ε/(1+ε) reacts strongly to errors in ε."""
+    if not near_unit_elastic(elasticity):
+        return None
+    if elasticity + ELASTICITY_ERROR >= -1.0:
+        effect = (
+            f"an error of {text.number(ELASTICITY_ERROR)} in it could remove the profit peak "
+            "altogether"
+        )
+    else:
+        shift = ELASTICITY_ERROR * price_sensitivity(elasticity)
+        effect = (
+            f"an error of {text.number(ELASTICITY_ERROR)} in it moves that price by about "
+            f"{text.percent(shift)}"
+        )
+    return Notice(
+        level="warning",
+        code="near_unit_elastic",
+        message=f"The elasticity, {text.number(elasticity, 2)}, is close to -1, where the "
+        f"textbook best price c·ε/(1+ε) is very sensitive to estimation error: {effect}. Treat "
+        "the exact price as a rough guide; profit reacts much less than the price, because the "
+        "profit curve is flat near its peak.",
+    )
+
+
+def flat_profit_notice(near: PriceRange, best: float, units: Units) -> Notice | None:
+    """Info when the near-optimal range spans at least `FLAT_PROFIT_WIDTH` of the best price."""
+    if not near.max - near.min >= FLAT_PROFIT_WIDTH * best:
+        return None
+    return Notice(
+        level="info",
+        code="flat_profit",
+        message=f"Profit is almost flat here: any price from "
+        f"{units.money_range(near.min, near.max)} earns within "
+        f"{text.percent(NEAR_OPTIMAL_SHARE)} of the best, so the exact price matters little.",
+    )
 
 
 def _override(requested: float | None, baseline: float | None) -> float | None:

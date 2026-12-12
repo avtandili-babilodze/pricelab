@@ -10,31 +10,49 @@ The same objective and guardrails as `best_price`, built for speed:
   point estimate gets a second, 10x finer parabola (`_polish`);
 - problems mark a row (warning codes) instead of failing the table.
 
+Unit cost. A product keeps the cost from its data (`context.latest_inputs`). With
+`default_cost_share` = s, a product without one is given c = s × its list price (its latest
+`original_price` before the window) and its row says `cost_assumed`; a table notice
+(`cost_assumed`) counts those rows. On list-price data such as the real sample, where every list
+price is 1 and prices are shares of it, s is directly the cost as a share of the list price.
+
 Row warning codes:
 
-- `no_cost`: no unit cost in the data, so no recommendation;
+- `no_cost`: no unit cost in the data (and no `default_cost_share`), so no recommendation;
 - `no_feasible_price`: the cost floor is above the highest allowed price;
 - `no_history_before_start`: no data before the window starts (current price = first price);
 - `not_in_model`: the fitted model cannot predict this product (e.g. too little data to fit);
 - `no_interior_optimum`: elasticity ≥ −1, profit rises with price up to the guardrail;
+- `near_unit_elastic`: −1.75 < elasticity < −1, so the best price is very sensitive to errors in
+  the elasticity (`best_price.NEAR_UNIT_ELASTICITY`);
 - `at_guardrail`: the recommendation is at a guardrail bound;
 - `extrapolation`: the recommendation is outside the prices seen in the data;
 - `current_loss`: today's price is below cost (profit change measured against the loss);
+- `zero_current_profit`: today's price equals the unit cost, so today's profit is zero and the
+  profit change has no percentage (`profit_change_pct` is null);
 - `baseline_stock_zero`: no stock was left after the last observed day, so no stock cap was
   applied.
 """
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 import numpy as np
 
+from pricelab import text
 from pricelab.errors import InvalidInput, NotFound
 from pricelab.models.demand import DemandModel
 from pricelab.models.forward import DriversFit
-from pricelab.optimize.best_price import at_bound, grid_argmax, guardrail_bounds
+from pricelab.optimize.best_price import (
+    NEAR_UNIT_ELASTICITY,
+    at_bound,
+    grid_argmax,
+    guardrail_bounds,
+    near_unit_elastic,
+)
 from pricelab.optimize.context import (
     Scenario,
     Window,
@@ -74,6 +92,7 @@ class _Candidate:
     lo: float
     hi: float
     codes: list[str] = field(default_factory=list)
+    cost_assumed: bool = False
     best: float | None = None
     range_lo: float | None = None
     range_hi: float | None = None
@@ -97,33 +116,57 @@ def run_best_price_table(
         key=lambda pid: (facts[pid].category, pid),
     )
     if not product_ids:
-        raise NotFound(f"Category {request.category!r} has no products in dataset {dataset.id!r}.")
+        raise NotFound(
+            f"Category {request.category!r} has no products in the dataset {dataset.name!r}."
+        )
     observed = observed_price_ranges(history)
     latest = latest_inputs(history, window.start)
-    first_price = history.groupby("product_id")["price"].first()
+    first = history.groupby("product_id")[["price", "original_price"]].first()
+    share = request.default_cost_share
 
     rows: dict[str, BestPriceRow] = {}
     candidates: dict[str, _Candidate] = {}
+    assumed: set[str] = set()  # products whose cost comes from default_cost_share
     for pid in product_ids:  # one iteration per product: building small objects
         info = facts[pid]
         if pid not in latest.index:
+            cost = info.unit_cost
+            if cost is None and share is not None:
+                cost = share * float(first.at[pid, "original_price"])
+                assumed.add(pid)
             rows[pid] = _row_without_price(
-                info, float(first_price[pid]), info.unit_cost, ["no_history_before_start"]
+                info,
+                float(first.at[pid, "price"]),
+                cost,
+                ["no_history_before_start"],
+                cost_assumed=pid in assumed,
             )
             continue
         scenario, baseline_notes = baseline_scenario(pid, latest.loc[pid], window)
         codes = [note.code for note in baseline_notes]
+        if scenario.unit_cost is None and share is not None:
+            scenario = dataclasses.replace(scenario, unit_cost=share * scenario.original_price)
+            assumed.add(pid)
         if scenario.unit_cost is None:
             rows[pid] = _row_without_price(info, scenario.price, None, [*codes, "no_cost"])
             continue
         bounds = guardrail_bounds(scenario.price, scenario.unit_cost, request.guardrails)
         if not bounds.feasible:
             rows[pid] = _row_without_price(
-                info, scenario.price, scenario.unit_cost, [*codes, "no_feasible_price"]
+                info,
+                scenario.price,
+                scenario.unit_cost,
+                [*codes, "no_feasible_price"],
+                cost_assumed=pid in assumed,
             )
             continue
         candidates[pid] = _Candidate(
-            scenario, scenario.unit_cost, float(bounds.lo), float(bounds.hi), codes
+            scenario,
+            scenario.unit_cost,
+            float(bounds.lo),
+            float(bounds.hi),
+            codes,
+            cost_assumed=pid in assumed,
         )
 
     params = model.draw_params(request.n_draws, seeded_rng(dataset.id, model_id, "table"))
@@ -141,6 +184,7 @@ def run_best_price_table(
             category=info.category,
             current_price=cand.scenario.price,
             unit_cost=cand.cost,
+            cost_assumed=cand.cost_assumed,
             recommended_price=cand.best,
             range_lo=cand.range_lo,
             range_hi=cand.range_hi,
@@ -152,6 +196,8 @@ def run_best_price_table(
         )
 
     ordered = [rows[pid] for pid in product_ids]
+    if assumed and share is not None:
+        notices.append(_cost_assumed_notice(len(assumed), len(ordered), share))
     notices += _table_notices(ordered)
     return BestPriceTable(
         model_id=model_id,
@@ -215,9 +261,12 @@ def _optimise_chunk(
     for i, cand in enumerate(chunk):
         cand.best = float(best[i])
         cand.range_lo, cand.range_hi = float(range_lo[i]), float(range_hi[i])
+        # NaN where today's profit is zero: a percentage of zero has no meaning.
         cand.profit_change_pct = float(change[i]) if np.isfinite(change[i]) else None
-        if profit_pt[i, n] <= 0:
+        if profit_pt[i, n] < 0:
             cand.codes.append("current_loss")
+        elif profit_pt[i, n] == 0:
+            cand.codes.append("zero_current_profit")
 
 
 def _polish(
@@ -253,16 +302,24 @@ def _add_judgement_codes(
     if low or high:
         cand.codes.append("at_guardrail")
     try:
-        if own_elasticity(model, cand.scenario.product_id) >= -1.0:
-            cand.codes.append("no_interior_optimum")
+        elasticity = own_elasticity(model, cand.scenario.product_id)
     except InvalidInput:
-        pass  # predictions worked, so this only means the model reports no elasticity
+        elasticity = None  # predictions worked, so this only means the model reports none
+    if elasticity is not None and elasticity >= -1.0:
+        cand.codes.append("no_interior_optimum")
+    elif elasticity is not None and near_unit_elastic(elasticity):
+        cand.codes.append("near_unit_elastic")
     if cand.best < observed_min * (1 - 1e-9) or cand.best > observed_max * (1 + 1e-9):
         cand.codes.append("extrapolation")
 
 
 def _row_without_price(
-    info: ProductInfo, current_price: float, unit_cost: float | None, codes: list[str]
+    info: ProductInfo,
+    current_price: float,
+    unit_cost: float | None,
+    codes: list[str],
+    *,
+    cost_assumed: bool = False,
 ) -> BestPriceRow:
     return BestPriceRow(
         product_id=info.product_id,
@@ -270,6 +327,7 @@ def _row_without_price(
         category=info.category,
         current_price=current_price,
         unit_cost=unit_cost,
+        cost_assumed=cost_assumed,
         recommended_price=None,
         range_lo=None,
         range_hi=None,
@@ -280,29 +338,66 @@ def _row_without_price(
 
 
 _CODE_SUMMARIES: dict[str, str] = {
-    "no_cost": "have no unit cost, so no recommendation",
-    "no_feasible_price": "have a cost floor above the highest allowed price",
-    "no_history_before_start": "have no data before the start date",
-    "not_in_model": "were not part of the fitted model",
-    "no_interior_optimum": "have an elasticity of -1 or above (no profit peak)",
-    "at_guardrail": "are recommended at a guardrail bound",
-    "extrapolation": "are recommended outside their observed price range",
-    "current_loss": "are sold below cost today",
+    "no_cost": "{has} no unit cost, so no recommendation",
+    "no_feasible_price": "{has} a cost floor above the highest allowed price",
+    "no_history_before_start": "{has} no data before the start date",
+    "not_in_model": "{was} not part of the fitted model",
+    "no_interior_optimum": "{has} an elasticity of -1 or above (no profit peak)",
+    "near_unit_elastic": f"{{has}} an elasticity between {text.number(NEAR_UNIT_ELASTICITY)} "
+    "and -1, where the best price is very sensitive to errors in the elasticity",
+    "at_guardrail": "{is} recommended at a guardrail bound",
+    "extrapolation": "{is} recommended outside {its} observed price range",
+    "current_loss": "{is} sold below cost today",
+    "zero_current_profit": "{is} sold at {its} unit cost today (zero profit), so the profit "
+    "change is given only as an amount",
+    "baseline_stock_zero": "had no stock left before the start, so no stock cap was applied",
 }
+"""Table notices per row code: "{has}" etc. agree with the count ("1 of 30 products has")."""
+
+_INFO_CODES = {"at_guardrail", "current_loss", "zero_current_profit", "baseline_stock_zero"}
+
+_VERBS = {
+    "has": ("has", "have"),
+    "is": ("is", "are"),
+    "was": ("was", "were"),
+    "its": ("its", "their"),
+}
+
+
+def _agree(template: str, n: int) -> str:
+    """Fill the verb slots of a summary for a count of `n` products."""
+    return template.format(**{slot: forms[0 if n == 1 else 1] for slot, forms in _VERBS.items()})
 
 
 def _table_notices(rows: Sequence[BestPriceRow]) -> list[Notice]:
     """One notice per warning code that occurs, with its count."""
     notices: list[Notice] = []
     for code, summary in _CODE_SUMMARIES.items():
-        count = sum(code in row.warning_codes for row in rows)
-        if count:
-            level = "info" if code in ("at_guardrail", "current_loss") else "warning"
+        n = sum(code in row.warning_codes for row in rows)
+        if n:
             notices.append(
                 Notice(
-                    level=level,
+                    level="info" if code in _INFO_CODES else "warning",
                     code=code,
-                    message=f"{count} of {len(rows)} products {summary}.",
+                    message=f"{text.of_total(n, len(rows), 'product')} {_agree(summary, n)}.",
                 )
             )
     return notices
+
+
+def _cost_assumed_notice(n: int, total: int, share: float) -> Notice:
+    """How many rows use the assumed cost share × list price."""
+    pct = f"{text.number(100.0 * share)}%"
+    if n == total:
+        message = (
+            f"The data has no unit costs, so each product's unit cost is assumed to be {pct} of "
+            "its list price."
+        )
+    else:
+        message = (
+            f"{text.of_total(n, total, 'product')} "
+            + _agree("{has} no unit cost in the data, so {its} unit cost is assumed to be ", n)
+            + f"{pct} of "
+            + _agree("{its} list price.", n)
+        )
+    return Notice(level="info", code="cost_assumed", message=message)

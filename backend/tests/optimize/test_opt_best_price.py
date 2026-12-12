@@ -9,7 +9,13 @@ import pytest
 
 from pricelab.errors import InvalidInput
 from pricelab.optimize import best_price, what_if
-from pricelab.optimize.best_price import closed_form_price, grid_argmax
+from pricelab.optimize.best_price import (
+    FLAT_PROFIT_WIDTH,
+    NEAR_UNIT_ELASTICITY,
+    closed_form_price,
+    grid_argmax,
+    near_unit_elastic,
+)
 from pricelab.schema import (
     BestPriceRequest,
     BestPriceResult,
@@ -167,6 +173,78 @@ def test_cost_is_required() -> None:
         best_price(data, fit, BestPriceRequest(product_id=PID))
     result = best_price(data, fit, BestPriceRequest(product_id=PID, unit_cost=100.0))
     assert result.unit_cost == 100.0
+
+
+def test_entered_cost_without_a_data_cost_is_noted_as_in_the_what_if() -> None:
+    """The same `cost_from_request` notice as the what-if, only when the data has no cost."""
+    data = dataclasses.replace(make_dataset(with_cost=False), currency="GEL")
+    fit = make_fit(model_for(data))
+    result = best_price(data, fit, BestPriceRequest(product_id=PID, unit_cost=100.0))
+    notice = next(n for n in result.notices if n.code == "cost_from_request")
+    assert notice.level == "info"
+    assert notice.message == (
+        "The data has no unit cost for this product, so the entered cost, ₾100.00, is used for "
+        "today's profit too."
+    )
+    what = what_if(data, fit, WhatIfRequest(product_id=PID, unit_cost=100.0))
+    assert "cost_from_request" in {n.code for n in what.notices}
+
+    with_data_cost = make_dataset()  # an entered cost then simply replaces the data's
+    other = best_price(
+        with_data_cost,
+        make_fit(model_for(with_data_cost)),
+        BestPriceRequest(product_id=PID, unit_cost=100.0),
+    )
+    assert "cost_from_request" not in notice_codes(other)
+
+
+# --------------------------------------------------------------------------- flat profit
+
+
+def test_flat_profit_near_unit_elasticity(uncapped: Dataset) -> None:
+    """ε = −1.5: the 1% band is about ±16% wide, so profit is flat and the elasticity fragile."""
+    p0 = current_price(uncapped)
+    cost = p0 * (1 - 1.5) / -1.5  # p* = p0
+    data = dataclasses.replace(uncapped, currency="GEL")
+    result = optimise(data, -1.5, cost)
+    near = result.near_optimal_range
+    width = (near.max - near.min) / result.recommended_price
+    assert width == pytest.approx(2 * np.sqrt(0.02 / 0.75), rel=0.05)  # 2·√(0.02/(ε(1+ε)))
+    flat = next(n for n in result.notices if n.code == "flat_profit")
+    assert flat.level == "info"
+    assert flat.message == (
+        f"Profit is almost flat here: any price from ₾{near.min:,.2f} to ₾{near.max:,.2f} earns "
+        "within 1% of the best, so the exact price matters little."
+    )
+    fragile = next(n for n in result.notices if n.code == "near_unit_elastic")
+    assert fragile.level == "warning"
+    assert "The elasticity, -1.50, is close to -1" in fragile.message
+    assert "moves that price by about 13%" in fragile.message  # 0.1 / (1.5 · 0.5)
+
+
+def test_steep_profit_has_no_flatness_notice(uncapped: Dataset) -> None:
+    """ε = −4: the 1% band is about ±4%, under the 20% width that counts as flat."""
+    p0 = current_price(uncapped)
+    result = optimise(uncapped, -4.0, p0 * 3 / 4)  # p* = p0
+    near = result.near_optimal_range
+    assert (near.max - near.min) / result.recommended_price < FLAT_PROFIT_WIDTH
+    assert not {"flat_profit", "near_unit_elastic"} & notice_codes(result)
+
+
+def test_elasticity_just_below_minus_one_may_lose_its_peak(uncapped: Dataset) -> None:
+    result = optimise(uncapped, -1.05, 0.04 * current_price(uncapped))
+    message = next(n.message for n in result.notices if n.code == "near_unit_elastic")
+    assert "could remove the profit peak altogether" in message
+
+
+def test_near_unit_elastic_band() -> None:
+    assert near_unit_elastic(-1.2)
+    assert near_unit_elastic(-1.74)
+    assert not near_unit_elastic(-1.75)
+    assert not near_unit_elastic(-2.0)
+    assert not near_unit_elastic(-1.0)  # no peak at all: `no_interior_optimum` instead
+    assert not near_unit_elastic(-0.5)
+    assert NEAR_UNIT_ELASTICITY == -1.75
 
 
 # --------------------------------------------------------------------------- the stock cap
