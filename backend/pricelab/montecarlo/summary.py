@@ -37,6 +37,7 @@ from pricelab.schema import (
     ValidationCheck,
     ValidationScenario,
 )
+from pricelab.text import count, percent
 
 UNBIASED_REL_BIAS = 0.05
 COVERAGE_BAND = (0.90, 0.98)
@@ -221,22 +222,23 @@ def checks(verdicts: list[Verdict]) -> list[ValidationCheck]:
         s = v.summary
         if s.passed is None:
             continue
-        cov = "n/a" if s.mean_coverage_95 is None else f"{s.mean_coverage_95:.0%}"
+        cov = "n/a" if s.mean_coverage_95 is None else percent(s.mean_coverage_95)
+        bias = percent(s.mean_abs_relative_bias, 1)
+        markets = count(s.n_runs, "market")
         if s.expected_unbiased:
             name = f"{s.model_id} unbiased under {s.scenario}"
             detail = (
-                f"Mean |relative bias| {s.mean_abs_relative_bias:.1%} (limit "
-                f"{v.bias_limit:.1%}); coverage {cov} (target {v.coverage_band[0]:.0%}-"
-                f"{v.coverage_band[1]:.0%}); {s.n_runs} markets."
+                f"Mean |relative bias| {bias} (limit {percent(v.bias_limit, 1)}); coverage "
+                f"{cov} (target {percent(v.coverage_band[0])} to {percent(v.coverage_band[1])}); "
+                f"{markets}."
             )
         else:
             name = f"{s.model_id} visibly biased under {s.scenario}"
             detail = (
-                f"Mean |relative bias| {s.mean_abs_relative_bias:.1%} (visible from "
-                f"{VISIBLE_REL_BIAS:.0%}); coverage {cov} (visible at or below "
-                f"{VISIBLE_COVERAGE:.0%}); {s.n_runs} markets."
+                f"Mean |relative bias| {bias} (visible from {percent(VISIBLE_REL_BIAS)}); "
+                f"coverage {cov} (visible at or below {percent(VISIBLE_COVERAGE)}); {markets}."
             )
         if s.n_failed:
-            detail += f" {s.n_failed} fit(s) failed."
+            detail += f" {count(s.n_failed, 'fit')} failed."
         out.append(ValidationCheck(name=name, passed=bool(s.passed), detail=detail))
     return out

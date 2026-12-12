@@ -342,6 +342,111 @@ depends on the data: on the default 200-product market the categories are well m
 differ a lot (τ ≈ 0.56), so the pull is 1-3%; on the 60-product markets of the Monte Carlo
 (about 10 products per category) it is 5-50%.
 
+#### 3.8 Error bars on demand levels: the product effect's own noise
+
+What-if and Best price show "next week this product sells 31 units (26 to 37)". That interval
+comes from the parametric bootstrap: draw the parameters from N(estimate, covariance), predict
+`Σ_t exp(α_i + x_t'β)` for each draw, take the 2.5% and 97.5% points. So the covariance must
+describe two kinds of error honestly: the **shared** coefficients β (season, events, prices,
+competitors), common to all products, and the product's **own level** α_i.
+
+**Gap 1 (fixed earlier): the sandwich cannot see α_i's own noise.** At the estimate, the
+first-order condition makes the sum of product i's scores exactly zero (that is how α̂_i is
+chosen). The cluster sandwich is built from those per-product score sums, so for α_i it sees
+nothing but the part passed on from β. The fix was to measure the noise of that sum from the
+product's own days:
+
+```
+Var(α̂_i) ≈ HAC_i / D_i²
+HAC_i = γ_0 + 2 Σ_{l=1..L} (1 − l/(L+1)) γ_l     (Newey-West, Bartlett weights, L = 14 days)
+γ_l   = Σ_t s_t s_{t−l}  over product i's days,   s_t = ∂ℓ_t/∂η_t,   D_i = Σ_t −∂²ℓ_t/∂η_t²
+```
+
+The lag terms are there because the demand shock u persists (φ = 0.6), so neighbouring days'
+scores are correlated. Level coverage went from 63% to 90% on the default market.
+
+**Gap 2 (this fix): the HAC estimate is itself a little too small and noisy.** 90% was still
+short of 95%, so each miss was split in two, using the simulator's truth: the error caused by the
+shared coefficients (re-fit α_i with every shared coefficient at its true value; the rest is the
+shared part) and the product's own error. Over 20 default markets (4,000 product windows, M4):
+
+| Part of the error | Realised error / claimed sd | Verdict |
+|---|---|---|
+| shared coefficients | sd 0.99 across products; per market, sd 0.91 across 20 markets | honest |
+| own level, plain HAC | sd 1.065 | about 13% too little variance |
+| own level, simulator's demand *before* the stock cap | sd 1.056 | stockouts are not the main cause |
+| own level, the exact variance from the true shock process | sd 1.019 | so the HAC estimate is the cause |
+
+Seed 42, the market in the test, was simply the worst of the 20 (after the fix, tied worst): its
+shared coefficients were off by about one standard error in the same direction for every product
+(that costs about 3 points of coverage on one market; averaged over markets it cancels). The
+average over markets was 93.8%.
+
+Things that looked like suspects and were ruled out with numbers:
+
+- **The NB size θ held fixed in the draws.** Its effect on α_i (through the censored days) is
+  about a millionth of α_i's own variance: θ and the mean parameters are nearly orthogonal.
+- **Too short a bandwidth.** The scores are only weakly autocorrelated (lag-1 correlation 0.03:
+  the NB noise dwarfs the shock day to day), so the long-run variance is only about 9% above the
+  one-day variance and 14 lags capture almost all of it. Longer windows made things *worse*
+  (30, 60, 120 lags: z sd 1.09, 1.15, 1.27), and the Andrews data-driven bandwidth picks about
+  1.4 lags (z sd 1.07).
+
+**Why the HAC comes out small.** Two finite-sample effects, both standard:
+
+1. *Demeaning.* The scores used are residuals that sum to exactly zero. Each estimated
+   autocovariance is then too small by about Ω/n (Ω the long-run variance, n the days), and a
+   Bartlett window of width M = L + 1 adds up about M of them: a relative bias of about −M/n
+   (−2% for M = 15, n = 730). This is also why longer windows shrink it further.
+2. *Noise.* The HAC is an estimate with relative variance about (4/3)·M/n (2.7% here). Dividing
+   an error by a noisy standard error gives a ratio with fatter tails than a normal, like a t
+   distribution instead of a z.
+
+**The fix: fixed-b critical values** (Kiefer and Vogelsang 2005). Treat b = M/n as a fixed share
+of the sample, and the t ratio has a known limit whose 97.5% point, for the Bartlett kernel, is
+
+```
+c(b) = 1.96 + 2.9694 b + 0.4160 b² − 0.5324 b³
+```
+
+For b = 15/730 = 0.021, c = 2.021 instead of 1.96. The bootstrap draws from a normal, so the
+correction goes into the variance: `Var(α̂_i) = (c(b)/1.96)² · HAC_i / D_i²`, a factor of 1.063
+(standard error +3.1%). It is not a tuning knob: it follows from M and n, grows for short
+histories (1.13 for one year, 1.52 for 100 days) and vanishes for long ones. A direct simulation
+of the mean of 730 white-noise values gives 2.010 for this c, so the formula is, if anything, a
+touch cautious.
+
+Results:
+
+| Check | Plain HAC | With fixed-b |
+|---|---|---|
+| synthetic NB + AR(1) shock, 1 year, 6,000 product effects | 93.8% (z sd 1.046) | 95.2% (0.984) |
+| simulator's pre-cap demand, own level only, 4,000 products | 93.7% (1.056) | 94.5% (1.024); exact variance: 94.6% |
+| default market seed 42, M4 7-day level (the test) | 90.0% | 92.0% |
+| 20 default markets, M4 7-day level | 93.8% (z sd 1.025) | 94.4% (z sd 1.002) |
+| 20 default markets, M2 7-day level | 88.4% | 89.3% |
+
+The intervals got about 2% wider. M2 stays below 95% for a different reason: its price effect is
+biased by the price endogeneity of the default market, which is what M4 is for. Elasticities,
+price-change effects and the Monte Carlo are untouched: the correction only touches α_i's own
+variance, and changes of a product's demand cancel α_i out.
+
+What is left, honestly:
+
+- **One market is not many.** All products of a market share the same coefficient errors, so one
+  market's level coverage swings: 92% to 97% across the 20 markets with the fix.
+- **The 300-draw percentile interval** is about half a point too narrow (numpy's default
+  quantile pulls the 2.5% and 97.5% points inward); normal intervals from the same covariance
+  cover 95.2% over the 20 markets.
+- **Stockouts add a small level bias** (the estimate is about 0.2% low): stock runs out after
+  strong demand and the shock persists, so sold-out days are not quite random (the same reason
+  the low-stock flag picks up a small spurious effect, section 4.3).
+
+Game-dev analogy: you estimate a slot's RTP from one long correlated session and its error bar
+from the same session's residuals. The residuals are already centred on your estimate, so they
+understate the spread a little, and the error bar itself is noisy. Fixed-b is the correction
+table that says "with this much smoothing on this much data, use 2.02, not 1.96".
+
 ---
 
 ### 4. Monte Carlo validation (`montecarlo/`)

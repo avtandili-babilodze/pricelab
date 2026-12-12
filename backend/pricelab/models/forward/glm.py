@@ -35,6 +35,7 @@ from pricelab.models.forward.engine import (
 from pricelab.models.forward.fitted import GlmDemandModel
 from pricelab.models.forward.terms import is_shown, make_estimate
 from pricelab.schema import Dataset, Estimate, ModelId, Notice, SimulationTruth
+from pricelab.text import count, verb
 
 
 @dataclass
@@ -74,12 +75,13 @@ def prepare_training(dataset: Dataset) -> TrainingData:
     )
     valid &= history["units_sold"] >= 0
     if (~valid).any():
+        n_bad = int((~valid).sum())
         notices.append(
             Notice(
                 level="warning",
                 code="rows_dropped",
-                message=f"{int((~valid).sum())} rows with a missing or invalid price or sales "
-                "were left out.",
+                message=f"{count(n_bad, 'row')} with a missing or invalid price or sales "
+                f"{verb(n_bad, 'was')} left out.",
             )
         )
     history = history.loc[valid].reset_index(drop=True)
@@ -90,12 +92,13 @@ def prepare_training(dataset: Dataset) -> TrainingData:
     keep = history["product_id"].isin(set(informative))
     dropped = history.loc[~keep, "product_id"].nunique()
     if dropped:
+        its, they_are = ("its", "it is") if dropped == 1 else ("their", "they are")
         notices.append(
             Notice(
                 level="warning",
                 code="products_without_sales",
-                message=f"{dropped} product(s) never sold on a day with stock left, so their "
-                "demand cannot be estimated; they are left out of the models.",
+                message=f"{count(dropped, 'product')} never sold on a day with stock left, so "
+                f"{its} demand cannot be estimated; {they_are} left out of the models.",
             )
         )
     history = history.loc[keep].reset_index(drop=True)
@@ -218,7 +221,9 @@ def fit_glm(
         on_iteration=on_iteration,
     )
     if not fit.converged:
-        raise RuntimeError(f"{model_id} did not converge after {fit.n_iter} iterations.")
+        raise RuntimeError(
+            f"{model_id} did not converge after {count(fit.n_iter, 'Newton iteration')}."
+        )
     blocks = information_blocks(problem, fit.terms)
     cov = sandwich(inverse_information(blocks), cluster_scores(problem, fit.terms))
     cov = add_own_effect_variance(cov, own_effect_variance(problem, fit.terms, data.time_key))

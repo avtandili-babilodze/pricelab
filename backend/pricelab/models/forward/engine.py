@@ -35,8 +35,19 @@ One gap of that estimator: each product effect α_i is its own cluster, and the 
 condition makes its score sum exactly zero at the estimate, so the sandwich sees no sampling
 noise in α_i at all (only the part passed on from β). `own_effect_variance` fills that gap
 with a within-product Newey-West (Bartlett) estimate of the score-sum variance, added as
-diag(HAC_i / D_i²) to the α-block. Without it, intervals on demand *levels* covered the truth
-for only about 60% of products instead of 95%; elasticities and changes were never affected.
+diag(f_i · HAC_i / D_i²) to the α-block. Without it, intervals on demand *levels* covered the
+truth for only about 60% of products instead of 95%; elasticities and changes were never
+affected.
+
+f_i is a fixed-b correction (Kiefer & Vogelsang 2005, `fixed_b_factor`). The HAC is computed
+from residual scores that sum to zero, which biases it down by about the share of the data
+inside one kernel window, and it is an estimate itself, which fattens the tails of
+(α̂ - α) / se. On the default market (730 days, bandwidth 15) f = 1.063. Measured over 20
+simulated markets on the simulator's uncensored demand with the shared terms at their true
+values: realised error / se had sd 1.056 (93.7% coverage) with the plain HAC, 1.024 (94.5%)
+with f, and 1.019 (94.6%) with the exact variance computed from the true shock process. A
+longer or data-driven bandwidth does not help here: the scores are only weakly autocorrelated
+(lag-1 correlation about 0.03), so extra lags add mostly demeaning bias.
 """
 
 from __future__ import annotations
@@ -257,6 +268,30 @@ def sandwich(inverse_info: np.ndarray, scores: np.ndarray) -> np.ndarray:
 OWN_EFFECT_MAX_LAG = 14
 """Bartlett lags for the within-product score autocorrelation (two weeks of daily data)."""
 
+Z_975 = 1.959963984540054
+"""The normal 97.5% quantile: the critical value of a 95% interval."""
+
+KV_BARTLETT = (Z_975, 2.9694, 0.4160, -0.5324)
+"""Kiefer & Vogelsang (2005): the fixed-b 97.5% critical value of a t statistic whose variance
+is a Bartlett HAC estimate with bandwidth b = M / n, approximated by the cubic
+c(b) = 1.96 + 2.9694 b + 0.4160 b² - 0.5324 b³ (c(0) is the normal quantile)."""
+
+
+def fixed_b_factor(bandwidth: np.ndarray, n_rows: np.ndarray) -> np.ndarray:
+    """(c(b) / 1.96)², b = bandwidth / n_rows: the factor that turns a Bartlett HAC variance
+    into one whose normal 95% interval has the fixed-b width c(b) · se.
+
+    Why it is needed: the HAC is computed from residual scores that sum to exactly zero, which
+    makes it too small by about b (the share of the data inside one kernel window), and it is
+    itself an estimate, whose noise makes the t ratio heavier-tailed than a normal. Fixed-b
+    asymptotics (b held fixed as n grows) price in both. For 730 daily rows and M = 15 the factor
+    is 1.063 (a direct simulation of a mean of 730 white-noise values gives 1.052).
+    """
+    b = np.clip(np.asarray(bandwidth, dtype=float) / np.maximum(n_rows, 1), 0.0, 1.0)
+    a0, a1, a2, a3 = KV_BARTLETT
+    critical = a0 + a1 * b + a2 * b**2 + a3 * b**3
+    return (critical / Z_975) ** 2
+
 
 def own_effect_variance(
     problem: FEProblem,
@@ -265,28 +300,29 @@ def own_effect_variance(
     *,
     max_lag: int = OWN_EFFECT_MAX_LAG,
 ) -> np.ndarray:
-    """Var(α̂_i) from product i's own data: HAC_i / D_i², shape (G,).
+    """Var(α̂_i) from product i's own data: f_i · HAC_i / D_i², shape (G,).
 
     HAC_i = γ_0 + 2 Σ_{l=1..L} (1 - l/(L+1)) γ_l, with γ_l the lag-l autocovariance of the
     per-row α-scores ∂l_t/∂η_t of product i, rows taken in `time` order. Bartlett weights keep
-    it non-negative; L is capped at the product's row count minus one.
+    it non-negative; L is capped at the product's row count minus one. f_i is the fixed-b
+    factor (`fixed_b_factor`) for bandwidth L + 1 and the product's row count.
     """
     order = np.lexsort((time, problem.codes))
     codes = problem.codes[order]
     score = terms.d_eta[order]
     g = problem.n_groups
     counts = np.bincount(codes, minlength=g)
+    lag_cap = np.maximum(np.minimum(max_lag, counts - 1), 0)
     hac = np.bincount(codes, weights=score * score, minlength=g)
     for lag in range(1, max_lag + 1):
         same = codes[lag:] == codes[:-lag]
         products = np.where(same, score[lag:] * score[:-lag], 0.0)
         gamma = np.bincount(codes[lag:], weights=products, minlength=g)
-        lag_cap = np.maximum(np.minimum(max_lag, counts - 1), 0)
         weight = np.where(lag <= lag_cap, 1.0 - lag / (lag_cap + 1.0), 0.0)
         hac += 2.0 * weight * gamma
     info = np.asarray(problem.P @ -terms.d_eta2)
     with np.errstate(divide="ignore", invalid="ignore"):
-        out = np.maximum(hac, 0.0) / info**2
+        out = fixed_b_factor(lag_cap + 1.0, counts) * np.maximum(hac, 0.0) / info**2
     return np.where(np.isfinite(out), out, 0.0)
 
 

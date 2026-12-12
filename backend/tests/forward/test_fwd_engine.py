@@ -5,13 +5,17 @@ from __future__ import annotations
 import numpy as np
 import pytest
 from joblib import Parallel, delayed
+from scipy.signal import lfilter
 
 from pricelab.models.forward.engine import (
     FEProblem,
+    add_own_effect_variance,
     cluster_scores,
     fit_nb_fe,
+    fixed_b_factor,
     information_blocks,
     inverse_information,
+    own_effect_variance,
     sandwich,
 )
 
@@ -95,3 +99,65 @@ def test_intervals_cover_95_percent(censor: bool) -> None:
     assert np.all(
         np.abs(beta.mean(axis=0) - BETA) < 3 * beta.std(axis=0) / np.sqrt(len(beta)) + 0.01
     )
+
+
+# --------------------------------------------------------------------------- product effects
+
+
+def test_fixed_b_factor() -> None:
+    """(c(b) / 1.96)² with Kiefer-Vogelsang's Bartlett cubic; 1 at b = 0, growing with b."""
+    assert fixed_b_factor(np.array([0.0]), np.array([730]))[0] == pytest.approx(1.0, abs=1e-9)
+    assert fixed_b_factor(np.array([15.0]), np.array([730]))[0] == pytest.approx(1.0634, abs=1e-4)
+    z = 1.959963984540054
+    c = z + 0.29694 + 0.00416 - 0.0005324  # b = 0.1
+    assert fixed_b_factor(np.array([20.0]), np.array([200]))[0] == pytest.approx((c / z) ** 2)
+    factors = fixed_b_factor(np.full(4, 15.0), np.array([1000, 365, 100, 15]))
+    assert np.all(np.diff(factors) > 0)
+
+
+def ar1_synthetic(
+    seed: int, *, groups: int = 40, days: int = 365, phi: float = 0.6, sd: float = 0.15
+) -> tuple[FEProblem, np.ndarray, np.ndarray]:
+    """NB2 counts whose log mean carries a persistent AR(1) shock, as in the simulator.
+
+    Returns the problem, the day of each row and the target of each product effect,
+    α_i + log E[exp(u)] (the level averaged over the shock).
+    """
+    rng = np.random.default_rng(seed)
+    n = groups * days
+    codes = np.repeat(np.arange(groups), days)
+    time = np.tile(np.arange(days), groups)
+    X = rng.normal(0.0, 0.15, (n, len(BETA)))
+    alpha = rng.normal(0.3, 0.8, groups)
+    innovations = rng.normal(0.0, sd, (days, groups))
+    innovations[0] /= np.sqrt(1.0 - phi**2)
+    shock = lfilter([1.0], [1.0, -phi], innovations, axis=0).T.ravel()
+    mu = np.exp(alpha[codes] + X @ BETA + shock)
+    demand = rng.poisson(mu * rng.gamma(THETA, 1 / THETA, n)).astype(float)
+    problem = FEProblem(demand, X, codes, groups, np.zeros(n, bool))
+    return problem, time, alpha + sd**2 / (2.0 * (1.0 - phi**2))
+
+
+def _product_effect_z(seed: int) -> np.ndarray:
+    problem, time, target = ar1_synthetic(seed)
+    fit = fit_nb_fe(problem)
+    blocks = information_blocks(problem, fit.terms)
+    cov = sandwich(inverse_information(blocks), cluster_scores(problem, fit.terms))
+    cov = add_own_effect_variance(cov, own_effect_variance(problem, fit.terms, time))
+    g = problem.n_groups
+    return (fit.alpha - target) / np.sqrt(np.diag(cov)[:g])
+
+
+@pytest.mark.slow
+def test_product_effect_intervals_cover_95_percent() -> None:
+    """Over 150 datasets × 40 products (a year each, AR(1) shock φ = 0.6) the product effects'
+    95% intervals cover their target 95%.
+
+    Measured: z sd 0.984, coverage 95.2%. Without the fixed-b factor the Bartlett HAC alone
+    gave z sd 1.046 and coverage 93.8%: too narrow, because it is computed from scores that sum
+    to zero and is itself noisy.
+    """
+    z = np.concatenate(Parallel(n_jobs=-1)(delayed(_product_effect_z)(s) for s in range(150)))
+    assert 0.94 <= np.mean(np.abs(z) <= 1.96) <= 0.97
+    assert 0.95 <= z.std() <= 1.03
+    assert abs(z.mean()) < 0.05

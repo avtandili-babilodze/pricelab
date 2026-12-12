@@ -44,6 +44,7 @@ from pricelab.schema import (
     Notice,
     SimulationTruth,
 )
+from pricelab.text import number, percent
 
 MODEL_INFO: dict[ModelId, tuple[str, str]] = {
     "M0": (
@@ -304,14 +305,15 @@ def _fit_m3(ladder: _Ladder) -> None:
     model = replace(
         model, model_id="M3", params=params, cov=shrunk_covariance(model.cov, index, result)
     )
+    low, high = percent(float(result.factor.min())), percent(float(result.factor.max()))
     ladder.notices.append(
         Notice(
             level="info",
             code="shrinkage",
-            message=f"M3 pulled each category's elasticity toward the average "
-            f"{result.mean:.2f} by {100 * result.factor.min():.0f}-"
-            f"{100 * result.factor.max():.0f}% (between-category sd "
-            f"{np.sqrt(result.tau2):.2f}).",
+            message=f"M3 pulled each category's elasticity toward the average of "
+            f"{number(result.mean, 2)}, by {low if low == high else f'{low} to {high}'} of the "
+            f"way (the spread between categories, as a standard deviation, is "
+            f"{number(float(np.sqrt(result.tau2)), 2)}).",
         )
     )
     ladder.record(
@@ -339,7 +341,8 @@ def _fit_m4(ladder: _Ladder) -> None:
             level="info" if strong else "warning",
             code="first_stage_f" if strong else "weak_instrument",
             message=f"Instrument check (M4): a 10% rise in supplier cost moves our price by "
-            f"{10 * stage1.pass_through:.1f}%, first-stage F = {stage1.f_stat:,.0f} "
+            f"{percent(0.1 * stage1.pass_through, 1)}, first-stage F = "
+            f"{number(stage1.f_stat, 0)} "
             + (
                 "(above 10: a strong instrument)."
                 if strong

@@ -45,6 +45,7 @@ from pricelab.schema import (
     ValidationResult,
     ValidationScenario,
 )
+from pricelab.text import count, number, of_total, percent
 
 SINGLE_RUN_SHARE = 0.15
 """Share of the progress bar for the single-dataset comparison."""
@@ -197,12 +198,15 @@ def _run_markets(
 ) -> list[MarketOutcome]:
     workers = n_jobs or max(1, (os.cpu_count() or 2) - 1)
     workers = min(workers, len(tasks))
-    progress(0.0, f"Simulating and fitting {len(tasks)} markets on {workers} processes")
+    progress(
+        0.0,
+        f"Simulating and fitting {count(len(tasks), 'market')} on {count(workers, 'process')}",
+    )
     if workers == 1:
         outcomes = []
         for done, task in enumerate(tasks, start=1):
             outcomes.append(run_market(task))
-            progress(done / len(tasks), f"Monte Carlo: {done} of {len(tasks)} markets")
+            progress(done / len(tasks), f"Monte Carlo: {of_total(done, len(tasks), 'market')}")
         return outcomes
     results = Parallel(n_jobs=workers, return_as="generator_unordered")(
         delayed(run_market)(task) for task in tasks
@@ -211,7 +215,7 @@ def _run_markets(
     try:
         for done, outcome in enumerate(results, start=1):
             outcomes.append(outcome)
-            progress(done / len(tasks), f"Monte Carlo: {done} of {len(tasks)} markets")
+            progress(done / len(tasks), f"Monte Carlo: {of_total(done, len(tasks), 'market')}")
     finally:
         close = getattr(results, "close", None)
         if close is not None:  # on cancellation: stop the pending markets
@@ -235,17 +239,20 @@ def _describe(v: Verdict | None) -> str:
     if v is None:
         return "not run"
     s = v.summary
-    text = f"off by {s.mean_abs_relative_bias:.0%} on average"
+    text = f"off by {percent(s.mean_abs_relative_bias)} on average"
     if s.mean_coverage_95 is not None:
-        text += f", and its 95% intervals contained the truth {s.mean_coverage_95:.0%} of the time"
+        text += (
+            f", and its 95% intervals contained the truth {percent(s.mean_coverage_95)} of the time"
+        )
     return text
 
 
 def explanation(verdicts: list[Verdict], config: ValidationConfig) -> list[str]:
     """Plain-English paragraphs with the study's own numbers."""
     paragraphs = [
-        f"These are simulated markets: {config.n_markets} per scenario, {config.n_products} "
-        f"products over {config.n_days} days each, with known true elasticities. A good method "
+        f"These are simulated markets: {number(config.n_markets)} per scenario, "
+        f"{count(config.n_products, 'product')} over {count(config.n_days, 'day')} each, with "
+        "known true elasticities. A good method "
         "lands on the truth on average (small bias) and its 95% intervals contain the truth in "
         "about 95% of the markets (coverage). Simulation proves the method, not facts about any "
         "real market."
@@ -318,8 +325,13 @@ def _notices(
             Notice(
                 level="warning",
                 code="markets_failed",
-                message=f"{len(broken)} simulated market(s) could not be fitted at all; they are "
-                f"counted as failures (first error: {broken[0].error}).",
+                message=f"{count(len(broken), 'simulated market')} could not be fitted at all; "
+                + (
+                    "it is counted as a failure"
+                    if len(broken) == 1
+                    else "they are counted as failures"
+                )
+                + f" (first error: {broken[0].error}).",
             )
         )
     judged = {(v.summary.scenario, v.summary.model_id) for v in verdicts}
@@ -349,8 +361,8 @@ def _notices(
             Notice(
                 level="info",
                 code="small_study",
-                message=f"Only {config.n_markets} markets per scenario: bias and coverage are "
-                "rough; the pass bands are widened for Monte Carlo noise.",
+                message=f"Only {count(config.n_markets, 'market')} per scenario: bias and "
+                "coverage are rough; the pass bands are widened for Monte Carlo noise.",
             )
         )
     return notices

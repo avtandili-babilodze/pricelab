@@ -16,6 +16,7 @@ from scipy.special import logsumexp
 from pricelab.errors import InvalidInput
 from pricelab.features.design import FeatureSpec, build_design, product_codes
 from pricelab.schema import ModelId
+from pricelab.text import count, number
 
 
 def draw_normal(mean: np.ndarray, cov: np.ndarray, n: int, rng: np.random.Generator) -> np.ndarray:
@@ -65,7 +66,9 @@ class GlmDemandModel:
     def _split(self, params: np.ndarray | None) -> tuple[np.ndarray, bool]:
         values = self.params if params is None else np.asarray(params, dtype=float)
         if values.shape[-1] != len(self.params):
-            raise InvalidInput(f"Expected {len(self.params)} parameters, got {values.shape[-1]}.")
+            raise InvalidInput(
+                f"Expected {count(len(self.params), 'parameter')}, got {number(values.shape[-1])}."
+            )
         return np.atleast_2d(values), values.ndim == 1
 
     def predict_mean(self, scenario: pd.DataFrame, params: np.ndarray | None = None) -> np.ndarray:

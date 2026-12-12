@@ -88,12 +88,22 @@ def test_baseline_demand_matches_the_truth(baselines: pd.DataFrame) -> None:
 def test_baseline_demand_intervals_cover_the_truth(baselines: pd.DataFrame) -> None:
     """95% intervals on the 7-day baseline demand cover the true expected demand.
 
-    This failed (63%) until the covariance included each product effect's own sampling
-    variance (engine.own_effect_variance); the intervals carry parameter uncertainty only.
+    History: 63% until the covariance included each product effect's own sampling variance
+    (engine.own_effect_variance), 90.0% with the plain Bartlett HAC, 92.0% (184 of 200) with its
+    fixed-b correction. The intervals carry parameter uncertainty only.
+
+    Why not 95% on this one market: all 200 products share the same errors in the season,
+    competitor-price, elasticity and event coefficients. In seed 42 those errors happened to
+    push every window the same way by about one of their standard errors (tied worst of 20
+    markets checked), which costs about 3 points here. Over 20 default markets (seeds 42 and
+    1-19, 4,000 product windows) the same intervals cover 94.4% (per market 92.0%-97.0%), and
+    the matching normal intervals 95.2%; the difference is the 300-draw percentile interval,
+    which numpy's default quantile makes slightly too narrow. The upper bound catches intervals
+    that grow needlessly wide.
     """
     coverage = baselines["covered"].mean()
     print(f"baseline demand interval coverage: {coverage:.1%}")
-    assert coverage >= 0.85
+    assert 0.90 <= coverage <= 0.98
 
 
 def test_one_percent_cut_matches_the_true_elasticity(market) -> None:
