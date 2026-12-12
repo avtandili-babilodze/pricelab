@@ -382,9 +382,9 @@ def _holdout_notice(requested_weeks: int, config: AccuracyConfig) -> list[Notice
             level="info",
             code="holdout_shortened",
             message=(
-                f"The history is too short for a {requested_weeks}-week test window, so the "
-                f"last {config.holdout_weeks} week(s) were used instead. Short test windows "
-                "give noisier accuracy numbers."
+                f"The history is too short for a test window of {requested_weeks} weeks, so the "
+                f"last {config.holdout_weeks} weeks were used instead. Short test windows give "
+                "noisier accuracy numbers."
             ),
         )
     ]

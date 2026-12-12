@@ -518,11 +518,17 @@ def extrapolation_notice(
             f"({observed.min:,.2f} to {observed.max:,.2f}); the model extrapolates there.",
         )
     if support < 5:
+        if support == 0:
+            evidence = "No period in the data had"
+        elif support == 1:
+            evidence = "Only one period in the data had"
+        else:
+            evidence = f"Only {support} periods in the data had"
         return Notice(
-            level="info",
+            level="warning" if support == 0 else "info",
             code="thin_price_support",
-            message=f"Only {support} period(s) in the data had a price within 5% of the {what} "
-            f"{price:,.2f}, so the estimate there rests on little evidence.",
+            message=f"{evidence} a price within 5% of the {what} {price:,.2f}, so the estimate "
+            "there rests on little evidence.",
         )
     return None
 
