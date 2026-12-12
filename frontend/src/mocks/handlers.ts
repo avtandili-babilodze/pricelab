@@ -32,6 +32,8 @@ import { delay, http, HttpResponse, type JsonBodyType } from 'msw'
 
 import type {
   AnalysisState,
+  BestPriceTable,
+  BestPriceTableRequest,
   CompetitorForecastResult,
   ExplainRequest,
   ExplainSettings,
@@ -70,6 +72,37 @@ function error(status: number, code: string, detail: string) {
 }
 
 const notFound = (what: string) => error(404, 'not_found', `${what} not found.`)
+
+/**
+ * The category table as the server builds it: one category (or all), and on data without unit
+ * costs either no recommendation (no cost share) or costs assumed at the share of the list price
+ * (here the current price stands in for the list price).
+ */
+function bestPriceTableFor(body: BestPriceTableRequest, hasCost: boolean): BestPriceTable {
+  const example = bestPriceTableExample as BestPriceTable
+  const share = body.default_cost_share ?? null
+  // The example rows are the simulator's categories; another dataset's category gets them all.
+  const inCategory = example.rows.filter((row) => row.category === body.category)
+  const rows = (inCategory.length > 0 ? inCategory : example.rows)
+    .map((row) => {
+      if (hasCost) return row
+      if (share === null) {
+        return {
+          ...row,
+          unit_cost: null,
+          cost_assumed: false,
+          recommended_price: null,
+          range_lo: null,
+          range_hi: null,
+          change_pct: null,
+          profit_change_pct: null,
+          warning_codes: ['no_cost'],
+        }
+      }
+      return { ...row, unit_cost: Math.round(share * row.current_price * 100) / 100, cost_assumed: true }
+    })
+  return { ...example, rows }
+}
 
 const notReady = (label: string) =>
   error(409, 'analysis_not_ready', `Run ${label} first: there is no result for this dataset yet.`)
@@ -206,12 +239,13 @@ export function createHandlers({ latencyMs = 0, backend = new MockBackend() }: M
       if (!driversReady(found.dataset.id)) return notReady('Drivers')
       return HttpResponse.json(bestPriceExample)
     }),
-    http.post('/api/datasets/:datasetId/best-price/table', async ({ params }) => {
+    http.post('/api/datasets/:datasetId/best-price/table', async ({ params, request }) => {
       await wait()
       const found = datasetOr404(params.datasetId)
       if (found.response) return found.response
       if (!driversReady(found.dataset.id)) return notReady('Drivers')
-      return HttpResponse.json(bestPriceTableExample)
+      const body = (await request.json()) as BestPriceTableRequest
+      return HttpResponse.json(bestPriceTableFor(body, found.dataset.capabilities.has_cost))
     }),
 
     // --- Jobs ----------------------------------------------------------------------------------
@@ -267,7 +301,8 @@ export function createHandlers({ latencyMs = 0, backend = new MockBackend() }: M
     http.post('/api/imports/commit', async ({ request }) => {
       await wait()
       const body = (await request.json()) as ImportRequest
-      return HttpResponse.json(backend.commitImport(body.name), { status: 201 })
+      // The currency defaults to GEL when the request leaves it out; null means unknown.
+      return HttpResponse.json(backend.commitImport(body.name, body.currency === undefined ? 'GEL' : body.currency), { status: 201 })
     }),
     http.get('/api/samples', async () => {
       await wait()

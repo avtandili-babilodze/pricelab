@@ -16,8 +16,20 @@ import { DATASET_PAGES, datasetPath, type DatasetPage } from '@/lib/dataset-cont
 import { formatDateRange, formatInt } from '@/lib/format'
 import { SOURCE_LABELS } from '@/lib/vocabulary'
 
-/** Switch dataset while staying on the same page (Drivers stays Drivers). */
-export function DatasetSwitcher({ current }: { current: DatasetSummary | undefined }) {
+/**
+ * Switch dataset while staying on the same page (Drivers stays Drivers). Outside a dataset (the
+ * Data page) it names the last opened one, which the navigation links lead to, or invites a
+ * choice when there is none.
+ */
+export function DatasetSwitcher({
+  current,
+  open,
+}: {
+  /** The dataset in the URL, or else the last opened one. */
+  current: DatasetSummary | undefined
+  /** `current` is the dataset in the URL (a dataset page is showing). */
+  open: boolean
+}) {
   const datasets = useDatasets()
   const navigate = useNavigate()
   const location = useLocation()
@@ -28,7 +40,14 @@ export function DatasetSwitcher({ current }: { current: DatasetSummary | undefin
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="h-9 max-w-[28rem] gap-2 px-2.5 text-ink" aria-label="Choose dataset">
           <Database className="text-muted-ink" />
-          <span className="truncate font-semibold">{current ? current.name : 'No dataset selected'}</span>
+          {current && open && <span className="truncate font-semibold">{current.name}</span>}
+          {current && !open && (
+            <span className="flex min-w-0 items-baseline gap-1.5">
+              <span className="font-normal text-muted-ink">Last opened</span>
+              <span className="truncate font-semibold">{current.name}</span>
+            </span>
+          )}
+          {!current && <span className="font-normal text-muted-ink">Choose a dataset</span>}
           <ChevronsUpDown className="text-muted-ink" />
         </Button>
       </DropdownMenuTrigger>

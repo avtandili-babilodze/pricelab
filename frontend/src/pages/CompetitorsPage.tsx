@@ -28,7 +28,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useCurrentDataset } from '@/lib/dataset-context'
-import { formatDate, formatInt, formatNumber, formatPct, formatSigned, MISSING } from '@/lib/format'
+import { formatDate, formatInt, formatNumber, formatPct, formatSigned, MISSING, ppTickFormatter } from '@/lib/format'
 import { CLASSIFIER_COLORS } from '@/lib/vocabulary'
 
 const DEFAULTS: Required<CompetitorForecastRequest> = { horizon_weeks: 2, discount_threshold: 0.2, holdout_weeks: 12 }
@@ -197,9 +197,10 @@ function ForecastContent({ result }: { result: CompetitorForecastResult }) {
           points={result.drivers.map((d) => ({ row: d.term, series: 'Estimate', estimate: d.estimate, lo: d.ci_low, hi: d.ci_high }))}
           reference={{ value: 0, label: 'no effect' }}
           format={formatPp}
+          tickFormat={ppTickFormatter}
           labelSeries="Estimate"
           labelWidth={270}
-          axisLabel="Effect on discount depth, percentage points"
+          axisLabel="Effect on discount depth (pp = percentage points)"
         />
       </Section>
 

@@ -49,6 +49,37 @@ const CHIP_VARIANT: Record<NoticeTone, 'secondary' | 'warning' | 'critical'> = {
   error: 'critical',
 }
 
+const MARK_STYLE: Record<NoticeTone, string> = {
+  info: 'bg-secondary text-ink-2',
+  warning: 'bg-warning/18 text-warning-ink',
+  error: 'bg-critical/10 text-critical-ink',
+}
+
+/**
+ * Codes as small icons, the label as hover title and screen-reader text: for codes a table already
+ * names once above its rows, so each row only needs a reminder.
+ */
+export function NoticeMarks({ codes }: { codes: readonly string[] }) {
+  const marks = bySeverity(codes.map((code) => ({ code, ...noticeInfo(code), level: noticeInfo(code).tone })))
+  return (
+    <span className="inline-flex items-center gap-1">
+      {marks.map((mark) => {
+        const Icon = LEVEL_STYLE[mark.level].icon
+        return (
+          <span
+            key={mark.code}
+            title={mark.label}
+            className={cn('inline-flex size-5 items-center justify-center rounded', MARK_STYLE[mark.level])}
+          >
+            <Icon className="size-3" aria-hidden />
+            <span className="sr-only">{mark.label}</span>
+          </span>
+        )
+      })}
+    </span>
+  )
+}
+
 /** Warning codes as short chips (for table rows), most severe first. Unknown codes still show. */
 export function NoticeChips({ codes }: { codes: readonly string[] }) {
   const chips = bySeverity(codes.map((code) => ({ code, ...noticeInfo(code), level: noticeInfo(code).tone })))

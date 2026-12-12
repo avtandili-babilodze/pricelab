@@ -57,6 +57,8 @@ export interface ForestPlotProps {
   truths?: ReadonlyMap<string, number>
   reference?: { value: number; label: string } | null
   format: ValueFormatter
+  /** Axis tick labels from the ticks (e.g. just the decimals they need, or a unit); default `format`. */
+  tickFormat?: (ticks: readonly number[]) => ValueFormatter
   /** Series whose estimate and interval are printed at the right edge of each row. */
   labelSeries?: string
   axisLabel?: string
@@ -115,6 +117,7 @@ export function ForestPlot({
   truths,
   reference,
   format,
+  tickFormat,
   labelSeries,
   axisLabel,
   labelWidth = 180,
@@ -150,6 +153,7 @@ export function ForestPlot({
   ].filter(isFiniteNumber)
   const ticks = niceScale(Math.min(...extent), Math.max(...extent), 6)
   const domain: [number, number] = [ticks[0] ?? 0, ticks.at(-1) ?? 1]
+  const tickLabel = tickFormat ? tickFormat(ticks) : format
 
   // Keep the reference label inside the plot when the line sits near an edge.
   const refShare = reference ? (reference.value - domain[0]) / (domain[1] - domain[0] || 1) : 0.5
@@ -188,7 +192,7 @@ export function ForestPlot({
               dataKey="x"
               domain={domain}
               ticks={ticks}
-              tickFormatter={(v: number) => format(v)}
+              tickFormatter={(v: number) => tickLabel(v)}
               tick={AXIS_TICK}
               axisLine={AXIS_LINE}
               tickLine={false}

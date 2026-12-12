@@ -8,7 +8,7 @@ import { useMemo, useState } from 'react'
 import type { ProductInfo } from '@/api/schema.gen'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { formatGel } from '@/lib/format'
+import { useMoney } from '@/lib/money'
 import { cn, groupBy } from '@/lib/utils'
 
 export function ProductPicker({
@@ -22,6 +22,7 @@ export function ProductPicker({
   onChange: (productId: string) => void
   className?: string
 }) {
+  const money = useMoney()
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const current = products.find((p) => p.product_id === value)
@@ -85,7 +86,7 @@ export function ProductPicker({
                     >
                       <Check className={cn('size-4 shrink-0', product.product_id === value ? 'text-signal' : 'invisible')} />
                       <span className="min-w-0 flex-1 truncate text-ink">{product.name}</span>
-                      <span className="tabular shrink-0 text-xs text-muted-ink">{formatGel(product.mean_price)}</span>
+                      <span className="tabular shrink-0 text-xs text-muted-ink">{money.format(product.mean_price)}</span>
                     </button>
                   </li>
                 ))}

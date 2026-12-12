@@ -32,6 +32,7 @@ import {
   formatPValue,
   formatSeconds,
   formatSignedPctValue,
+  numberTickFormatter,
   MISSING,
 } from '@/lib/format'
 import { isFiniteNumber } from '@/lib/utils'
@@ -349,6 +350,7 @@ function ElasticitySection({
           truths={showTruth ? truths : undefined}
           reference={{ value: -1, label: 'unit elastic (-1)' }}
           format={fmt2}
+          tickFormat={numberTickFormatter}
           labelSeries={labelModel}
           axisLabel="Elasticity ε"
         />
@@ -484,6 +486,7 @@ function CrossPriceBlock({
           truths={showTruth ? truths : undefined}
           reference={{ value: 0, label: 'no effect' }}
           format={fmt2}
+          tickFormat={numberTickFormatter}
           labelWidth={170}
           axisLabel="Cross-elasticity κ"
         />

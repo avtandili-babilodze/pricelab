@@ -1,6 +1,6 @@
 /**
  * Upload your own data: one file per table (CSV, XLSX or XLS), a guessed column mapping you can
- * correct, a data-quality report, then a new dataset.
+ * correct, a data-quality report, then a new dataset in the currency you choose.
  *
  *   POST /imports/files     -> preview + guessed mapping (per table)
  *   GET  /imports/files/:id -> re-read with another sheet
@@ -36,6 +36,26 @@ interface TableUpload {
 
 const NOT_MAPPED = '__not_mapped__'
 
+/** Currency choices: the common ones with their sign, any other ISO code, or unknown (null). */
+type CurrencyChoice = 'GEL' | 'USD' | 'EUR' | 'GBP' | 'other' | 'unknown'
+
+const CURRENCY_CHOICES: { value: CurrencyChoice; label: string }[] = [
+  { value: 'GEL', label: 'GEL, Georgian lari (₾)' },
+  { value: 'USD', label: 'USD, US dollar ($)' },
+  { value: 'EUR', label: 'EUR, euro (€)' },
+  { value: 'GBP', label: 'GBP, pound sterling (£)' },
+  { value: 'other', label: 'Other code' },
+  { value: 'unknown', label: 'Unknown' },
+]
+
+/** The ImportRequest currency: an ISO code, null for unknown, undefined while "Other" is not a valid code. */
+function currencyOf(choice: CurrencyChoice, otherCode: string): string | null | undefined {
+  if (choice === 'unknown') return null
+  if (choice !== 'other') return choice
+  const code = otherCode.trim().toUpperCase()
+  return /^[A-Z]{3}$/.test(code) ? code : undefined
+}
+
 function mappingFrom(preview: ImportFilePreview): Record<string, string | null> {
   return Object.fromEntries(preview.mapping.map((m) => [m.target, m.source]))
 }
@@ -44,12 +64,15 @@ export function UploadFlow() {
   const schema = useImportSchema()
   const [uploads, setUploads] = useState<Partial<Record<TableName, TableUpload>>>({})
   const [name, setName] = useState('')
+  const [currencyChoice, setCurrencyChoice] = useState<CurrencyChoice>('GEL')
+  const [otherCode, setOtherCode] = useState('')
   const [checked, setChecked] = useState<{ report: ValidationReport; signature: string } | null>(null)
   const nameId = useId()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
   const tables = schema.data ?? []
+  const currency = currencyOf(currencyChoice, otherCode)
   const request: ImportRequest = {
     name: name.trim() || uploads.own_sales?.preview.filename || 'Uploaded data',
     tables: (Object.entries(uploads) as [TableName, TableUpload][]).map(([table, upload]) => ({
@@ -58,8 +81,11 @@ export function UploadFlow() {
       sheet: upload.preview.sheet,
       mapping: upload.mapping,
     })),
+    // An invalid "other" code is not sent: the Create button waits for a valid one.
+    currency: currency === undefined ? null : currency,
   }
-  const signature = JSON.stringify(request)
+  // The currency changes how amounts print, not the data-quality check: leave it out of the key.
+  const signature = JSON.stringify({ ...request, currency: undefined })
   const report = checked?.signature === signature ? checked.report : null
   const stale = checked !== null && checked.signature !== signature
 
@@ -71,7 +97,7 @@ export function UploadFlow() {
 
   const validate = useMutation<ValidationReport, ApiError, ImportRequest>({
     mutationFn: api.validateImport,
-    onSuccess: (result, sent) => setChecked({ report: result, signature: JSON.stringify(sent) }),
+    onSuccess: (result, sent) => setChecked({ report: result, signature: JSON.stringify({ ...sent, currency: undefined }) }),
   })
   const commit = useMutation<Awaited<ReturnType<typeof api.commitImport>>, ApiError, ImportRequest>({
     mutationFn: api.commitImport,
@@ -120,6 +146,7 @@ export function UploadFlow() {
               onChange={(e) => setName(e.target.value)}
             />
           </div>
+          <CurrencyField choice={currencyChoice} onChoice={setCurrencyChoice} otherCode={otherCode} onOtherCode={setOtherCode} invalid={currency === undefined} />
           <Button
             variant={report ? 'outline' : 'default'}
             disabled={missingRequired.length > 0 || validate.isPending}
@@ -129,7 +156,7 @@ export function UploadFlow() {
           </Button>
           <Button
             variant="signal"
-            disabled={!report || !report.ok || commit.isPending}
+            disabled={!report || !report.ok || commit.isPending || currency === undefined}
             onClick={() => commit.mutate(request)}
           >
             <CircleCheck /> {commit.isPending ? 'Creating' : 'Create dataset'}
@@ -140,11 +167,77 @@ export function UploadFlow() {
             Still needed before checking: {missingRequired.join(', ')}.
           </p>
         )}
+        {currencyChoice === 'other' && currency === undefined && (
+          <p className="text-[13px] text-muted-ink">Enter the currency as a three-letter ISO code, e.g. AMD or TRY.</p>
+        )}
+        {currencyChoice === 'unknown' && (
+          <p className="text-[13px] text-muted-ink">Amounts will be shown without a currency sign.</p>
+        )}
         {stale && <p className="text-[13px] text-warning-ink">The mapping changed since the last check: check again.</p>}
         <InlineError error={validate.error} />
         <InlineError error={commit.error} />
         {report && <ReportView report={report} />}
       </div>
+    </div>
+  )
+}
+
+/** The currency of the uploaded prices and costs: how every amount of the dataset will print. */
+function CurrencyField({
+  choice,
+  onChoice,
+  otherCode,
+  onOtherCode,
+  invalid,
+}: {
+  choice: CurrencyChoice
+  onChoice: (choice: CurrencyChoice) => void
+  otherCode: string
+  onOtherCode: (code: string) => void
+  invalid: boolean
+}) {
+  const id = useId()
+  const codeId = useId()
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-[13px] font-medium text-ink-2">
+        Currency of prices and costs
+      </label>
+      <div className="flex items-center gap-2">
+        <Select value={choice} onValueChange={(value) => onChoice(value as CurrencyChoice)}>
+          <SelectTrigger id={id} className="w-56" aria-describedby={`${id}-hint`}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {CURRENCY_CHOICES.map((c) => (
+              <SelectItem key={c.value} value={c.value}>
+                {c.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {choice === 'other' && (
+          <>
+            <label htmlFor={codeId} className="sr-only">
+              ISO currency code
+            </label>
+            <Input
+              id={codeId}
+              className="w-20 uppercase"
+              value={otherCode}
+              placeholder="AMD"
+              maxLength={3}
+              autoComplete="off"
+              autoFocus
+              aria-invalid={(invalid && otherCode.trim().length === 3) || undefined}
+              onChange={(e) => onOtherCode(e.target.value.replace(/[^a-z]/gi, '').toUpperCase())}
+            />
+          </>
+        )}
+      </div>
+      <p id={`${id}-hint`} className="sr-only">
+        {choice === 'unknown' ? 'Amounts will print without a currency sign.' : 'Sets the sign amounts are printed with.'}
+      </p>
     </div>
   )
 }

@@ -188,10 +188,12 @@ export class MockBackend {
 
   // --- Imports -----------------------------------------------------------------------------
 
-  commitImport(name: string): DatasetSummary {
+  commitImport(name: string, currency: string | null = 'GEL'): DatasetSummary {
     const created = clone(commitImportExample as DatasetSummary)
     created.id = this.nextId('up')
     created.name = name
+    created.price_unit = 'currency'
+    created.currency = currency
     created.created_at = new Date().toISOString()
     this.datasets.unshift(created)
     return clone(created)

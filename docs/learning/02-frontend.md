@@ -261,6 +261,46 @@ bigger and stranger.
 The lesson: run the real thing early. Mock data tests the code paths you thought of; real data
 finds the ones you did not.
 
+### 6. Being told, not guessing: money units and the flat top of profit
+
+The first fix for "money is not always lari" was a guess: the UI treated a dataset as list-price
+units when its `source` was `"sample"`. A guess like that breaks as soon as a new case appears,
+for example a shop that uploads prices in dollars. In game terms: the client should not work out
+a player's region from their name; the server should send the region.
+
+So the backend now says it, in two contract fields on every dataset:
+
+- `price_unit`: `"currency"` (money) or `"share_of_list_price"` (ratios, list price = 1);
+- `currency`: an ISO code such as `"GEL"`, or `null` when nobody said.
+
+The dataset layout turns these into one `Money` object (format, compact, signed, axis ticks) and
+puts it in a React context; any component calls `useMoney()`. GEL, USD, EUR and GBP print their
+sign first (₾1,139, $1,139); any other code goes after the number (1,139 AMD); an unknown
+currency prints no sign; list-price shares print plain numbers (0.88). There is one cached object
+per unit, so a chart receives the same formatter every render and does not redraw for nothing.
+A CSV of numbers does not say what the numbers are, so the upload form now asks (GEL by default).
+
+The Best price page learned three things from the same contract change:
+
+- **The top of the profit curve is flat.** Near the best price, profit hardly changes, like the
+  top of a jump arc. The backend sends every price whose profit is within 1% of the best. The
+  chart shades that range green, and one sentence says it: "Any price from ₾914 to ₾997 earns
+  within 1% of the best profit." When the range is wide (20% of the price or more), the sentence
+  says the exact price matters little. That matters most when elasticity is near -1, where the
+  "best" price itself is very uncertain but the profit at stake is small.
+- **A percentage of zero is not a number.** If today's price equals the unit cost, today's profit
+  is 0 and "+X%" would divide by zero. The backend sends `null` for the percentage and always
+  sends the gain as an amount (`profit_gain`); the page shows the amount and says why there is no
+  percentage.
+- **An assumption you can see.** The real sample has no unit costs, so the category table used
+  to show nothing. Now it has "Assume unit cost = 60% of list price", and every row whose cost
+  was assumed is marked (a badge with a tooltip, or one note when every row is assumed). The
+  numbers still appear, but the user can see which ones rest on a guess and change it.
+
+Two small readability fixes came with it: axes in percentage points read "+20 pp" instead of
+"+20.0", and on the Data page the top bar names the last opened dataset (the one the menu links
+lead to) instead of a puzzling "No dataset selected".
+
 ### How to explain this in an interview
 
 - "The frontend is typed from the backend's own models: a field rename breaks the build, not the

@@ -1,7 +1,7 @@
 /**
  * Route layout for /d/:datasetId/*: loads the dataset summary once, remembers it as the current
- * dataset, sets the unit money is shown in, shows what the dataset lacks (e.g. "No competitor
- * data") and hands it to the page.
+ * dataset, provides the unit money is shown in (from its price_unit and currency), shows what the
+ * dataset lacks (e.g. "No competitor data") and hands it to the page.
  */
 import { ChevronRight, DatabaseZap } from 'lucide-react'
 import { useEffect } from 'react'
@@ -14,8 +14,8 @@ import { NoticeList } from '@/components/common/Notices'
 import { PageSheet } from '@/components/common/Page'
 import { EmptyState, ErrorState, PageSkeleton } from '@/components/common/States'
 import { Button } from '@/components/ui/button'
-import { forgetDataset, moneyUnitOf, rememberDataset, type DatasetContext } from '@/lib/dataset-context'
-import { setMoneyUnit } from '@/lib/format'
+import { forgetDataset, rememberDataset, type DatasetContext } from '@/lib/dataset-context'
+import { MoneyContext, moneyOf } from '@/lib/money'
 import { DATASET_DESCRIPTION_CODES } from '@/lib/notices'
 
 export function DatasetLayout() {
@@ -59,22 +59,22 @@ export function DatasetLayout() {
     )
   }
 
-  // Set during render (idempotent), so the page's first paint already formats in the right unit.
-  setMoneyUnit(moneyUnitOf(dataset.data))
   const context: DatasetContext = { dataset: dataset.data }
   const notices = dataset.data.notices
   const limits = notices.filter((notice) => !DATASET_DESCRIPTION_CODES.includes(notice.code))
   const notes = notices.filter((notice) => notice.code === 'dataset_note')
   return (
-    <div className="flex flex-col gap-3">
-      {(limits.length > 0 || (notes.length > 0 && !onOverview)) && (
-        <div className="flex flex-col gap-1.5 rounded-lg border border-rule bg-surface/70 px-4 py-2.5">
-          <NoticeList notices={limits} />
-          {!onOverview && <DatasetNotes notes={notes} />}
-        </div>
-      )}
-      <Outlet context={context} />
-    </div>
+    <MoneyContext value={moneyOf(dataset.data)}>
+      <div className="flex flex-col gap-3">
+        {(limits.length > 0 || (notes.length > 0 && !onOverview)) && (
+          <div className="flex flex-col gap-1.5 rounded-lg border border-rule bg-surface/70 px-4 py-2.5">
+            <NoticeList notices={limits} />
+            {!onOverview && <DatasetNotes notes={notes} />}
+          </div>
+        )}
+        <Outlet context={context} />
+      </div>
+    </MoneyContext>
   )
 }
 

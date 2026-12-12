@@ -1049,6 +1049,7 @@ def make_best_price() -> BestPriceResult:
     best = max(curve, key=lambda pt: pt.profit_mean)
     cur_profit = (current - cost) * 13.1
     near = [pt.price for pt in curve if pt.profit_mean >= best.profit_mean * 0.99]
+    gain = best.profit_mean - cur_profit  # the paired interval below scales with it
     return BestPriceResult(
         product=FOCUS,
         model_id="M4",
@@ -1064,12 +1065,12 @@ def make_best_price() -> BestPriceResult:
         expected_profit=iv(best.profit_mean, 0.2),
         current_profit=iv(cur_profit, 0.2),
         profit_gain=Interval(
-            mean=r(best.profit_mean - cur_profit, 2),
-            lo=r(0.004 * cur_profit, 2),
-            hi=r(0.098 * cur_profit, 2),
+            mean=r(gain, 2), lo=r(gain * 0.55, 2), hi=r(gain * 1.4, 2)
         ),
         profit_change_pct=Interval(
-            mean=r(100 * (best.profit_mean / cur_profit - 1), 2), lo=0.4, hi=9.8
+            mean=r(100 * gain / cur_profit, 2),
+            lo=r(100 * gain * 0.55 / cur_profit, 2),
+            hi=r(100 * gain * 1.4 / cur_profit, 2),
         ),
         near_optimal_range=PriceRange(min=min(near), max=max(near)),
         closed_form_price=r(closed, 2),

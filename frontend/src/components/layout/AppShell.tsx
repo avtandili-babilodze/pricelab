@@ -49,7 +49,7 @@ export function AppShell() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 shrink-0 items-center justify-between gap-4 pr-6 pl-3">
           <div className="flex min-w-0 items-center gap-3">
-            <DatasetSwitcher current={routeDatasetId ? current : undefined} />
+            <DatasetSwitcher current={dataset.isError ? undefined : current} open={routeDatasetId !== null} />
             {routeDatasetId && current?.source === 'simulated' && <SimulatedBadge compact />}
           </div>
           <div className="flex items-center gap-4">

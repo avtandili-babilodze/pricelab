@@ -31,23 +31,15 @@ import { Slider } from '@/components/ui/slider'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { useCurrentDataset } from '@/lib/dataset-context'
-import {
-  fmt,
-  formatDate,
-  formatGel,
-  formatInterval,
-  formatNumber,
-  formatPct,
-  getMoneyUnit,
-  MISSING,
-  moneyUnitName,
-} from '@/lib/format'
+import { fmt, formatDate, formatInterval, formatNumber, formatPct, MISSING } from '@/lib/format'
+import { useMoney } from '@/lib/money'
 import { clamp, cn } from '@/lib/utils'
 import { DEEMPHASIS_INK, MODEL_SHORT_NAMES } from '@/lib/vocabulary'
 import { parseTypedNumber, priceStep, snapDown, snapUp } from '@/lib/what-if'
 
 export default function WhatIfPage() {
   const dataset = useCurrentDataset()
+  const money = useMoney()
   const products = useProducts(dataset.id)
   const [productId, setProductId] = useProductParam(products.data)
   const overview = useOverview(dataset.id)
@@ -70,10 +62,10 @@ export default function WhatIfPage() {
           {baseline.data && (
             <span className="text-[13px] text-muted-ink">
               Model {baseline.data.model_id}: {MODEL_SHORT_NAMES[baseline.data.model_id]}. List price{' '}
-              {formatGel(baseline.data.baseline_inputs.original_price)},{' '}
+              {money.format(baseline.data.baseline_inputs.original_price)},{' '}
               {baseline.data.baseline_inputs.unit_cost === null
                 ? 'no unit cost in the data'
-                : `unit cost ${formatGel(baseline.data.baseline_inputs.unit_cost)}`}
+                : `unit cost ${money.format(baseline.data.baseline_inputs.unit_cost)}`}
               .
             </span>
           )}
@@ -231,9 +223,9 @@ function describeStock(notices: readonly Notice[], baselineStock: number | null,
     return `The data ends with ${formatNumber(baselineStock, 0)} units on hand. Clear the field for no cap.`
   }
   if (hasStockData && notices.some((n) => n.code === 'baseline_stock_zero')) {
-    return 'The product had sold out by the end of the data, so the baseline assumes a restock and no cap. Enter units on hand to cap sales.'
+    return 'The product had sold out by the end of the data, so the baseline assumes a restock and no cap. Units entered here cap both the baseline and the scenario.'
   }
-  return 'The data has no stock levels, so sales are not capped. Enter units on hand to cap them.'
+  return 'The data has no stock levels, so sales are not capped. Units entered here cap both the baseline and the scenario.'
 }
 
 /** A committed value as the field shows it: 1450, 13.38, 0.60 (cents kept below 100). */
@@ -332,8 +324,9 @@ function ScenarioControls({
   const step = priceStep(list)
   const lo = snapDown(Math.min(observed.min, list * 0.6), step)
   const hi = snapUp(Math.max(observed.max, list * 1.25), step)
-  const unitName = moneyUnitName()
-  const listUnits = getMoneyUnit() === 'list'
+  const money = useMoney()
+  const unitName = money.name
+  const listUnits = money.isShare
   const discount = clamp(1 - controls.price / list, 0, 0.9)
   const outside = controls.price < observed.min - 1e-9 || controls.price > observed.max + 1e-9
 
@@ -363,7 +356,7 @@ function ScenarioControls({
         label="Our price"
         hint={
           <>
-            {formatGel(controls.price)}
+            {money.format(controls.price)}
             {discount > 0.004 && <span className="text-muted-ink"> ({formatPct(discount, 0)} off)</span>}
           </>
         }
@@ -405,7 +398,7 @@ function ScenarioControls({
             ariaLabel={`Our price in ${unitName}`}
           />
           <span className="text-xs text-muted-ink">
-            List price {formatGel(list)}. Seen in the data: {formatGel(observed.min)} to {formatGel(observed.max)}.
+            List price {money.format(list)}. Seen in the data: {money.format(observed.min)} to {money.format(observed.max)}.
           </span>
         </div>
         {outside && (
@@ -418,7 +411,7 @@ function ScenarioControls({
 
       <Field
         label="Cheapest competitor price"
-        hint={controls.competitorPrice === null ? 'no data' : formatGel(controls.competitorPrice)}
+        hint={controls.competitorPrice === null ? 'no data' : money.format(controls.competitorPrice)}
       >
         {base.competitor_price === null || controls.competitorPrice === null ? (
           <p className="text-xs text-muted-ink">This dataset has no competitor prices; the model has no competitor terms.</p>
@@ -477,7 +470,7 @@ function ScenarioControls({
       {cost && (
         <Field
           label="Unit cost"
-          hint={cost.value === null ? 'not set' : formatGel(cost.value)}
+          hint={cost.value === null ? 'not set' : money.format(cost.value)}
         >
           <div className="flex items-center gap-2">
             <NumberField
@@ -489,7 +482,7 @@ function ScenarioControls({
               onCommit={cost.onChange}
               ariaLabel={`Unit cost in ${unitName}`}
             />
-            <span className="text-xs text-muted-ink">{listUnits ? 'share of the list price' : 'lari per unit'}</span>
+            <span className="text-xs text-muted-ink">{listUnits ? 'share of the list price' : `${unitName} per unit`}</span>
           </div>
           <p className="text-xs leading-relaxed text-muted-ink">
             {listUnits
@@ -557,18 +550,19 @@ function PriceSlider({
   observed: [number, number]
   onChange: (value: number) => void
 }) {
+  const money = useMoney()
   const left = ((clamp(observed[0], min, max) - min) / (max - min || 1)) * 100
   const right = ((clamp(observed[1], min, max) - min) / (max - min || 1)) * 100
   return (
     <div className="flex flex-col gap-1.5">
-      <Slider value={[value]} min={min} max={max} step={step} onValueChange={([v = value]) => onChange(v)} aria-label="Our price in lari" />
+      <Slider value={[value]} min={min} max={max} step={step} onValueChange={([v = value]) => onChange(v)} aria-label={`Our price in ${money.name}`} />
       <div className="relative h-1.5" aria-hidden>
         <div className="absolute inset-y-0 rounded-full bg-ink/25" style={{ left: `${left}%`, width: `${Math.max(0.6, right - left)}%` }} />
       </div>
       <div className="flex justify-between text-[11px] text-muted-ink">
-        <span className="tabular">{formatGel(min)}</span>
+        <span className="tabular">{money.format(min)}</span>
         <span>dark rail: prices seen in the data</span>
-        <span className="tabular">{formatGel(max)}</span>
+        <span className="tabular">{money.format(max)}</span>
       </div>
     </div>
   )
@@ -579,7 +573,8 @@ function PriceSlider({
 function Outcome({ result, stale }: { result: WhatIfResult; stale: boolean }) {
   const { scenario, baseline, change } = result
   const days = result.inputs.days
-  const gel = fmt.gel
+  const money = useMoney()
+  const gel = money.fmt
   const units = fmt.units1
   const pct = fmt.signedPct1
 
@@ -606,11 +601,11 @@ function Outcome({ result, stale }: { result: WhatIfResult; stale: boolean }) {
       <div className="flex flex-col gap-1.5">
         <h2 className="text-[15px] font-semibold text-ink">Predicted outcome</h2>
         <p className="max-w-[72ch] text-[15px] leading-relaxed text-ink-2">
-          At {formatGel(result.inputs.price)}
+          At {money.format(result.inputs.price)}
           {result.inputs.discount_depth > 0.004 && <> ({formatPct(result.inputs.discount_depth, 0)} off list)</>}, expected
           sales change by {formatInterval(change.sales_pct.mean, change.sales_pct.lo, change.sales_pct.hi, pct)}
           {change.profit_pct && <> and profit by {formatInterval(change.profit_pct.mean, change.profit_pct.lo, change.profit_pct.hi, pct)}</>}{' '}
-          against keeping {formatGel(result.baseline_inputs.price)}.
+          against keeping {money.format(result.baseline_inputs.price)}.
         </p>
       </div>
 
@@ -698,16 +693,17 @@ function isChange(change: Interval): boolean {
 }
 
 function InputsSection({ result, eventLabels }: { result: WhatIfResult; eventLabels: ReadonlyMap<string, string> }) {
+  const money = useMoney()
   const events = (keys: readonly string[]) => keys.map((key) => eventLabel(key, eventLabels)).join(', ') || 'none'
   const a = result.baseline_inputs
   const b = result.inputs
   const rows: { label: string; base: string; next: string }[] = [
     { label: 'Start date', base: formatDate(a.start_date), next: formatDate(b.start_date) },
     { label: 'Days', base: String(a.days), next: String(b.days) },
-    { label: 'Our price', base: formatGel(a.price, 2), next: formatGel(b.price, 2) },
-    { label: 'List price', base: formatGel(a.original_price, 2), next: formatGel(b.original_price, 2) },
+    { label: 'Our price', base: money.format(a.price, 2), next: money.format(b.price, 2) },
+    { label: 'List price', base: money.format(a.original_price, 2), next: money.format(b.original_price, 2) },
     { label: 'Discount depth', base: formatPct(a.discount_depth, 1), next: formatPct(b.discount_depth, 1) },
-    { label: 'Cheapest competitor price', base: formatGel(a.competitor_price, 2), next: formatGel(b.competitor_price, 2) },
+    { label: 'Cheapest competitor price', base: money.format(a.competitor_price, 2), next: money.format(b.competitor_price, 2) },
     {
       label: 'Competitors out of stock',
       base: formatPct(a.competitor_out_of_stock_share, 0),
@@ -715,7 +711,7 @@ function InputsSection({ result, eventLabels }: { result: WhatIfResult; eventLab
     },
     { label: 'Our stock', base: formatNumber(a.stock_on_hand, 0), next: formatNumber(b.stock_on_hand, 0) },
     { label: 'Events', base: events(a.events), next: events(b.events) },
-    { label: 'Unit cost', base: formatGel(a.unit_cost, 2), next: formatGel(b.unit_cost, 2) },
+    { label: 'Unit cost', base: money.format(a.unit_cost, 2), next: money.format(b.unit_cost, 2) },
   ]
   return (
     <Section title="Inputs the model used" description="Everything not set above comes from the product's recent history and the calendar.">

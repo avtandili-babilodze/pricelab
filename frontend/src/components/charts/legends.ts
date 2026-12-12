@@ -38,9 +38,25 @@ export function predVsActualLegend(labels: Map<string, string>): LegendItem[] {
   ]
 }
 
-export const profitCurveLegend: LegendItem[] = [
-  { label: 'Expected profit', color: 'var(--series-1)', key: 'line' },
-  { label: '95% band', color: 'var(--series-1)', key: 'band' },
-  { label: 'Prices never seen (extrapolation)', color: 'var(--chart-band)', key: 'band' },
-  { label: 'Current price', color: 'var(--muted-ink)', key: 'dashed' },
-]
+/** The near-optimal wash: a colour of its own, so it never reads as the 95% band around the curve. */
+export const NEAR_OPTIMAL_COLOR = 'var(--series-3)'
+
+/** Legend of the profit curve; optional marks are listed only when the chart draws them. */
+export function profitCurveLegend({
+  nearOptimal,
+  bestRange,
+  extrapolation,
+}: {
+  nearOptimal: boolean
+  bestRange: boolean
+  extrapolation: boolean
+}): LegendItem[] {
+  return [
+    { label: 'Expected profit', color: 'var(--series-1)', key: 'line' },
+    { label: '95% band', color: 'var(--series-1)', key: 'band' },
+    ...(nearOptimal ? [{ label: 'Within 1% of the best profit', color: NEAR_OPTIMAL_COLOR, key: 'band' as const }] : []),
+    ...(bestRange ? [{ label: 'Best price in 95% of draws', color: 'var(--series-1)', key: 'whisker' as const }] : []),
+    ...(extrapolation ? [{ label: 'Prices never seen', color: 'var(--chart-band)', key: 'band' as const }] : []),
+    { label: 'Current price', color: 'var(--muted-ink)', key: 'dashed' },
+  ]
+}

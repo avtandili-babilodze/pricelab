@@ -22,15 +22,13 @@ import { useCurrentDataset } from '@/lib/dataset-context'
 import {
   formatCompact,
   formatDateRange,
-  formatGel,
-  formatGelCompact,
   formatInt,
   formatNumber,
   formatPct,
   formatSignedPct,
-  getMoneyUnit,
   MISSING,
 } from '@/lib/format'
+import { useMoney } from '@/lib/money'
 import { TABLE_LABELS } from '@/lib/vocabulary'
 import { visibleRange, type RangePreset } from '@/lib/series'
 import { cn } from '@/lib/utils'
@@ -56,7 +54,7 @@ function OverviewContent({ overview }: { overview: DatasetOverview }) {
   const { dataset, kpis } = overview
   const period = dataset.frequency === 'weekly' ? 'product-weeks' : 'product-days'
   const notes = dataset.notices.filter((notice) => notice.code === 'dataset_note')
-  const listUnits = getMoneyUnit() === 'list'
+  const money = useMoney()
   return (
     <>
       <PageHeader
@@ -83,8 +81,8 @@ function OverviewContent({ overview }: { overview: DatasetOverview }) {
           <StatTile label="Units sold" value={formatCompact(kpis.total_units)} />
           <StatTile
             label="Revenue"
-            value={formatGelCompact(kpis.total_revenue)}
-            detail={listUnits ? 'in list-price units (list price = 1)' : undefined}
+            value={money.compact(kpis.total_revenue)}
+            detail={money.isShare ? 'in list-price units (list price = 1)' : money.unit.currency === null ? 'currency not given at import' : undefined}
           />
           <StatTile
             label="Discounted"
@@ -116,6 +114,7 @@ function OverviewContent({ overview }: { overview: DatasetOverview }) {
 const RANGE_LABELS: Record<RangePreset, string> = { '3m': '3 months', '6m': '6 months', '1y': '1 year', all: 'All' }
 
 function ProductHistorySection({ datasetId }: { datasetId: string }) {
+  const money = useMoney()
   const products = useProducts(datasetId)
   const [productId, setProductId] = useProductParam(products.data)
   const series = useProductSeries(datasetId, productId)
@@ -141,9 +140,9 @@ function ProductHistorySection({ datasetId }: { datasetId: string }) {
           <span className="text-[13px] text-muted-ink">
             {data.product.brand ? `${data.product.brand}, ` : ''}
             {data.product.category}.{' '}
-            {data.product.unit_cost === null ? 'No unit cost' : `Unit cost ${formatGel(data.product.unit_cost)}`}, typical price{' '}
-            {formatGel(data.product.mean_price)}
-            {getMoneyUnit() === 'list' ? ' (list price = 1)' : ''}.
+            {data.product.unit_cost === null ? 'No unit cost' : `Unit cost ${money.format(data.product.unit_cost)}`}, typical price{' '}
+            {money.format(data.product.mean_price)}
+            {money.isShare ? ' (list price = 1)' : ''}.
           </span>
         )}
       </div>
@@ -177,10 +176,11 @@ function ProductHistorySection({ datasetId }: { datasetId: string }) {
 }
 
 function CategorySection({ rows, frequency }: { rows: CategoryStats[]; frequency: string }) {
+  const money = useMoney()
   const columns: Column<CategoryStats>[] = [
     { header: 'Category', cell: (r) => <span className="font-medium">{r.category}</span> },
     { header: 'Products', numeric: true, cell: (r) => formatInt(r.n_products) },
-    { header: 'Mean price', numeric: true, cell: (r) => formatGel(r.mean_price) },
+    { header: 'Mean price', numeric: true, cell: (r) => money.format(r.mean_price) },
     { header: `Units per ${frequency === 'weekly' ? 'week' : 'day'}`, numeric: true, cell: (r) => formatNumber(r.mean_units_per_period, 2) },
     { header: 'Discounted', numeric: true, cell: (r) => formatPct(r.discount_frequency, 1) },
     { header: 'Mean depth', numeric: true, cell: (r) => formatPct(r.mean_discount_depth, 1) },

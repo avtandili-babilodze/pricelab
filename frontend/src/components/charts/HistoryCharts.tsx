@@ -28,13 +28,13 @@ import {
   dateToMs,
   formatCompact,
   formatDate,
-  formatGel,
   formatInt,
   formatPct,
   formatMonthYear,
   formatDayMonth,
-  moneyTickFormatter,
+  type Money,
 } from '@/lib/format'
+import { useMoney } from '@/lib/money'
 import { eventsInRange, runsOf, weeklyTotals } from '@/lib/series'
 import { REFERENCE_INK, SERIES_COLORS } from '@/lib/vocabulary'
 
@@ -43,6 +43,11 @@ import { TooltipCard, type TooltipRow } from './ChartTooltip'
 import { competitorColor } from './legends'
 
 const Y_AXIS_WIDTH = 64
+
+/** Both history charts share one y-axis width, so their time axes line up; a code after the number ("1,200 AMD") needs more. */
+function yAxisWidth(money: Money): number {
+  return Y_AXIS_WIDTH + (money.suffix ? 18 : 0)
+}
 
 function timeTickFormatter(start: number, end: number) {
   return (t: number) => (end - start > 200 * 86_400_000 ? formatMonthYear(t) : formatDayMonth(t))
@@ -62,6 +67,7 @@ interface PriceDatum {
 }
 
 export function PriceHistoryChart({ series, range }: { series: ProductSeries; range: [number, number] }) {
+  const money = useMoney()
   const [start, end] = range
 
   const byDate = new Map<string, PriceDatum>()
@@ -131,10 +137,10 @@ export function PriceHistoryChart({ series, range }: { series: ProductSeries; ra
             tickLine={false}
           />
           <YAxis
-            width={Y_AXIS_WIDTH}
+            width={yAxisWidth(money)}
             domain={[yTicks[0] ?? 'auto', yTicks.at(-1) ?? 'auto']}
             ticks={yTicks}
-            tickFormatter={moneyTickFormatter(yTicks)}
+            tickFormatter={money.ticks(yTicks)}
             tick={AXIS_TICK}
             axisLine={false}
             tickLine={false}
@@ -142,7 +148,7 @@ export function PriceHistoryChart({ series, range }: { series: ProductSeries; ra
           <Tooltip
             isAnimationActive={false}
             cursor={{ stroke: 'var(--muted-ink)', strokeWidth: 1 }}
-            content={(props: TooltipContentProps) => <PriceTooltip {...props} series={series} />}
+            content={(props: TooltipContentProps) => <PriceTooltip {...props} series={series} money={money} />}
           />
           {series.competitors.map((c, i) => (
             <Line
@@ -174,13 +180,13 @@ export function PriceHistoryChart({ series, range }: { series: ProductSeries; ra
   )
 }
 
-function PriceTooltip({ active, payload, series }: TooltipContentProps & { series: ProductSeries }) {
+function PriceTooltip({ active, payload, series, money }: TooltipContentProps & { series: ProductSeries; money: Money }) {
   const datum = payload?.[0]?.payload as PriceDatum | undefined
   if (!active || !datum) return null
   const rows: TooltipRow[] = [
     {
-      label: datum.depth > 0.005 ? `our price, ${formatPct(datum.depth, 0)} off ${formatGel(datum.original)}` : 'our price',
-      value: formatGel(datum.us),
+      label: datum.depth > 0.005 ? `our price, ${formatPct(datum.depth, 0)} off ${money.format(datum.original)}` : 'our price',
+      value: money.format(datum.us),
       color: SERIES_COLORS[0],
     },
     ...series.competitors.map((c, i) => {
@@ -188,7 +194,7 @@ function PriceTooltip({ active, payload, series }: TooltipContentProps & { serie
       const out = datum[`c${i}_out`] === 1
       return {
         label: out ? `${c.competitor}, out of stock` : c.competitor,
-        value: formatGel(price),
+        value: money.format(price),
         color: competitorColor(i),
         muted: out,
       }
@@ -201,6 +207,7 @@ function PriceTooltip({ active, payload, series }: TooltipContentProps & { serie
 // --- Sales -------------------------------------------------------------------------------------
 
 export function SalesHistoryChart({ series, range }: { series: ProductSeries; range: [number, number] }) {
+  const money = useMoney()
   const [start, end] = range
   const [ref, width] = useElementWidth<HTMLDivElement>()
   const weeks = weeklyTotals(series, start, end)
@@ -212,7 +219,7 @@ export function SalesHistoryChart({ series, range }: { series: ProductSeries; ra
   const hasDemand = weeks.some((w) => w.demand !== null)
   const peak = Math.max(1, ...weeks.map((w) => Math.max(w.units, w.demand ?? 0)))
   const yTicks = niceScale(0, peak, 4)
-  const plotWidth = Math.max(0, width - Y_AXIS_WIDTH - CHART_MARGIN.left - CHART_MARGIN.right)
+  const plotWidth = Math.max(0, width - yAxisWidth(money) - CHART_MARGIN.left - CHART_MARGIN.right)
   const barSize = Math.max(2, Math.min(24, (plotWidth / Math.max(1, weeks.length)) * 0.62))
 
   return (
@@ -243,7 +250,7 @@ export function SalesHistoryChart({ series, range }: { series: ProductSeries; ra
             tickLine={false}
           />
           <YAxis
-            width={Y_AXIS_WIDTH}
+            width={yAxisWidth(money)}
             domain={[0, yTicks.at(-1) ?? 'auto']}
             ticks={yTicks}
             tickFormatter={(v: number) => formatCompact(v)}

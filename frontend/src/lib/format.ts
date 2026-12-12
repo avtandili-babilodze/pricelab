@@ -7,9 +7,10 @@
  *   already percentages (effect_pct = 10.58) use the `*PctValue` helpers.
  * - An estimate with an interval prints as "-2.18 (-2.36 to -2.01)": the point estimate, then
  *   the interval in brackets. Intervals are 95% unless a level says otherwise.
- * - Money is Georgian lari (GEL, sign ₾), except for data that has only price ratios (the
- *   FreshRetailNet sample: list price = 1), where amounts are in list-price units and print as
- *   plain numbers. The open dataset sets the unit (`setMoneyUnit`). Amounts below 100 keep cents.
+ * - Money follows the dataset's `price_unit` and `currency` (see `MoneyUnit`): GEL, USD, EUR and
+ *   GBP print their sign before the number (₾1,139, $1,139), any other code after it (1,139 AMD),
+ *   an unknown currency nothing. Data with only price ratios (list price = 1) prints plain
+ *   numbers. Amounts below 100 keep cents.
  * - Rounding never prints a negative zero ("-0.000" becomes "0.000").
  * - Dates are ISO strings ("2025-12-31") interpreted as calendar days in UTC, so a date never
  *   shifts with the viewer's time zone.
@@ -81,67 +82,152 @@ export function formatSigned(value: Maybe, digits = 2): string {
 }
 
 /**
- * What money is measured in. 'gel': Georgian lari (simulated and uploaded data). 'list': units
- * of the list price, for data that only has price ratios (price 0.88 = 12% off a list price of 1).
+ * What prices and costs are measured in, as the dataset says (`price_unit`, `currency`):
+ * money in a currency (an ISO code such as "GEL", or null when unknown), or shares of the list
+ * price (data that only has price ratios: price 0.88 = 12% off a list price of 1).
  */
-export type MoneyUnit = 'gel' | 'list'
-
-let currentMoneyUnit: MoneyUnit = 'gel'
-
-/** Set by the dataset layout for the open dataset; every money formatter follows it. */
-export function setMoneyUnit(unit: MoneyUnit): void {
-  currentMoneyUnit = unit
+export interface MoneyUnit {
+  priceUnit: 'currency' | 'share_of_list_price'
+  currency: string | null
 }
 
-export function getMoneyUnit(): MoneyUnit {
-  return currentMoneyUnit
+/** Signs printed before the number; any other code prints after it ("1,139 AMD"). */
+const CURRENCIES: Record<string, { sign: string; name: string }> = {
+  GEL: { sign: '₾', name: 'lari' },
+  USD: { sign: '$', name: 'US dollars' },
+  EUR: { sign: '€', name: 'euros' },
+  GBP: { sign: '£', name: 'pounds' },
 }
 
-/** How an amount's unit reads in a sentence: "lari" or "list-price units". */
-export function moneyUnitName(): string {
-  return currentMoneyUnit === 'gel' ? 'lari' : 'list-price units'
+/** Where the unit goes around a number: a sign before it, a code after it, or nothing. */
+export function moneyAffix(unit: MoneyUnit): { prefix: string | null; suffix: string | null } {
+  if (unit.priceUnit !== 'currency' || !unit.currency) return { prefix: null, suffix: null }
+  const code = unit.currency.toUpperCase()
+  const known = CURRENCIES[code]
+  return known ? { prefix: known.sign, suffix: null } : { prefix: null, suffix: code }
 }
 
-/** Whole lari from 100 up; cents below, where rounding to a whole lari would hide the price. */
+/** How the unit reads in a sentence ("in lari"): lari, US dollars, AMD, list-price units. */
+export function moneyName(unit: MoneyUnit): string {
+  if (unit.priceUnit === 'share_of_list_price') return 'list-price units'
+  if (!unit.currency) return 'the data’s currency'
+  const code = unit.currency.toUpperCase()
+  return CURRENCIES[code]?.name ?? code
+}
+
+/** Puts the unit around an already formatted number, after its minus or plus sign. */
+function withUnit(text: string, unit: MoneyUnit): string {
+  const { prefix, suffix } = moneyAffix(unit)
+  if (suffix) return `${text}\u00a0${suffix}`
+  if (!prefix) return text
+  const sign = text[0] === '-' || text[0] === '+' ? text[0] : ''
+  return `${sign}${prefix}${text.slice(sign.length)}`
+}
+
+/** Whole units from 100 up; cents below, where rounding to a whole unit would hide the price. */
 function moneyDigits(value: number): number {
   return Math.abs(value) >= 100 ? 0 : 2
 }
 
 /**
- * Money amount: 1139.05 -> "₾1,139", 13.38 -> "₾13.38"; with digits=2 -> "₾1,139.05".
- * In list-price units it prints without a currency sign: 0.88 -> "0.88".
+ * One number of decimals for amounts printed together (an estimate and its interval), so they
+ * never mix: "+₾47 to +₾192", not "+₾46.52 to +₾192". Whole units when the largest is 100 or more.
  */
-export function formatGel(value: Maybe, digits?: number): string {
-  if (!ok(value)) return MISSING
-  const d = digits ?? moneyDigits(value)
-  if (currentMoneyUnit === 'list') return formatNumber(value, d)
-  return nf({
-    style: 'currency',
-    currency: 'GEL',
-    currencyDisplay: 'narrowSymbol',
-    minimumFractionDigits: d,
-    maximumFractionDigits: d,
-  }).format(value)
+export function moneyDigitsFor(...values: Maybe[]): number {
+  const sizes = values.filter(ok).map(Math.abs)
+  return sizes.length > 0 ? moneyDigits(Math.max(...sizes)) : 2
 }
 
-/** Large money amount: 148920400 -> "₾148.9M" (or "148.9M" in list-price units). */
-export function formatGelCompact(value: Maybe): string {
+/**
+ * A money amount in the dataset's unit: 1139.05 -> "₾1,139", "$1,139", "1,139 AMD" (codes
+ * without a sign go after the number), "1,139" (unknown currency); 13.38 -> "₾13.38". Shares of
+ * the list price print as plain numbers: 0.88 -> "0.88". `digits` overrides the cents rule.
+ */
+export function formatMoney(value: Maybe, unit: MoneyUnit, digits?: number): string {
   if (!ok(value)) return MISSING
-  if (Math.abs(value) < 10_000) return formatGel(value)
-  if (currentMoneyUnit === 'list') return formatCompact(value)
-  return nf({
-    style: 'currency',
-    currency: 'GEL',
-    currencyDisplay: 'narrowSymbol',
-    notation: 'compact',
-    maximumFractionDigits: 1,
-  }).format(value)
+  return withUnit(formatNumber(value, digits ?? moneyDigits(value)), unit)
+}
+
+/** A signed money change: 1008.5 -> "+₾1,009", -12.5 -> "-₾12.50", 0 -> "₾0". */
+export function formatSignedMoney(value: Maybe, unit: MoneyUnit, digits?: number): string {
+  if (!ok(value)) return MISSING
+  return withUnit(formatSigned(value, digits ?? moneyDigits(value)), unit)
+}
+
+/** A large money amount: 148920400 -> "₾148.9M" (or "148.9M" in list-price units). */
+export function formatMoneyCompact(value: Maybe, unit: MoneyUnit): string {
+  if (!ok(value)) return MISSING
+  if (Math.abs(value) < 10_000) return formatMoney(value, unit)
+  return withUnit(formatCompact(value), unit)
 }
 
 /** A tick formatter for a money axis: as many decimals as the ticks need, and no more. */
-export function moneyTickFormatter(ticks: readonly number[]): ValueFormatter {
+export function moneyTickFormatter(ticks: readonly number[], unit: MoneyUnit): ValueFormatter {
   const digits = tickDigits(ticks)
-  return (v: number) => formatGel(v, digits)
+  return (v: number) => formatMoney(v, unit, digits)
+}
+
+/** Every money formatter bound to one unit, for the pages of one dataset (see `useMoney`). */
+export interface Money {
+  readonly unit: MoneyUnit
+  /** Amounts are shares of the list price (list price = 1), not money. */
+  readonly isShare: boolean
+  /** The sign typed before an amount ("₾"), or the code after it ("AMD"); null when none. */
+  readonly prefix: string | null
+  readonly suffix: string | null
+  /** The unit in a sentence: "lari", "US dollars", "AMD", "list-price units". */
+  readonly name: string
+  format: (value: Maybe, digits?: number) => string
+  /** Decimals shared by amounts printed together (see `moneyDigitsFor`). */
+  digitsFor: (...values: Maybe[]) => number
+  /** `format` with one argument: a stable ValueFormatter for intervals, tables and charts. */
+  fmt: ValueFormatter
+  signed: (value: Maybe, digits?: number) => string
+  compact: (value: Maybe) => string
+  ticks: (ticks: readonly number[]) => ValueFormatter
+}
+
+const moneys = new Map<string, Money>()
+
+/** The (cached, so referentially stable) money formatters for a unit. */
+export function moneyFormatter(unit: MoneyUnit): Money {
+  const key = `${unit.priceUnit}:${unit.currency ?? ''}`
+  let money = moneys.get(key)
+  if (!money) {
+    const fixed: MoneyUnit = { priceUnit: unit.priceUnit, currency: unit.currency }
+    money = {
+      unit: fixed,
+      isShare: fixed.priceUnit === 'share_of_list_price',
+      ...moneyAffix(fixed),
+      name: moneyName(fixed),
+      format: (value, digits) => formatMoney(value, fixed, digits),
+      digitsFor: moneyDigitsFor,
+      fmt: (value) => formatMoney(value, fixed),
+      signed: (value, digits) => formatSignedMoney(value, fixed, digits),
+      compact: (value) => formatMoneyCompact(value, fixed),
+      ticks: (ticks) => moneyTickFormatter(ticks, fixed),
+    }
+    moneys.set(key, money)
+  }
+  return money
+}
+
+/** Lari: the simulator's currency, and the default where no dataset is open. */
+export const GEL: MoneyUnit = { priceUnit: 'currency', currency: 'GEL' }
+
+/** Plain numbers on an axis, with just the decimals the ticks need: -3, -2.5 -> "-3.0", "-2.5". */
+export function numberTickFormatter(ticks: readonly number[]): ValueFormatter {
+  const digits = tickDigits(ticks)
+  return (v: number) => formatNumber(v, digits)
+}
+
+/**
+ * Axis ticks for shares shown in percentage points: [-0.1, 0, 0.1, 0.2] -> "-10 pp", "0",
+ * "+10 pp", "+20 pp" (decimals only when the ticks need them).
+ */
+export function ppTickFormatter(ticks: readonly number[]): ValueFormatter {
+  const digits = tickDigits(ticks.map((t) => t * 100))
+  return (v: number) => (Math.abs(v * 100) < 1e-9 ? '0' : `${formatSigned(v * 100, digits)} pp`)
 }
 
 /** US dollars for AI costs; small amounts keep three decimals: 0.032 -> "$0.032". */
@@ -184,7 +270,6 @@ export type ValueFormatter = (value: number) => string
 
 /** Ready-made formatters for charts and interval text (stable references, defined once). */
 export const fmt = {
-  gel: (v: number) => formatGel(v),
   units1: (v: number) => formatNumber(v, 1),
   num2: (v: number) => formatNumber(v, 2),
   num3: (v: number) => formatNumber(v, 3),

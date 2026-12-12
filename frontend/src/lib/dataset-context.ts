@@ -7,23 +7,12 @@ import { useOutletContext } from 'react-router'
 
 import type { DatasetSummary } from '@/api/schema.gen'
 
-import type { MoneyUnit } from './format'
-
 export interface DatasetContext {
   dataset: DatasetSummary
 }
 
 export function useCurrentDataset(): DatasetSummary {
   return useOutletContext<DatasetContext>().dataset
-}
-
-/**
- * The unit money is shown in. The bundled sample (FreshRetailNet) has no absolute prices: its
- * prices are ratios to a list price of 1, so its amounts are in list-price units, not lari.
- * The contract has no price-unit field yet, so the source decides.
- */
-export function moneyUnitOf(dataset: Pick<DatasetSummary, 'source'>): MoneyUnit {
-  return dataset.source === 'sample' ? 'list' : 'gel'
 }
 
 const LAST_DATASET_KEY = 'pricelab:last-dataset'

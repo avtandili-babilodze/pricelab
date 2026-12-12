@@ -31,7 +31,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { datasetPath, useCurrentDataset } from '@/lib/dataset-context'
-import { formatInt, formatInterval, formatNumber, formatPct, formatSigned } from '@/lib/format'
+import { formatInt, formatInterval, formatNumber, formatPct, formatSigned, numberTickFormatter } from '@/lib/format'
 import { cn, isFiniteNumber } from '@/lib/utils'
 import { MODEL_COLORS, MODEL_IDS, MODEL_SHORT_NAMES, REFERENCE_INK } from '@/lib/vocabulary'
 
@@ -323,6 +323,7 @@ function SingleRunSection({ rows }: { rows: TruthComparison[] }) {
           truths={truths}
           reference={spec.reference}
           format={(v) => formatNumber(v, 2)}
+          tickFormat={numberTickFormatter}
           axisLabel={spec.axis}
           labelWidth={group === 'stock' ? 220 : 180}
         />
