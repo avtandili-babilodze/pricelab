@@ -102,6 +102,15 @@ export function Sidebar({ datasetId, dataset }: { datasetId: string | null; data
           <Database className="size-4 shrink-0" aria-hidden />
           Data sources
         </NavLink>
+        {!datasetId && (
+          <p className="mt-1 rounded-md border border-dashed border-rule px-2.5 py-2 text-[12px] leading-snug text-muted-ink">
+            The pages below open once you simulate a market, load the sample or upload your data in{' '}
+            <NavLink to="/data" className="font-medium text-signal underline-offset-2 hover:underline">
+              Data sources
+            </NavLink>
+            .
+          </p>
+        )}
       </div>
 
       {GROUPS.map((group) => (
